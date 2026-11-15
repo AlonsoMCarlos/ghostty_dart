@@ -13,13 +13,13 @@
     "path": "/Applications/Xcode_16.4.app"
   },
   "dart_sdk": {
-    "version": "3.13.7",
-    "note": "The Dart SDK bundled in Flutter 3.47.9, for jobs without Flutter: the release verify job (linux-x64) and the arm64 smoke tests (Flutter publishes no linux-arm64 or windows-arm64 SDK). sha256 from Google's .sha256sum file next to each archive (published 2026-10-23).",
-    "base_url": "https://storage.googleapis.com/dart-archive/channels/stable/release/3.13.7/sdk",
+    "version": "3.14.3",
+    "note": "The Dart SDK bundled in Flutter 3.50.3, for jobs without Flutter: the release verify job (linux-x64) and the arm64 smoke tests (Flutter publishes no linux-arm64 or windows-arm64 SDK). sha256 from Google's .sha256sum file next to each archive (published 2026-12-08).",
+    "base_url": "https://storage.googleapis.com/dart-archive/channels/stable/release/3.14.3/sdk",
     "sha256": {
-      "linux-arm64": "887cbb763bc4a1d6f3d7c34a6ea08f0f05211807abf98c06d6e4263907ccac1a",
-      "windows-arm64": "02d1dcf26438dfd65be6cc3075c3b7f23fdef84d2601b488e59aa8aa8cd742b5",
-      "linux-x64": "eb99aed266efbcb615c6ae21c12f52cfe935b9f208bccc5fea7f64c21e867229"
+      "linux-arm64": "d461797668f5445d28ef31f2d500ad851498ddef75a180cb3deca5e7a2df6e9a",
+      "windows-arm64": "57a47beca98433d1714624ccf0734738d1ed2bba38f26c4d1694bcae790eed23",
+      "linux-x64": "648ebde962aab334099dcb5f9bbbce7c58e7b89a343ae8b28290c9723bfabe02"
     }
   }
 }
