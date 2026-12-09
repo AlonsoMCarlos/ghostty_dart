@@ -62,7 +62,7 @@ If a change contradicts an ADR, write a new ADR that supersedes it. Do not silen
 - Dart SDK constraint `^3.11.0`. `package:test` and workspace globs need 3.11.
 - CI runs on the minimum and on the mise-pinned stable.
 - Pub workspaces: the root `pubspec.yaml` has `publish_to: none` and `workspace:`; members have `resolution: workspace`. No melos unless a real need appears.
-- Native: libghostty-vt 1.0.2, pinned in `native/upstream.json`, with Zig 0.17.x. The prebuilt binaries the build hook downloads (`prebuilt.dart`) are still `native-v1.0.0-r1` (1.0.0) until a `native-v1.0.2-r1` release is built and pinned (ADR 0008).
+- Native: libghostty-vt 1.0.2, pinned in `native/upstream.json`, with Zig 0.17.x. The prebuilt binaries the build hook downloads (`prebuilt.dart`) are release `native-v1.0.2-r1` (ADR 0008).
   - `tool/native/build.sh` builds offline, using upstream's deps tarball via `--system`, a fresh Zig cache, and `unshare -rn` where available.
   - `tool/native/fetch_upstream.sh` verifies the minisign signature *and* the pinned sha256.
   - `tool/native/build_host.sh` builds for the host (`x86_64-linux-gnu`, `aarch64-macos`, `x86_64-windows-gnu`: upstream's tier-1 Windows ABI) and stages the library under its bundled name, plus the headers, in `.native-cache/host/`.

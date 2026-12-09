@@ -1,4 +1,4 @@
-<!-- source: README.md@1211e7bc4ad36bc35060144fe2226f2e9560ba98 -->
+<!-- source: README.md@48f07627c3cb9bfc1b081ccbd843a944b6d7b2c5 -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart/README.md) | **Español**
 
 # ghostty_dart
@@ -167,7 +167,7 @@ estricto:
 
 - **Fijado y verificado.** La fuente predeterminada, `prebuilt`, descarga el
   binario de tu plataforma desde la *release* de GitHub
-  [`native-v1.0.0-r1`](https://github.com/AlonsoMCarlos/ghostty_dart/releases/tag/native-v1.0.0-r1)
+  [`native-v1.0.2-r1`](https://github.com/AlonsoMCarlos/ghostty_dart/releases/tag/native-v1.0.2-r1)
   (con su `SHA256SUMS`) y lo comprueba contra el sha256 fijado en el código
   del paquete. Si no coincide, la compilación falla. El *hook* nunca
   ejecuta código descargado ni descarga nada que no esté fijado.

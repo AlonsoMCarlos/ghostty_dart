@@ -5,7 +5,7 @@
 #     smoke-test; no attestation, no release.
 #   - Dry run: Actions > Native release > Run workflow, `publish` unticked.
 #   - Release: push a tag native-v<upstream version>-r<n> (e.g.
-#     native-v1.0.0-r1) on a commit of main. The release job then waits for
+#     native-v1.0.2-r1) on a commit of main. The release job then waits for
 #     approval in the protected `native-release` environment. A dispatch with
 #     `publish` ticked on such a tag does the same.
 #

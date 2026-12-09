@@ -26,7 +26,7 @@ Any other `source` value fails the build with the list of valid ones.
 ## `source: prebuilt` (default)
 
 The hook downloads the binary for the build target from the GitHub release
-[`native-v1.0.0-r1`](https://github.com/AlonsoMCarlos/ghostty_dart/releases/tag/native-v1.0.0-r1)
+[`native-v1.0.2-r1`](https://github.com/AlonsoMCarlos/ghostty_dart/releases/tag/native-v1.0.2-r1)
 of this repository and checks it against the sha256 pinned in the package
 source (`lib/src/native/prebuilt.dart`). A different hash fails the build:
 the hook fails closed and never runs downloaded code.
@@ -66,8 +66,8 @@ These placeholders are substituted:
 
 | Placeholder | Value | Example |
 |---|---|---|
-| `$TAG` | the release tag | `native-v1.0.0-r1` |
-| `$VERSION` | the libghostty-vt version | `1.0.0` |
+| `$TAG` | the release tag | `native-v1.0.2-r1` |
+| `$VERSION` | the libghostty-vt version | `1.0.2` |
 | `$FILENAME` | the asset name for the target (required) | `libghostty-vt-linux-x64.so` |
 
 The default is
