@@ -1931,7 +1931,8 @@ external int ghostty_mouse_encoder_reset(GhosttyMouseEncoder encoder);
 ///
 /// Passing NULL for `value` resets the option to its default, the same
 /// value a new encoder starts with. Each option's default is listed on
-/// GhosttyMouseEncoderOption.
+/// GhosttyMouseEncoderOption. A reset works like setting the default
+/// yourself. If the option already has its default, nothing changes.
 ///
 /// @code{.c}
 /// GhosttyMouseFormat format = GHOSTTY_MOUSE_FORMAT_SGR;
@@ -1962,9 +1963,13 @@ external int ghostty_mouse_encoder_set(
 /// Set encoder options from a terminal's current state.
 ///
 /// This sets tracking mode and output format from terminal state.
-/// It also clears the last-cell state, as ghostty_mouse_encoder_reset() does,
-/// so the next motion event isn't dropped as a repeat of the last cell.
 /// It does not modify size or any-button state.
+///
+/// If the terminal's tracking mode or format differs from the encoder's,
+/// the encoder also forgets the cell remembered by
+/// GHOSTTY_MOUSE_ENCODER_OPT_TRACK_LAST_CELL, so the next motion event is
+/// written even if it's in that cell. If neither differs, the encoder keeps
+/// the remembered cell. You can call this before every event.
 ///
 /// @param encoder The encoder handle
 /// @param terminal The terminal handle
@@ -5702,6 +5707,14 @@ external int ghostty_unicode_codepoint_width(int cp);
 /// cluster is a valid emoji variation sequence base (per Unicode
 /// emoji-variation-sequences.txt). Invalid variation selectors are
 /// ignored entirely.
+/// - A skin tone modifier (U+1F3FB through U+1F3FF) that continues a
+/// cluster forces it wide (2), just like VS16. A modifier asks for the
+/// emoji form of the codepoint before it, so U+261D U+1F3FB (index
+/// pointing up, light skin tone) is 2 cells wide even though U+261D on
+/// its own is 1. A modifier only continues a cluster after an emoji that
+/// accepts skin tones, or after a Prepend codepoint such as U+0600.
+/// After anything else, such as "a", it starts a new cluster, which is
+/// 2 cells wide on its own.
 /// - Any other continuation codepoint that contributes to grapheme width
 /// forces the cluster wide (2). Note this means cluster width is NOT the
 /// maximum of per-codepoint widths: some continuation marks have narrow
@@ -5980,13 +5993,13 @@ const int GHOSTTY_STYLE_UNDERLINE_MASK = 1792;
 
 const int GHOSTTY_STYLE_UNDERLINE_SHIFT = 8;
 
-const String GHOSTTY_VT_VERSION = '1.0.0';
+const String GHOSTTY_VT_VERSION = '1.0.2';
 
 const int GHOSTTY_VT_VERSION_MAJOR = 1;
 
 const int GHOSTTY_VT_VERSION_MINOR = 0;
 
-const int GHOSTTY_VT_VERSION_PATCH = 0;
+const int GHOSTTY_VT_VERSION_PATCH = 2;
 
 /// A custom allocator: a vtable and the context it operates on.
 ///
@@ -8301,23 +8314,55 @@ sealed class GhosttyMouseEncoderOption {
   static const GHOSTTY_MOUSE_ENCODER_OPT_INVALID = 0;
 
   /// Mouse tracking mode (value: GhosttyMouseTrackingMode,
-  /// default: GHOSTTY_MOUSE_TRACKING_NONE).
+  /// default: GHOSTTY_MOUSE_TRACKING_NONE). Changing it forgets the cell
+  /// remembered by GHOSTTY_MOUSE_ENCODER_OPT_TRACK_LAST_CELL.
   static const GHOSTTY_MOUSE_ENCODER_OPT_EVENT = 1;
 
   /// Mouse output format (value: GhosttyMouseFormat,
-  /// default: GHOSTTY_MOUSE_FORMAT_X10).
+  /// default: GHOSTTY_MOUSE_FORMAT_X10). Changing it forgets the cell
+  /// remembered by GHOSTTY_MOUSE_ENCODER_OPT_TRACK_LAST_CELL.
   static const GHOSTTY_MOUSE_ENCODER_OPT_FORMAT = 2;
 
   /// Renderer size context (value: GhosttyMouseEncoderSize, default: a
-  /// 1x1 pixel screen with 1x1 pixel cells and no padding).
+  /// 1x1 pixel screen with 1x1 pixel cells and no padding). Changing it
+  /// forgets the cell remembered by
+  /// GHOSTTY_MOUSE_ENCODER_OPT_TRACK_LAST_CELL. Setting the size it
+  /// already has does nothing, so it's fine to set it before every event.
   static const GHOSTTY_MOUSE_ENCODER_OPT_SIZE = 3;
 
   /// Whether any mouse button is currently pressed (value: bool,
   /// default: false).
   static const GHOSTTY_MOUSE_ENCODER_OPT_ANY_BUTTON_PRESSED = 4;
 
-  /// Whether to enable motion deduplication by last cell (value: bool,
+  /// Whether to skip motion events that stay in the same cell (value: bool,
   /// default: false).
+  ///
+  /// When this is on, the encoder remembers the cell of the last event it
+  /// wrote, and writes nothing for a motion event in that same cell. Motion
+  /// is reported only when the pointer moves to a different cell. This is
+  /// what xterm and Ghostty do, and it's what most programs expect. Turn it
+  /// on unless you have a reason not to.
+  ///
+  /// The SGR-Pixels format reports positions in pixels rather than cells,
+  /// so this option has no effect on it. Every motion event is written.
+  ///
+  /// The encoder forgets the remembered cell when the tracking mode, the
+  /// format or the size changes, so the first motion after a change is
+  /// always written. Setting an option to the value it already has doesn't
+  /// count as a change. Turning this option off, or calling
+  /// ghostty_mouse_encoder_reset(), forgets it too.
+  ///
+  /// That means you can sync the encoder before every event safely:
+  ///
+  /// @code{.c}
+  /// ghostty_mouse_encoder_set(encoder,
+  /// GHOSTTY_MOUSE_ENCODER_OPT_TRACK_LAST_CELL, &(bool){true});
+  ///
+  /// // For each mouse event:
+  /// ghostty_mouse_encoder_set_from_terminal(encoder, terminal);
+  /// ghostty_mouse_encoder_set(encoder, GHOSTTY_MOUSE_ENCODER_OPT_SIZE, &size);
+  /// ghostty_mouse_encoder_encode(encoder, event, buf, sizeof(buf), &written);
+  /// @endcode
   static const GHOSTTY_MOUSE_ENCODER_OPT_TRACK_LAST_CELL = 5;
   static const GHOSTTY_MOUSE_ENCODER_OPT_MAX_VALUE = 2147483647;
 }

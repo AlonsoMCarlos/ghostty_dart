@@ -139,7 +139,9 @@ final class MouseEncoder implements Finalizable {
   ///   it up to date: button-event tracking reports motion only while a
   ///   button is held.
   /// - [trackLastCell]: drop motion events that stay in the same cell as
-  ///   the last reported one.
+  ///   the last reported one (no effect with SGR-Pixels, which reports
+  ///   pixels). Changing the mode, format or size clears the remembered
+  ///   cell; setting an option to its current value does not.
   ///
   /// Validates everything before changing anything: throws [ArgumentError]
   /// for `unknown` enum values and [RangeError] for [size] values outside
@@ -198,10 +200,13 @@ final class MouseEncoder implements Finalizable {
   }
 
   /// Copies the mouse tracking mode and format of [terminal] into the
-  /// encoder, and clears the motion deduplication state (as [reset] does).
-  /// The size and `anyButtonPressed` options are not changed.
+  /// encoder. The size and `anyButtonPressed` options are not changed.
   ///
-  /// Call it before encoding whenever the terminal may have received output
+  /// If the terminal's mode or format differs from the encoder's, the
+  /// motion deduplication state is cleared (as [reset] does), so the next
+  /// motion is reported even in the last reported cell; if neither differs,
+  /// it is kept. So it is safe to call before every event, and you should
+  /// call it before encoding whenever the terminal may have received output
   /// since the last call. The terminal is read once; no reference to it is
   /// kept. Throws [StateError] if either object is disposed.
   void setFromTerminal(VtTerminal terminal) {

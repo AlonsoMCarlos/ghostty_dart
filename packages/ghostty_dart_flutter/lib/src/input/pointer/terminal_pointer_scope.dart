@@ -227,8 +227,9 @@ class _TerminalPointerScopeState extends State<TerminalPointerScope> {
   /// filter refused: neither their press nor their release is reported.
   int _refusedButtons = 0;
 
-  /// The last cell a motion report was sent for (motion de-duplication;
-  /// the controller's `setFromTerminal` clears the encoder's own).
+  /// The last cell a motion report was sent for (motion de-duplication,
+  /// done here because the controller's encoder keeps `trackLastCell`
+  /// off).
   GridPoint? _lastMotionCell;
   int _lastMotionButtons = -1;
 
