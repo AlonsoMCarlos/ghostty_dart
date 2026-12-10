@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart-v0.1.1...ghostty_dart-v0.1.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* **ghostty_dart:** download libghostty-vt 1.0.2 prebuilt binaries ([#41](https://github.com/AlonsoMCarlos/ghostty_dart/issues/41)) ([9950b41](https://github.com/AlonsoMCarlos/ghostty_dart/commit/9950b417ce39061858d80e941d3e130eadcbd218))
+
 ## [0.1.1](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart-v0.1.0...ghostty_dart-v0.1.1) (2026-11-12)
 
 
