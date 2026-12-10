@@ -1,4 +1,4 @@
-<!-- source: SECURITY.md@89d097db23d78ca96ddfc7a7b800d7a3f1198715 -->
+<!-- source: SECURITY.md@46ab9effeb94ac42e0e921e422d40d8413c87794 -->
 [English](SECURITY.md) | **Español**
 
 # Política de seguridad
@@ -8,7 +8,8 @@
 | Versión | Soportada |
 |---|---|
 | `ghostty_dart` 0.1.x | ✅ |
-| Binarios nativos `native-v1.0.0-r1` (libghostty-vt 1.0.0) | ✅ |
+| Binarios nativos `native-v1.0.2-r1` (libghostty-vt 1.0.2) | ✅ |
+| Binarios nativos `native-v1.0.0-r1` (libghostty-vt 1.0.0), los usa `ghostty_dart` hasta la 0.1.1 | ✅ |
 
 Mientras el paquete esté en 0.x, solo la última versión menor recibe
 correcciones. Una corrección en un binario nativo se publica como una nueva
@@ -65,7 +66,7 @@ Tres comprobaciones independientes protegen la biblioteca nativa:
    [`lib/src/native/prebuilt.dart`](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart/lib/src/native/prebuilt.dart)
    y hace fallar la compilación si no coincide. También puedes ejecutar
    `sha256sum -c SHA256SUMS` sobre los archivos de la
-   [*release*](https://github.com/AlonsoMCarlos/ghostty_dart/releases/tag/native-v1.0.0-r1).
+   [*release*](https://github.com/AlonsoMCarlos/ghostty_dart/releases/tag/native-v1.0.2-r1).
    `SHA256SUMS` no está firmado; la confianza procede de los *hashes* del
    código fuente publicado del paquete y de las atestaciones.
 2. **Procedencia de la compilación.** Cada binario tiene una atestación de

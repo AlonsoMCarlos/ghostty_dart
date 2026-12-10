@@ -153,7 +153,7 @@ The build hook runs on your machine, so it is held to a strict standard:
 
 - **Pinned and verified.** The default `prebuilt` source downloads the
   binary for your target from the GitHub release
-  [`native-v1.0.0-r1`](https://github.com/AlonsoMCarlos/ghostty_dart/releases/tag/native-v1.0.0-r1)
+  [`native-v1.0.2-r1`](https://github.com/AlonsoMCarlos/ghostty_dart/releases/tag/native-v1.0.2-r1)
   (with its `SHA256SUMS`) and checks it against the sha256 pinned in the
   package source. A mismatch fails the build. The hook never runs
   downloaded code and never fetches anything unpinned.

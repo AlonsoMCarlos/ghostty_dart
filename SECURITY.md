@@ -7,7 +7,8 @@
 | Version | Supported |
 |---|---|
 | `ghostty_dart` 0.1.x | ✅ |
-| Native binaries `native-v1.0.0-r1` (libghostty-vt 1.0.0) | ✅ |
+| Native binaries `native-v1.0.2-r1` (libghostty-vt 1.0.2) | ✅ |
+| Native binaries `native-v1.0.0-r1` (libghostty-vt 1.0.0), used by `ghostty_dart` up to 0.1.1 | ✅ |
 
 While the package is in 0.x, only the latest minor version receives fixes.
 A fix in a native binary ships as a new `native-v<version>-r<n>` release
@@ -58,7 +59,7 @@ Three independent checks protect the native library:
    [`lib/src/native/prebuilt.dart`](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart/lib/src/native/prebuilt.dart)
    and fails the build on a mismatch. You can also run
    `sha256sum -c SHA256SUMS` against the files of the
-   [release](https://github.com/AlonsoMCarlos/ghostty_dart/releases/tag/native-v1.0.0-r1).
+   [release](https://github.com/AlonsoMCarlos/ghostty_dart/releases/tag/native-v1.0.2-r1).
    `SHA256SUMS` is not signed itself; the trust comes from the hashes in
    the published package source and from the attestations.
 2. **Build provenance.** Every binary has a GitHub artefact attestation of
