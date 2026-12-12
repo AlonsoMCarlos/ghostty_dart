@@ -141,6 +141,10 @@ void main() {
       }
       expect(unexported, isEmpty);
     },
+    // Resolves every library under lib/src. With analyzer 14 this takes
+    // ~10 s on the Linux runner but more than the default 30 s on the
+    // macOS runner (2026-12-12, PR #33), so it gets more room.
+    timeout: const Timeout(Duration(minutes: 3)),
   );
 }
 
