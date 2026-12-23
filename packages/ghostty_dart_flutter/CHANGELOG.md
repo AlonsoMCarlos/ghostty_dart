@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.4](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.3...ghostty_dart_flutter-v0.1.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **input:** fall back to the logical key for keys without a HID usage ([#38](https://github.com/AlonsoMCarlos/ghostty_dart/issues/38)) ([54a5418](https://github.com/AlonsoMCarlos/ghostty_dart/commit/54a54188dc1c84e50b3f567b64113adf72388afa))
+
 ## [0.1.3](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.2...ghostty_dart_flutter-v0.1.3) (2026-11-13)
 
 
