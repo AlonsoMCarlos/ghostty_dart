@@ -11,7 +11,7 @@ import 'package:code_assets/code_assets.dart';
 ///
 /// Not the loaded library's version: that is the public
 /// `libghosttyVtVersion` getter.
-const targetLibghosttyVtVersion = '1.0.2';
+const targetLibghosttyVtVersion = '1.1.0';
 
 /// Asset name of the native library. The `@Native` bindings resolve symbols
 /// through `package:ghostty_dart/<nativeAssetName>`, which is the default asset
@@ -25,9 +25,9 @@ const nativeAssetName = 'src/ffi/bindings.g.dart';
 /// internal artefact store. The pattern must be `https` and these
 /// placeholders are substituted (see [prebuiltUrl]):
 ///
-/// - `$TAG`: the release tag, [prebuiltReleaseTag] (`native-v1.0.2-r1`).
+/// - `$TAG`: the release tag, [prebuiltReleaseTag] (`native-v1.1.0-r1`).
 /// - `$VERSION`: the upstream libghostty-vt version,
-///   [targetLibghosttyVtVersion] (`1.0.2`). Kept for mirrors laid out by
+///   [targetLibghosttyVtVersion] (`1.1.0`). Kept for mirrors laid out by
 ///   upstream version.
 /// - `$FILENAME`: the asset file name, [PrebuiltTarget.fileName]
 ///   (`libghostty-vt-linux-x64.so`). Required.
@@ -40,34 +40,34 @@ const defaultUrlPattern =
 // markers, including the doc comments, from the release's SHA256SUMS.
 // BEGIN GENERATED prebuiltSha256 (mise run native:pin)
 /// Release tag of the pinned prebuilt binaries (`native-v<version>-r<n>`).
-const prebuiltReleaseTag = 'native-v1.0.2-r1';
+const prebuiltReleaseTag = 'native-v1.1.0-r1';
 
 /// sha256 of each prebuilt binary, keyed by [PrebuiltTarget.fileName].
 const prebuiltSha256 = <String, String>{
   'ghostty-vt-windows-arm64.dll':
-      'ef84e9ef75bbd1acd32c8531b0b5f0a346c65f9ac8b309a4288e13c9b0ef85fb',
+      '900d77833a7eab1ede4e8b6d41f04b9034af24e453e0188de57c2646675d7511',
   'ghostty-vt-windows-x64.dll':
-      'f0e74d643f4b2b0febb73778fac68a549f32dbc25ae96abcd7d83f3963eea86c',
+      'e9e2ac5ad3f701ee27cbdae7c18d431bd9d09171026f0533d8aba3ce7cacbe1c',
   'libghostty-vt-android-arm.so':
-      'f8f93c7e4d6fabeeaf55e04eacf89e1d7c6d6b583c0cd32fd4a75aa7b5bb6df3',
+      '9fcc36412a6efb07672fc5ebd80766d4b3c47c60af0f033fee5de90697b6441e',
   'libghostty-vt-android-arm64.so':
-      'c941afd1f1159e593cd675e630198f5a68e25c97dc625949a1190f8897172785',
+      '30a6540f0fef2428fcc3d6b468a84eb7cca701d960a1e87a87d00f1073e99676',
   'libghostty-vt-android-x64.so':
-      '81c60e7007ecca065b4bc5e90121fb7f1ced27f22ed333976a6cc5b916071b5f',
+      '9784830b1dfd578cf6a2fd21b3b3b90786629a7e2dc294086e0aa2d431f82f2d',
   'libghostty-vt-ios-arm64-simulator.dylib':
-      '93dc5ac25db3afa67436a0e88fcf5bc79d4dae7002877a956228f8ede10f9a01',
+      '2840c51bb276216d2d2c7fd77d47f8cf10e5e751657b92da0a654672c621d773',
   'libghostty-vt-ios-arm64.dylib':
-      'd066e8a9f62b4cc618a0a8ae02cf0cb9deeffa78f09ab85a92c9513c0724b281',
+      'f93675265c29a55d2b330be526588db2cbf98c15bc549f98d7aca90ff56cdd86',
   'libghostty-vt-ios-x64-simulator.dylib':
-      '3e840458263a8e5509cfb90e029548b67edb34963495393e7a1a507cc69faaf9',
+      'dc6abbd19c8f89305518cdcbe241a8a41f0c888b399b87c42b03d79abe064250',
   'libghostty-vt-linux-arm64.so':
-      '5f9d46083407d3a2eaf1fd9fa9e5c93324d4981ffa2ce62dd198646f6028d990',
+      '35ab95517d7602409c52594e5b964018479c86f0c99e6de04d465628a4fc92df',
   'libghostty-vt-linux-x64.so':
-      'aef9988fdebd8c5647aea0e388edb90fbac9e72bef45f2d118b4017557d834db',
+      '2d50ee06a7ddd6cd6cfdbdf7708c21f2051afb97fb5b1441e4fb23d6c78600d0',
   'libghostty-vt-macos-arm64.dylib':
-      '727ed2045d3df64f2a171bf128af547cab6e64a1de64faa799c25b3fa81af8a3',
+      '62ddec4c689ccb2cc7775bcb57483cfb3758e285af4aeeb304f43a70909519d3',
   'libghostty-vt-macos-x64.dylib':
-      '27d6486625790f92ebc87af164e28f98c79c30f95e266b3411add6a6c06642b5',
+      '85c499c6d6e328c8a06c6bd2710a7bdc401cb9fa0c4c94eb5dc9a9605ceab9ad',
 };
 // END GENERATED prebuiltSha256
 
