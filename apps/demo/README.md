@@ -5,7 +5,7 @@ A Flutter app that shows `VtTerminalView` from
 program:
 
 - **desktop (Linux, macOS, Windows):** your shell in a pseudo-terminal,
-  through [`flutter_pty2`](https://pub.dev/packages/flutter_pty2) 3.0.0
+  through [`flutter_pty2`](https://pub.dev/packages/flutter_pty2) 4.0.0
   (`lib/src/shell/pty_shell.dart`); if no pty can be started, the fake shell
   runs instead and says why;
 - **web, or `--fake`:** a small shell written in Dart (`lib/src/fake_shell/`)
@@ -35,7 +35,7 @@ container.
 ## Known limitations
 
 The demo switched from flutter_pty 0.4.2 to flutter_pty2 3.0.0 on
-2026-11-10. flutter_pty2 fixed what the demo could not work around before:
+2026-11-10, and to 4.0.0 on 2026-12-23. flutter_pty2 fixed what the demo could not work around before:
 it closes the pty and joins its threads on `close()`, writes without
 blocking (a native queue; the demo uses `tryWrite` and queues up to 4 MiB
 behind it, dropping input beyond that), reports a failed `exec` as a
@@ -47,9 +47,9 @@ comparison, with file and line references, is in
 What is left:
 
 - **A young dependency.** flutter_pty2 (SoFluffyOS, a fork of flutter_pty)
-  had three major versions in 2026 and few users (2 likes, about 500
-  downloads in 30 days on 2026-11-10). Its own CI failed on its last runs
-  before 3.0.0 (2026-10-12) and 3.0.0 was published without a CI run. The
+  had four major versions in 2026 and few users (2 likes, about 2,400
+  downloads in 30 days on 2026-12-23). Its own CI failed on its last runs
+  (2026-10-12), and 3.0.0 and 4.0.0 were published without a CI run. The
   demo pins it exactly; the hook and C sources are read again before any
   upgrade.
 - **Native code compiled on your machine.** Its build hook compiles its

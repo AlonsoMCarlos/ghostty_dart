@@ -7,7 +7,7 @@ minimum_release_age = "3d"
 lockfile = true
 
 [tools]
-flutter = "3.50.3"     # bundles Dart 3.14.3; cooldown waived by the maintainer on 2026-12-12 (published 2026-12-10 23:52 UTC)
+flutter = "3.50.4"     # bundles Dart 3.14.4; SDK hotfix adopted before its 3-day cooldown at the maintainer's request, 2026-12-23 (published 2026-12-21 22:22 UTC)
 zig = "0.17.1"         # libghostty-vt 1.x requires Zig 0.17.x exactly
 minisign = "0.12"      # verifies upstream libghostty-vt release signatures
 jq = "1.8.2"           # reads native/*.json in tool/native/*.sh
@@ -400,7 +400,7 @@ flag "--layers <list>" default="pty,parser,blank,view" help="layers, comma-separ
 flag "--pacing <list>" default="smooth,balanced" help="VtFloodPacing policies of the blank and view layers"
 flag "--variants <list>" default="impeller:2:1800x1100,skia:2:1800x1100,impeller:1:1800x1100,impeller:2:900x550,impeller:2:1800x1100:x11,impeller:2:1800x1100:uithread" help="renderer:GDK_SCALE:window logical size[:options], comma-separated; options joined by +: x11 or wayland (GDK_BACKEND), uithread (UI isolate on its own thread)"
 flag "--fork-ref <sha>" default="e533eba00ac578ba37979059e5eb5a802f92b65e" help="full commit sha of the flutter_pty2 fork to measure (default: perf/coalesce-output, batched + coalesced reads)"
-flag "--pty <which>" default="both" help="flutter_pty2 build: upstream (3.0.0), fork (pinned commit, first variant only) or both" {
+flag "--pty <which>" default="both" help="flutter_pty2 build: upstream (4.0.0), fork (pinned commit, first variant only) or both" {
   choices "upstream" "fork" "both"
 }
 '''
@@ -452,7 +452,7 @@ run_variants() { # <pty label> <variant>...
 IFS=, read -r -a variants <<<"$usage_variants"
 if [[ "$usage_pty" != fork ]]; then
   build
-  run_variants "flutter_pty2 3.0.0" "${variants[@]}"
+  run_variants "flutter_pty2 4.0.0" "${variants[@]}"
 fi
 if [[ "$usage_pty" != upstream ]]; then
   if [[ -e "$root/pubspec_overrides.yaml" ]]; then

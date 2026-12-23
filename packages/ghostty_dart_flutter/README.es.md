@@ -1,4 +1,4 @@
-<!-- source: README.md@f0e082b4db22cdcbb7d7a14cd732804e449ef650 -->
+<!-- source: README.md@00c775f668a3ff8faba3ac99be71cd674662b801 -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_flutter/README.md) | **Español**
 
 # ghostty_dart_flutter
@@ -94,7 +94,7 @@ Widget build(BuildContext context) => VtTerminalView(
   [`flutter_pty2`](https://pub.dev/packages/flutter_pty2) (bytes de
   entrada y salida, escrituras que no bloquean, un `close()` real), con
   cambio de tamaño, título y reinicio al salir. `ghostty_dart_flutter` no
-  depende de ningún paquete de pty. flutter_pty2 es joven (tres versiones
+  depende de ningún paquete de pty. flutter_pty2 es joven (cuatro versiones
   mayores en 2026, pocos usuarios) y compila su propio código C en tu
   máquina mediante un build hook, así que necesita clang (Linux), Xcode
   (macOS) o Visual Studio (Windows); fija su versión y revísalo como

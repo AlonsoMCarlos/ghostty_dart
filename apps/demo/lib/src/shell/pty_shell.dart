@@ -6,7 +6,7 @@ import 'package:flutter_pty2/flutter_pty2.dart';
 
 import 'demo_shell.dart';
 
-/// The user's shell running in a pseudo-terminal (flutter_pty2 3.0.0).
+/// The user's shell running in a pseudo-terminal (flutter_pty2 4.0.0).
 ///
 /// What flutter_pty2 still leaves to the app, or does not do, is listed
 /// under "Known limitations" in the demo's README.md.

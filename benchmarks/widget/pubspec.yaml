@@ -11,7 +11,7 @@ resolution: workspace
 
 # Exact pins: the benchmark compares specific releases. xterm 4.0.0 and
 # xterm2 5.4.0 ship no build hooks and no native code (audit in
-# benchmarks/README.md). flutter_pty2 3.0.0 is the demo's pty package,
+# benchmarks/README.md). flutter_pty2 4.0.0 is the demo's pty package,
 # already locked and reviewed there (apps/demo/pubspec.yaml: its build hook
 # only compiles its own C sources); the attribution benchmark spawns a
 # real pty child with it.
@@ -21,7 +21,7 @@ dependencies:
   material_ui: ^1.11.0
   flutter:
     sdk: flutter
-  flutter_pty2: 3.0.0
+  flutter_pty2: 4.0.0
   ghostty_dart: any
   ghostty_dart_flutter: any
   xterm: 4.0.0

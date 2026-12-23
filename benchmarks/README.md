@@ -634,10 +634,10 @@ passes.
 | Package | Version | Published | Why it is here | `hook/` or build-time code |
 |---|---|---|---|---|
 | `xterm2` | 5.4.0 | 2026-10-21 | widget under test | none (no `hook/`, no native code) |
-| `flutter_pty2` | 3.0.0 | 2026-10-21 | demo app (`apps/demo`); replaced `flutter_pty` 0.4.2 on 2026-11-10 | a build hook that compiles its own C with `native_toolchain_c`, no downloads (below) |
+| `flutter_pty2` | 4.0.0 | 2026-12-07 | demo app (`apps/demo`); replaced `flutter_pty` 0.4.2 on 2026-11-10 | a build hook that compiles its own C with `native_toolchain_c`, no downloads (below) |
 | `integration_test`, `flutter_driver`, `fuchsia_remote_debug_protocol` | SDK | – | the harness | none |
 | `webdriver` | 3.2.0 | 2026-09-09 | flutter_driver | none |
-| `sync_http` | 0.3.1 | 2022-06-15 | webdriver | none |
+| `sync_http` | 0.3.2 | 2026-12-03 | webdriver | none |
 
 `xterm` 4.0.0 was already locked for the parser benchmark.
 
@@ -660,6 +660,14 @@ the pub.dev API's `archive_sha256` and to `pubspec.lock`):
   as `LD_PRELOAD`).
 - The full comparison with `flutter_pty`, `pty2` and `portable_pty`:
   `docs/internal/research/2026-11-10-pty-packages.md`.
+
+**flutter_pty2 4.0.0**, diffed against 3.0.0 on 2026-12-23 (archive sha256
+`e8a4461144bafa828803e475424ef11be33ebac03362119ee561ec8a77f62983`): the
+points above still hold. The hook only adds an early return on iOS. The C
+changes batch and coalesce output on Unix (2 ms by default, the work of the
+fork that `bench:attribution` measures) and add
+`pty_session_has_foreground_process`. Results recorded before that date were
+measured with 3.0.0.
 
 Its runtime defects and what the demo does about them are listed under
 "Known limitations" in `apps/demo/README.md`.

@@ -26,7 +26,7 @@ screenshots:
 
 environment:
   sdk: ^3.11.0
-  # CI tests the mise.toml pin (3.50.3, with Dart 3.14 since 2026-12-12;
+  # CI tests the mise.toml pin (3.50.4, with Dart 3.14 since 2026-12-12;
   # 3.47.9 up to ghostty_dart_flutter 0.1.3), and the code uses no API newer
   # than 3.47. The APIs used need much less (TextScaler, Color.toARGB32,
   # Paragraph glyph info); lower this only together with a CI job on that

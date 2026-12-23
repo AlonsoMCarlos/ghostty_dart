@@ -19,7 +19,7 @@ dependencies:
   hooks: ^2.2.0
 
 dev_dependencies:
-  # analyzer 14 and test 1.32: flutter_test (Flutter 3.50.3) pins
+  # analyzer 14 and test 1.32: flutter_test (Flutter 3.50.4) pins
   # test_api 0.7.14, which test >= 1.33 excludes; the workspace also holds
   # ghostty_dart_flutter. Raise both together with the pinned Flutter
   # (2026-11-15).

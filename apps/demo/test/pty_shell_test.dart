@@ -20,6 +20,8 @@ final class _FakeSession implements PtySession {
   @override
   int get pid => 4242;
   @override
+  bool get hasForegroundProcess => false;
+  @override
   PtyCapabilities get capabilities => throw UnimplementedError();
   @override
   Stream<Uint8List> get output => outputController.stream;
