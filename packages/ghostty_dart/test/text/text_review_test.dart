@@ -145,6 +145,22 @@ void main() {
       });
     });
 
+    // Since 1.1.0. Before, the URI was written as sent, so a program could
+    // print a link that ran script when clicked in the HTML output.
+    test('links only to http, https, mailto and file URIs', () {
+      withTerminal(60, 3, (t) {
+        writeText(
+          t,
+          '\x1b]8;;javascript:alert(1)\x1b\\bad\x1b]8;;\x1b\\ '
+          '\x1b]8;;https://ok.test/\x1b\\good\x1b]8;;\x1b\\',
+        );
+        final html = TerminalFormatter(t, format: TextFormat.html).formatText();
+        expect(html, isNot(contains('javascript:')));
+        expect(html, contains('bad'));
+        expect(html, contains('https://ok.test/'));
+      });
+    });
+
     test('carries palette and RGB colours', () {
       withTerminal(40, 2, (t) {
         writeText(t, '\x1b[38;2;18;52;86mrgb\x1b[0m \x1b[41mbg\x1b[0m');

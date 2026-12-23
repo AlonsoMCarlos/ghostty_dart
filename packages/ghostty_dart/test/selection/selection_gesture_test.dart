@@ -95,6 +95,32 @@ void main() {
       });
     });
 
+    // Since 1.1.0. Before, the line was trimmed, which lost the indentation
+    // of copied code.
+    test('a triple click keeps the indentation of the line', () {
+      withTerminal(20, 3, (t) {
+        writeText(t, '    return x;');
+        final g = SelectionGesture(
+          t,
+          repeatInterval: const Duration(milliseconds: 500),
+          repeatDistance: 5,
+        );
+        addTearDown(g.dispose);
+        const at = GridPoint.viewport(6, 0);
+        VtSelection? selection;
+        for (var click = 0; click < 3; click++) {
+          selection = g.press(
+            at,
+            position: cellCentre(6, 0),
+            time: Duration(milliseconds: 1000 + click * 100),
+          );
+          g.release(at);
+        }
+        expect(g.behavior, SelectionGestureBehavior.line);
+        expect(selectedText(t, selection!), '    return x;');
+      });
+    });
+
     test('without timing, clicks never repeat', () {
       withTerminal(20, 3, (t) {
         writeText(t, 'hello big world');

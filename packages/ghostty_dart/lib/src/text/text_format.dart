@@ -17,6 +17,11 @@ enum TextFormat {
   vt(1),
 
   /// HTML with inline styles; text is escaped (`<`, `>`, `&`, ...).
+  ///
+  /// An OSC 8 hyperlink becomes a link only if its URI starts with
+  /// `http://`, `https://`, `mailto:` or `file://`; others keep their text
+  /// and point at `#`. libghostty-vt before 1.1.0 writes every URI as the
+  /// program sent it, `javascript:` included.
   html(2),
 
   /// A format added by a later libghostty-vt release.

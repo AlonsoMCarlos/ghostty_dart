@@ -1023,6 +1023,8 @@ external int ghostty_key_encoder_set(
 /// Note that the `macos_option_as_alt` option cannot be determined from
 /// terminal state and is reset to `GHOSTTY_OPTION_AS_ALT_FALSE` by this
 /// call. Use ghostty_key_encoder_set() to set it afterward if needed.
+/// The same goes for GHOSTTY_KEY_ENCODER_OPT_WIN32_INPUT, which this call
+/// resets to false.
 ///
 /// @param encoder The encoder handle
 /// @param terminal The terminal handle
@@ -1125,6 +1127,18 @@ external int ghostty_key_event_get_unshifted_codepoint(GhosttyKeyEvent event);
 /// @ingroup key
 @ffi.Native<GhosttyString Function(GhosttyKeyEvent)>()
 external GhosttyString ghostty_key_event_get_utf8(GhosttyKeyEvent event);
+
+/// Get the key as a Windows keyboard reported it.
+///
+/// @param event The key event handle
+/// @return The values last set with ghostty_key_event_set_win32(), or a
+/// zeroed struct if none were set or `event` is NULL
+///
+/// @ingroup key
+@ffi.Native<GhosttyKeyEventWin32 Function(GhosttyKeyEvent)>()
+external GhosttyKeyEventWin32 ghostty_key_event_get_win32(
+  GhosttyKeyEvent event,
+);
 
 /// Create a new key event instance.
 ///
@@ -1261,6 +1275,118 @@ external int ghostty_key_event_set_unshifted_codepoint(
 external int ghostty_key_event_set_utf8(
   GhosttyKeyEvent event,
   GhosttyString utf8,
+);
+
+/// Set the key as a Windows keyboard reported it.
+///
+/// Only the encoder's GHOSTTY_KEY_ENCODER_OPT_WIN32_INPUT option uses these
+/// values. GhosttyKeyEventWin32 describes each field and the window message
+/// it comes from. The struct is copied, and setting a zeroed struct clears
+/// the values.
+///
+/// For each value that is set, the encoder uses it in the record in place of
+/// the value it would work out:
+///
+/// - `virtual_key`: the record has this code. A key the encoder has no code
+/// for, such as GHOSTTY_KEY_UNIDENTIFIED, now gets a record too. The key
+/// event's text goes in that record when it is a single character, unless
+/// the code is VK_PROCESSKEY (0xE5). Windows gives that code to a key an
+/// input method used, and text from an input method is written as plain
+/// text instead.
+/// - `scan_code`: the record has this code, and `extended` decides whether
+/// it is marked as an extended key.
+/// - `unicode_char`: the record has this character, when `has_unicode_char`
+/// is true. Without it, the encoder works the character out, using
+/// `virtual_key` if it is set.
+///
+/// Windows repeats the key's character in its release, so give the release
+/// the character of the press too. A release without one gets the character
+/// the encoder works out.
+///
+/// In a window procedure, the values come from the key's message and the
+/// character messages that TranslateMessage() posts after it. Most keys
+/// type one UTF-16 unit, but a character such as an emoji is two, and
+/// Windows posts one message for each. Take every one of them out of the
+/// queue, or the rest are handled a second time as ordinary text:
+///
+/// @code{.c}
+/// case WM_KEYDOWN:
+/// case WM_SYSKEYDOWN: {
+/// GhosttyKeyEventWin32 win32 = {
+/// .virtual_key = (uint16_t)wParam,
+/// .scan_code = (uint16_t)((lParam >> 16) & 0xFF),
+/// .extended = (lParam >> 24) & 1,
+///
+/// // No character message means the key typed nothing, which is
+/// // a value too, so the character is always set.
+/// .has_unicode_char = true,
+/// };
+///
+/// // The key's character messages are the next ones in the queue.
+/// WCHAR units[8];
+/// int count = 0;
+/// MSG next;
+/// while (count < 8 &&
+/// PeekMessageW(&next, hwnd, 0, 0, PM_NOREMOVE) &&
+/// (next.message == WM_CHAR || next.message == WM_SYSCHAR)) {
+/// units[count++] = (WCHAR)next.wParam;
+/// PeekMessageW(&next, hwnd, next.message, next.message, PM_REMOVE);
+/// }
+/// if (count > 0) win32.unicode_char = units[0];
+/// ghostty_key_event_set_win32(event, win32);
+///
+/// // The units are also the key's text. Control characters, such as
+/// // the ones Ctrl types, must not be set as text.
+/// char utf8[32];
+/// int len = 0;
+/// if (count > 0 && units[0] >= 0x20 && units[0] != 0x7F) {
+/// len = WideCharToMultiByte(CP_UTF8, 0, units, count,
+/// utf8, sizeof(utf8), NULL, NULL);
+/// }
+/// ghostty_key_event_set_utf8(event, (GhosttyString){
+/// .ptr = (const uint8_t *)utf8,
+/// .len = (size_t)len,
+/// });
+///
+/// // Set the action, key and mods, then encode.
+/// char out[128];
+/// size_t written = 0;
+/// ghostty_key_encoder_encode(encoder, event, out, sizeof(out), &written);
+/// // Write out[0..written] to the pty.
+///
+/// // The event doesn't copy its text, so it still points at utf8,
+/// // which goes out of scope here. Clear the text so a later use of
+/// // the event can't read it.
+/// ghostty_key_event_set_utf8(event, (GhosttyString){0});
+/// break;
+/// }
+/// @endcode
+///
+/// For example, Ctrl with the "#" key of a German keyboard types the control
+/// character 0x1C. The encoder can't work out either the code or the
+/// character for this key, so both come from Windows:
+///
+/// @code{.c}
+/// GhosttyKeyEventWin32 win32 = {
+/// .virtual_key = 0xBF, // VK_OEM_2
+/// .scan_code = 0x2B,
+/// .has_unicode_char = true,
+/// .unicode_char = 0x1C,
+/// };
+/// GhosttyResult result = ghostty_key_event_set_win32(event, win32);
+/// @endcode
+///
+/// @param event The key event handle
+/// @param win32 The values Windows reported for the key
+/// @return GHOSTTY_SUCCESS on success, or GHOSTTY_INVALID_VALUE if `event`
+/// is NULL or `virtual_key` or `scan_code` is above 0xFF. On error
+/// the event is not changed.
+///
+/// @ingroup key
+@ffi.Native<ffi.Int Function(GhosttyKeyEvent, GhosttyKeyEventWin32)>()
+external int ghostty_key_event_set_win32(
+  GhosttyKeyEvent event,
+  GhosttyKeyEventWin32 win32,
 );
 
 /// Advance playing animations and get the time of the next frame.
@@ -5993,13 +6119,13 @@ const int GHOSTTY_STYLE_UNDERLINE_MASK = 1792;
 
 const int GHOSTTY_STYLE_UNDERLINE_SHIFT = 8;
 
-const String GHOSTTY_VT_VERSION = '1.0.2';
+const String GHOSTTY_VT_VERSION = '1.1.0';
 
 const int GHOSTTY_VT_VERSION_MAJOR = 1;
 
-const int GHOSTTY_VT_VERSION_MINOR = 0;
+const int GHOSTTY_VT_VERSION_MINOR = 1;
 
-const int GHOSTTY_VT_VERSION_PATCH = 2;
+const int GHOSTTY_VT_VERSION_PATCH = 0;
 
 /// A custom allocator: a vtable and the context it operates on.
 ///
@@ -7697,6 +7823,26 @@ sealed class GhosttyKeyEncoderOption {
   /// If `false` (the default), `backspace` emits 0x7f
   /// If `true`, `backspace` emits 0x08
   static const GHOSTTY_KEY_ENCODER_OPT_BACKARROW_KEY_MODE = 8;
+
+  /// win32-input-mode (value: bool, default: false).
+  ///
+  /// Encode every key event as a Windows key record in the form
+  /// `CSI Vk ; Sc ; Uc ; Kd ; Cs ; Rc _` according to the spec here:
+  /// https://github.com/microsoft/terminal/blob/main/doc/specs/%234999%20-%20Improved%20keyboard%20handling%20in%20Conpty.md
+  ///
+  /// Nonzero Kitty keyboard flags take precedence over this option, as
+  /// in Windows Terminal. ConPTY keeps mode 9001 set for the life of the
+  /// console, so otherwise a program there could never use the Kitty
+  /// protocol.
+  ///
+  /// ghostty_key_encoder_set_from_terminal() never enables this option,
+  /// even if the terminal has mode 9001 set, and resets it to false.
+  /// This is because Windows consoles unconditionally set mode 9001,
+  /// but programs running within the consoles can choose to enable
+  /// ENABLE_VIRTUAL_TERMINAL_INPUT on the console which would mean they
+  /// want higher fidelity raw input bytes. The terminal state alone can't
+  /// know this, so the caller must figure this out.
+  static const GHOSTTY_KEY_ENCODER_OPT_WIN32_INPUT = 9;
   static const GHOSTTY_KEY_ENCODER_OPT_MAX_VALUE = 2147483647;
 }
 
@@ -7709,6 +7855,93 @@ sealed class GhosttyKeyEncoderOption {
 typedef GhosttyKeyEvent = ffi.Pointer<GhosttyKeyEventImpl>;
 
 final class GhosttyKeyEventImpl extends ffi.Opaque {}
+
+/// The key data from a Windows key event.
+///
+/// With GHOSTTY_KEY_ENCODER_OPT_WIN32_INPUT set, the key encoder depends
+/// on keyboard layout for three fields: virtual key code, scan code, and
+/// character. A bare libghostty key event doesn't have enough information
+/// to get this with 100% accuracy, and libghostty itself doesn't have access
+/// to the Windows key event to read it, either.
+///
+/// A libghostty caller that does have access to this information can
+/// optionally specify this struct and provide the layout-aware metadata
+/// needed to perfectly encode the win32 input record.
+///
+/// When this struct isn't specified, libghostty falls back to some heuristics
+/// and defaults which produce a valid record in 98% of all possible
+/// key and modifier combinations across all keyboard layouts shipped by
+/// Windows. But, specifying this struct brings it to 100%.
+///
+/// Every field is optional. A field left at zero is worked out by the
+/// encoder as if the struct were never set, so a zeroed struct is the same
+/// as no struct at all. The rest of the record comes from the key event's
+/// action and modifiers.
+///
+/// This struct's layout is fixed. It is passed by value and is not a sized
+/// struct.
+///
+/// @ingroup key
+final class GhosttyKeyEventWin32 extends ffi.Struct {
+  /// The virtual key code: the wParam of WM_KEYDOWN, WM_KEYUP,
+  /// WM_SYSKEYDOWN or WM_SYSKEYUP. Zero lets the encoder work it out.
+  ///
+  /// Pass the code exactly as the message has it. Windows has already
+  /// applied Num Lock and Ctrl to it: the keypad 8 key with Num Lock off
+  /// is VK_UP, and Ctrl+Pause is VK_CANCEL. The encoder doesn't change a
+  /// code given here.
+  ///
+  /// Must be at most 0xFF.
+  @ffi.Uint16()
+  external int virtual_key;
+
+  /// The scan code: bits 16 to 23 of the message's lParam. Zero lets the
+  /// encoder work it out from the key event's key.
+  ///
+  /// Must be at most 0xFF. Some Windows functions, such as MapVirtualKey
+  /// with MAPVK_VK_TO_VSC_EX, return an extended key's scan code with a
+  /// 0xE0 prefix, such as 0xE01D for right Ctrl. Pass the low byte here
+  /// and set `extended` instead.
+  @ffi.Uint16()
+  external int scan_code;
+
+  /// Whether the key is an extended key: bit 24 of the message's lParam.
+  /// Extended keys include right Ctrl, right Alt, the arrow keys and the
+  /// keypad's Enter key. Read only when `scan_code` is set.
+  @ffi.Bool()
+  external bool extended;
+
+  /// Whether `unicode_char` is set. If false, the encoder works out the
+  /// character from the key event's text, key and modifiers.
+  @ffi.Bool()
+  external bool has_unicode_char;
+
+  /// The character the key typed: the wParam of the WM_CHAR or WM_SYSCHAR
+  /// message that follows the key's message. Zero means the key typed no
+  /// character. Read only when `has_unicode_char` is true.
+  ///
+  /// This is one UTF-16 code unit. For a character that needs two, such as
+  /// most emoji, set the key event's text to the character with
+  /// ghostty_key_event_set_utf8() and this to either of its two units. The
+  /// encoder then writes two records, one for each unit, matching what
+  /// Windows does.
+  @ffi.Uint16()
+  external int unicode_char;
+
+  static ffi.Pointer<GhosttyKeyEventWin32> $allocate(
+    ffi.Allocator $allocator, {
+    required int virtual_key,
+    required int scan_code,
+    required bool extended,
+    required bool has_unicode_char,
+    required int unicode_char,
+  }) => $allocator<GhosttyKeyEventWin32>()
+    ..ref.virtual_key = virtual_key
+    ..ref.scan_code = scan_code
+    ..ref.extended = extended
+    ..ref.has_unicode_char = has_unicode_char
+    ..ref.unicode_char = unicode_char;
+}
 
 /// Opaque handle to a Kitty graphics image storage.
 ///
@@ -11949,6 +12182,36 @@ sealed class GhosttyTerminalData {
   ///
   /// Output type: GhosttyTerminalMemoryUsage *
   static const GHOSTTY_TERMINAL_DATA_MEMORY_USAGE = 42;
+
+  /// Whether the program wants mouse events with shift held, as set by
+  /// XTSHIFTESCAPE (CSI > Ps s).
+  ///
+  /// If false, shift should bypass mouse tracking, for example to select text.
+  /// Returns GHOSTTY_NO_VALUE if the program hasn't set it.
+  ///
+  /// Output type: bool *
+  static const GHOSTTY_TERMINAL_DATA_MOUSE_SHIFT_CAPTURE = 43;
+
+  /// Whether the program has turned on xterm's modifyOtherKeys state 2.
+  ///
+  /// In this state the program expects modified keys that the legacy
+  /// encoding can't tell apart, such as Ctrl+Enter, as
+  /// `CSI 27 ; mods ; code ~`.
+  /// ghostty_key_encoder_set_from_terminal() already copies this state into
+  /// GHOSTTY_KEY_ENCODER_OPT_MODIFY_OTHER_KEYS_STATE_2. Read it yourself when
+  /// your own choices depend on it, such as whether to set
+  /// GHOSTTY_KEY_ENCODER_OPT_WIN32_INPUT.
+  ///
+  /// It starts off. The program turns it on with `CSI > 4 ; 2 m`. Any of
+  /// these turn it off:
+  ///
+  /// - `CSI > 4 m`, `CSI > 4 ; 0 m` or `CSI > 4 ; 1 m`
+  /// - `CSI > m`, `CSI > 0 m`, `CSI > 1 m` or `CSI > 2 m`
+  /// - `CSI > n`, with any parameter
+  /// - a soft reset (DECSTR) or a full reset (RIS or ghostty_terminal_reset())
+  ///
+  /// Output type: bool *
+  static const GHOSTTY_TERMINAL_DATA_MODIFY_OTHER_KEYS_STATE_2 = 44;
   static const GHOSTTY_TERMINAL_DATA_MAX_VALUE = 2147483647;
 }
 

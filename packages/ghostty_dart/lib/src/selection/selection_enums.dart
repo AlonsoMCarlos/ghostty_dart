@@ -92,6 +92,8 @@ enum SelectionGestureBehavior {
   word(1),
 
   /// A press selects the line under the pointer; a drag extends by lines.
+  /// The whole line is selected, leading and trailing whitespace included
+  /// (libghostty-vt before 1.1.0 trims it).
   line(2),
 
   /// A press selects the command output under the pointer (needs shell
