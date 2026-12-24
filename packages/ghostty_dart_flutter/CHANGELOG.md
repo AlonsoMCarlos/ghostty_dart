@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.7](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.6...ghostty_dart_flutter-v0.1.7) (2026-12-24)
+
+
+### Features
+
+* **ghostty_dart_flutter:** run on the web ([7827671](https://github.com/AlonsoMCarlos/ghostty_dart/commit/7827671541f4967d54b05f9b852dc4c4970d59f4))
+
 ## [0.1.6](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.5...ghostty_dart_flutter-v0.1.6) (2026-12-24)
 
 
