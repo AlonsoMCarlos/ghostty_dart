@@ -117,6 +117,54 @@ jobs:
         timeout-minutes: 15
         run: mise run demo:build-linux
 
+  # ghostty_dart's test suite in a browser (ADR 0015).
+  # Chrome comes with the runner image.
+  web:
+    name: web (Chrome)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install tools (mise.toml, verified against mise.lock)
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        # Installing takes 15-80 s; a stalled download (seen once, 30 min) fails fast.
+        timeout-minutes: 10
+        with:
+          version: 2026.11.2 # keep in sync with the other workflows (checked by test:release)
+          cache: true
+
+      - name: Locate pub cache
+        run: echo "PUB_CACHE=$RUNNER_TEMP/pub-cache" >> "$GITHUB_ENV"
+
+      - name: Cache pub packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.PUB_CACHE }}
+          key: pub-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pubspec.lock') }}
+
+      # Only the downloads are cached; fetch_upstream.sh re-verifies the
+      # minisign signature and the pinned sha256 on every run.
+      - name: Cache upstream libghostty-vt tarballs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .native-cache/*.tar.gz
+          key: native-src-${{ hashFiles('native/upstream.json') }}
+          enableCrossOsArchive: true
+
+      - name: Resolve dependencies
+        run: mise run deps
+
+      - name: Build libghostty-vt for the host
+        run: mise run native:host
+
+      - name: Test in Chrome
+        run: mise run test:web
+
   # Linux only: the score and the archive do not depend on the runner OS.
   # Needs network (pana resolves dependencies and clones `repository`), but no
   # native build: pana never runs build hooks.

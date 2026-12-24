@@ -235,6 +235,15 @@ depends = ["native:require-host"]
 dir = "{{config_root}}/packages/ghostty_dart_xterm"
 run = "flutter test"
 
+# The same suites in headless Chrome (CHROME_EXECUTABLE picks another
+# Chromium), without the tests that need the VM. dart2js and dart2wasm have
+# different integers and JS interop, so ghostty_dart runs under both.
+[tasks."test:web"]
+description = "Run the ghostty_dart tests in Chrome, compiled with dart2js and dart2wasm"
+depends = ["native:require-host"]
+dir = "{{config_root}}/packages/ghostty_dart"
+run = "dart test -p chrome -c dart2js,dart2wasm"
+
 [tasks."test:goldens:update"]
 description = "Regenerate the ghostty_dart_flutter goldens and the doc/screenshot.png of ghostty_dart_flutter and ghostty_dart_xterm (Linux only; review the image diff)"
 depends = ["native:require-host"]
@@ -609,6 +618,24 @@ shell = "bash -c"
 run = """
 version="$(jq -r .version native/upstream.json)"
 bash tool/native/fetch_upstream.sh "ghostty-vt-$version.wasm" "ghostty-vt-$version-small.wasm"
+"""
+
+# The web side of `ffigen`, and of a new pinned version: copies the verified
+# module into the package and derives its bindings (ADR 0015).
+[tasks."ffigen:web"]
+description = "Update the web's libghostty-vt module in ghostty_dart and regenerate its bindings"
+depends = ["native:fetch-wasm"]
+shell = "bash -c"
+run = """
+set -euo pipefail
+source tool/native/lib.sh
+work="$(build_work_dir "$PWD")"
+trap 'rm -rf "$work"' EXIT
+src="$(extract_upstream_src "$PWD" "$work/src")"
+module="lib/assets/ghostty-vt.wasm"
+cp ".native-cache/ghostty-vt-$(jq -r .version native/upstream.json).wasm" "packages/ghostty_dart/$module"
+cd packages/ghostty_dart
+dart run tool/web_bindings.dart "$src/src/terminal/c/abi/wasm32-freestanding.json" "$module"
 """
 
 [tasks."bench:web"]

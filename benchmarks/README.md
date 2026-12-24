@@ -296,6 +296,37 @@ xterm2_core).
 whereas this benchmark needs per-run medians over a fixed amount of input, and
 avoiding it keeps the dependency set smaller.
 
+## Web benchmark
+
+`mise run bench:web` runs the parser workloads in a real browser: upstream's
+WebAssembly module driven from Dart, against `xterm` 4.0.0 and
+`xterm2_core`, all compiled with dart2js and with dart2wasm, and against
+`ghostty_dart` through FFI on the same machine. It also measures loading and
+reading a frame, and checks that the browser ends with the native library's
+screen.
+
+```sh
+mise run bench:web --browser=chrome      # or firefox, safari; --browser-path=<binary>
+mise run bench:web --tasks=throughput --workloads=tui --compilers=js --out=web.json
+```
+
+Results of 2026-12-24 on GitHub-hosted runners
+([run 51661582965](https://github.com/AlonsoMCarlos/ghostty_dart/actions/runs/51661582965),
+`bench-web.yml`): MB/s, dart2js, 64 KiB chunks. The browsers ran on different
+machines, so compare the columns of one browser only.
+
+| Workload | Chrome 159: ghostty | xterm | xterm2_core | Firefox 162: ghostty | xterm | xterm2_core | Safari 27.2: ghostty | xterm | xterm2_core |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `ascii` | 245 | 10 | 9 | 253 | 11 | 19 | 334 | 17 | 16 |
+| `sgr` | 117 | 18 | 12 | 98 | 16 | 16 | 128 | 25 | 20 |
+| `unicode` | 137 | 22 | 8 | 96 | 19 | 7 | 162 | 21 | 9 |
+| `tui` | 148 | 15 | 6 | 100 | 13 | 13 | 183 | 18 | 17 |
+| `wrapped` | 502 | 18 | 18 | 649 | 15 | 42 | 685 | 19 | 61 |
+
+Painting is not measured. The dart2wasm figures, the start-up times and the
+cost of a frame are in
+[the research note](../docs/internal/research/2026-12-24-web-backend.md).
+
 ## Frame-time benchmark (widgets)
 
 How long does each Flutter terminal widget take to produce a frame? This
