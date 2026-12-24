@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.6](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.5...ghostty_dart_flutter-v0.1.6) (2026-12-24)
+
+
+### Documentation
+
+* **ghostty_dart_flutter:** refresh the README's benchmarks ([5370136](https://github.com/AlonsoMCarlos/ghostty_dart/commit/53701366f9d3c462666fa2ff1a70bd7cf46857cb))
+
 ## [0.1.5](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.4...ghostty_dart_flutter-v0.1.5) (2026-12-24)
 
 
