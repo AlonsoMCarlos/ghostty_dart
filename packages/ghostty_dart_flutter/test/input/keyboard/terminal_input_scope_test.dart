@@ -132,6 +132,35 @@ void main() {
       expect(h.output.last, endsWith(':3u'));
     });
 
+    testWidgets('win32-input-mode: keys go as records, text stays with the '
+        'platform', (tester) async {
+      final h = await InputHarness.pump(tester);
+      h.controller.write('\x1b[?9001h');
+      // Plain text is the text input's, so IMEs and dead keys keep working.
+      await tapKey(tester, LogicalKeyboardKey.keyA, character: 'a');
+      expect(h.output, isEmpty);
+      await tester.pump(const Duration(seconds: 1));
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      expect(h.output, [
+        '\x1b[16;42;0;1;16;1_',
+        '\x1b[13;28;13;1;16;1_',
+        '\x1b[13;28;13;0;16;1_',
+        '\x1b[16;42;0;0;0;1_',
+      ]);
+    });
+
+    testWidgets('win32-input-mode: printable keys are records without a text '
+        'input connection', (tester) async {
+      final h = await InputHarness.pump(tester, hardwareKeyboardOnly: true);
+      h.controller.write('\x1b[?9001h');
+      await tapKey(tester, LogicalKeyboardKey.keyA, character: 'a');
+      expect(h.output, ['\x1b[65;30;97;1;0;1_', '\x1b[65;30;97;0;0;1_']);
+    });
+
     testWidgets('Kitty 2/8 with a text input connection: printable keys are '
         'encoded, press, repeat and release', (tester) async {
       final h = await InputHarness.pump(tester);

@@ -27,9 +27,9 @@ There is no live web demo yet: it waits for the web (wasm) backend of
 runs your shell on Linux, macOS and Windows.
 
 - **Ghostty's terminal engine.** Parsing, the screen, scrollback, key
-  encoding (legacy and the Kitty keyboard protocol), mouse reports,
-  selection and paste protection all come from libghostty-vt 1.0, the
-  same code the Ghostty app runs.
+  encoding (legacy, the Kitty keyboard protocol and Windows key records),
+  mouse reports, selection and paste protection all come from libghostty-vt
+  1.x, the same code the Ghostty app runs.
 - **Draws only what changed, without laying out text.** The view
   re-records only the rows the terminal marks dirty, drawing their glyphs
   from a glyph atlas with one `drawRawAtlas` call per row, and keeps every
@@ -46,7 +46,7 @@ runs your shell on Linux, macOS and Windows.
 |---|---|---|
 | Linux | ✅ | Widget tests and goldens in CI; demo build in CI |
 | macOS | ✅ | Widget tests in CI (goldens are Linux only) |
-| Windows | ✅ | Widget tests in CI (goldens are Linux only) |
+| Windows | ✅ | Widget tests, and keys through a real console (ConPTY), in CI (goldens are Linux only) |
 | Android, iOS | ⚠️ | Not yet tried on a device (the native library is format-checked) |
 | Web | — | Planned: needs a wasm backend in `ghostty_dart` |
 

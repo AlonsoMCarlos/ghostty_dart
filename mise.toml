@@ -270,7 +270,8 @@ run = "flutter test"
 
 # A real shell in a real pty, in the built app (integration_test). Needs a
 # display: on a headless Linux machine run it under xvfb-run. Not in CI or
-# `check`: demo:test covers the wiring with fakes.
+# `check`: demo:test covers the wiring with fakes (and, on Windows, keys through
+# a real console: apps/demo/test/conpty_test.dart).
 [tasks."demo:integration"]
 description = "Run the demo against a real pty on a desktop device (default: linux; needs a display)"
 depends = ["native:require-host"]

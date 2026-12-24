@@ -136,8 +136,15 @@ void main() {
 
     testWidgets('media and volume keys reach the platform', (tester) async {
       final h = await InputHarness.pump(tester, hardwareKeyboardOnly: true);
-      expect(await tapKey(tester, LogicalKeyboardKey.audioVolumeUp), isFalse);
-      expect(await tapKey(tester, LogicalKeyboardKey.mediaPlayPause), isFalse);
+      // Also behind ConPTY, whose key records include them.
+      for (final mode in ['', '\x1b[?9001h']) {
+        h.controller.write(mode);
+        expect(await tapKey(tester, LogicalKeyboardKey.audioVolumeUp), isFalse);
+        expect(
+          await tapKey(tester, LogicalKeyboardKey.mediaPlayPause),
+          isFalse,
+        );
+      }
       expect(h.output, isEmpty);
       // The volume rocker of an Android device with a hardware keyboard.
     }, variant: const TargetPlatformVariant({TargetPlatform.android}));

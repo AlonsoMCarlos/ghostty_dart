@@ -173,6 +173,92 @@ void main() {
       }
     });
 
+    group('win32InputEnabled', () {
+      const ctrlEnter = VtKeyEvent(
+        key: VtKey.enter,
+        modifiers: KeyModifiers.ctrl,
+      );
+      const legacy = '\x1b[27;5;13~';
+      const record = '\x1b[13;28;10;1;8;1_';
+
+      test('sends key records while the console asks for them', () {
+        final (:controller, :output) = _recording();
+        expect(controller.win32InputEnabled, isTrue);
+        controller
+          ..sendKey(ctrlEnter)
+          ..write('\x1b[?9001h')
+          ..sendKey(ctrlEnter)
+          ..sendKey(ctrlEnter.copyWith(action: KeyAction.release))
+          ..write('\x1b[?9001l')
+          ..sendKey(ctrlEnter);
+        expect(output, [legacy, record, '\x1b[13;28;10;0;8;1_', legacy]);
+      });
+
+      test('gives way to modifyOtherKeys and the Kitty protocol', () {
+        final (:controller, :output) = _recording();
+        controller
+          ..write('\x1b[?9001h\x1b[>4;2m')
+          ..sendKey(ctrlEnter)
+          ..write('\x1b[>4m\x1b[>1u')
+          ..sendKey(ctrlEnter)
+          ..write('\x1b[<u')
+          ..sendKey(ctrlEnter);
+        expect(output, [legacy, '\x1b[13;5u', record]);
+      });
+
+      test('can be turned off, and on again', () {
+        final (:controller, :output) = _recording();
+        controller
+          ..write('\x1b[?9001h')
+          ..win32InputEnabled = false
+          ..sendKey(ctrlEnter)
+          ..win32InputEnabled = true
+          ..sendKey(ctrlEnter);
+        expect(output, [legacy, record]);
+        final off = VtTerminalController(win32InputEnabled: false);
+        addTearDown(off.dispose);
+        expect(off.win32InputEnabled, isFalse);
+      });
+
+      test('leaves text and pastes as text', () {
+        final (:controller, :output) = _recording();
+        controller
+          ..write('\x1b[?9001h')
+          ..sendText('dir')
+          ..paste('ls');
+        expect(output, ['dir', 'ls']);
+      });
+
+      test('leaves the system keys to the platform', () {
+        final (:controller, :output) = _recording();
+        controller.write('\x1b[?9001h');
+        for (final key in [
+          VtKey.audioVolumeUp,
+          VtKey.mediaPlayPause,
+          VtKey.browserBack,
+          VtKey.launchMail,
+          VtKey.printScreen,
+          VtKey.sleep,
+        ]) {
+          expect(controller.sendKey(VtKeyEvent(key: key)), isFalse);
+        }
+        expect(output, isEmpty);
+      });
+
+      test('lone modifiers and locks do not scroll to the bottom', () {
+        final (:controller, :output) = _recording(rows: 3);
+        controller.write('\x1b[?9001h${'line\r\n' * 20}');
+        controller.scrollViewport(const ViewportScroll.top());
+        for (final key in [VtKey.shiftLeft, VtKey.numLock]) {
+          expect(controller.sendKey(VtKeyEvent(key: key)), isTrue);
+        }
+        expect(controller.scrollbar.isAtBottom, isFalse);
+        controller.sendKey(ctrlEnter);
+        expect(controller.scrollbar.isAtBottom, isTrue);
+        expect(output, hasLength(3));
+      });
+    });
+
     test('sendMouse reports only while the program tracks the mouse', () {
       final (:controller, :output) = _recording();
       final seams = ControllerSeams(controller)

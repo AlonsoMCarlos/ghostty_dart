@@ -12,6 +12,7 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 
 import '../theme/terminal_theme.dart';
 import 'controller_internals.dart';
+import 'library_support.dart';
 
 /// Called with bytes the terminal sends to the program: encoded keys and
 /// text, mouse reports, pastes, and the terminal's replies to queries.
@@ -108,6 +109,7 @@ class VtTerminalController extends ChangeNotifier {
     this.onBell,
     this.onTitleChanged,
     this.scrollToBottomOnInput = true,
+    this.win32InputEnabled = true,
     OptionAsAlt macosOptionAsAlt = OptionAsAlt.none,
   }) : terminal = VtTerminal(cols: cols, rows: rows),
        _theme = theme,
@@ -184,6 +186,28 @@ class VtTerminalController extends ChangeNotifier {
   /// output scrolls the viewport back to the bottom. Key releases and
   /// lone modifier keys never scroll. Defaults to `true`.
   bool scrollToBottomOnInput;
+
+  /// Whether [sendKey] sends Windows key records (win32-input-mode) while
+  /// the terminal is in DEC mode 9001. Defaults to `true`.
+  ///
+  /// ConPTY, the Windows pseudoconsole, sets that mode for every console,
+  /// also over SSH. The records carry the whole key event, so programs that
+  /// read keys with the console API (PowerShell, cmd) get Ctrl+Enter,
+  /// Shift+Enter and Ctrl+Space, which the legacy encoding loses there, and
+  /// key releases. Windows Terminal does the same. A program that turned on
+  /// the Kitty keyboard protocol or xterm's `modifyOtherKeys` gets that
+  /// instead, and everywhere else this changes nothing.
+  ///
+  /// The cost is for programs that ask the Windows console for raw input
+  /// (`ENABLE_VIRTUAL_TERMINAL_INPUT`, such as Node.js in raw mode) and
+  /// neither of those protocols: the console hands them Shift+Enter as
+  /// Enter and Ctrl+Enter as a line feed, while without the records they
+  /// tell them apart. Set this to `false` if your app runs such a program;
+  /// it applies from the next key.
+  ///
+  /// Text from IMEs, soft keyboards and pastes is always sent as text.
+  /// Needs libghostty-vt 1.1.0; with an older library it has no effect.
+  bool win32InputEnabled;
 
   VtTerminalTheme _theme;
   OptionAsAlt _macosOptionAsAlt;
@@ -430,20 +454,25 @@ class VtTerminalController extends ChangeNotifier {
   // User input out
   // ---------------------------------------------------------------------
 
-  /// Encodes [event] for the terminal's current modes (legacy, or the Kitty
-  /// keyboard protocol when the program enabled it) and sends it to
-  /// [onOutput].
+  /// Encodes [event] for the terminal's current modes (legacy, the Kitty
+  /// keyboard protocol when the program enabled it, or Windows key records,
+  /// see [win32InputEnabled]) and sends it to [onOutput].
   ///
   /// Returns `true` if bytes were sent; `false` for events that encode to
   /// nothing (a lone modifier in legacy mode, a release without Kitty
   /// release reporting).
   bool sendKey(VtKeyEvent event) {
     final vt = _checked;
-    // set_from_terminal resets Option-as-Alt (key/encoder.h), so set it
-    // again for every event.
+    // set_from_terminal resets Option-as-Alt and win32-input-mode
+    // (key/encoder.h), so set them again for every event. Never pass
+    // `win32Input` when it is off: libghostty-vt 1.0 does not know it.
+    final win32 = _wantsWin32Input(vt) && !_systemKeys.contains(event.key);
     _keyEncoder
       ..setFromTerminal(vt)
-      ..configure(macosOptionAsAlt: _macosOptionAsAlt);
+      ..configure(
+        macosOptionAsAlt: _macosOptionAsAlt,
+        win32Input: win32 ? true : null,
+      );
     final bytes = _keyEncoder.encode(event);
     if (bytes.isEmpty) return false;
     final scrolls =
@@ -462,6 +491,46 @@ class VtTerminalController extends ChangeNotifier {
     VtKey.metaLeft,
     VtKey.metaRight,
     VtKey.capsLock,
+    VtKey.numLock,
+    VtKey.scrollLock,
+  };
+
+  /// Whether the console behind the terminal reads Windows key records. The
+  /// Kitty protocol wins over them inside the encoder; `modifyOtherKeys`
+  /// does not, so it is checked here.
+  bool _wantsWin32Input(VtTerminal vt) =>
+      win32InputEnabled &&
+      hasLibghosttyVt11 &&
+      vt.isModeEnabled(TerminalMode.win32Input) &&
+      !vt.isModifyOtherKeysState2;
+
+  /// Keys that belong to the system. They have key records too, but sending
+  /// one takes the key from the platform (volume, media, Print Screen), and
+  /// no console program expects it.
+  static const _systemKeys = {
+    VtKey.browserBack,
+    VtKey.browserFavorites,
+    VtKey.browserForward,
+    VtKey.browserHome,
+    VtKey.browserRefresh,
+    VtKey.browserSearch,
+    VtKey.browserStop,
+    VtKey.eject,
+    VtKey.launchApp1,
+    VtKey.launchApp2,
+    VtKey.launchMail,
+    VtKey.mediaPlayPause,
+    VtKey.mediaSelect,
+    VtKey.mediaStop,
+    VtKey.mediaTrackNext,
+    VtKey.mediaTrackPrevious,
+    VtKey.power,
+    VtKey.printScreen,
+    VtKey.sleep,
+    VtKey.audioVolumeDown,
+    VtKey.audioVolumeMute,
+    VtKey.audioVolumeUp,
+    VtKey.wakeUp,
   };
 
   /// Sends [text] to the program as UTF-8, unchanged: committed IME or

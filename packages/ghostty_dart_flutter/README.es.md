@@ -1,4 +1,4 @@
-<!-- source: README.md@00c775f668a3ff8faba3ac99be71cd674662b801 -->
+<!-- source: README.md@1583039b207050f4ccb61292f4591d2338e5b4ae -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_flutter/README.md) | **Español**
 
 # ghostty_dart_flutter
@@ -29,9 +29,10 @@ ejecuta tu shell en Linux, macOS y Windows.
 
 - **El motor de terminal de Ghostty.** El análisis de la salida, la
   pantalla, el historial (*scrollback*), la codificación de teclas (la
-  heredada y el protocolo de teclado de Kitty), los informes de ratón, la
-  selección y la protección al pegar vienen de libghostty-vt 1.0, el mismo
-  código que ejecuta la aplicación Ghostty.
+  heredada, el protocolo de teclado de Kitty y los registros de tecla de
+  Windows), los informes de ratón, la selección y la protección al pegar
+  vienen de libghostty-vt 1.x, el mismo código que ejecuta la aplicación
+  Ghostty.
 - **Solo dibuja lo que cambia, sin maquetar texto.** La vista vuelve a
   grabar únicamente las filas que el terminal marca como modificadas,
   dibujando sus glifos desde un atlas de glifos con una llamada a
@@ -50,7 +51,7 @@ ejecuta tu shell en Linux, macOS y Windows.
 |---|---|---|
 | Linux | ✅ | Pruebas de *widgets* y *goldens* en CI; compilación de la demo en CI |
 | macOS | ✅ | Pruebas de *widgets* en CI (los *goldens* son solo de Linux) |
-| Windows | ✅ | Pruebas de *widgets* en CI (los *goldens* son solo de Linux) |
+| Windows | ✅ | Pruebas de *widgets*, y de teclas a través de una consola real (ConPTY), en CI (los *goldens* son solo de Linux) |
 | Android, iOS | ⚠️ | Aún no se ha probado en un dispositivo (se comprueba el formato de la biblioteca nativa) |
 | Web | — | Previsto: necesita un *backend* wasm en `ghostty_dart` |
 

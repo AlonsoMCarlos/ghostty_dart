@@ -198,3 +198,32 @@ Where a frame fits in a vsync the pacing does what decision 1 intended for `smoo
 3. `bench:firehose` runs `smooth,balanced` by default.
 
 Still to measure: the same run at 120/144 Hz on a platform whose embedder gives the engine real vsync (Linux ticks at 60 Hz whatever the monitor, see the previous amendment).
+
+## Amendment (2026-12-24, Windows key records and Shift with the mouse)
+
+**Context.** libghostty-vt 1.1.0 can encode keys as Windows key records (win32-input-mode) and tells which programs want the mouse with Shift held. It leaves turning the records on to the embedder: ConPTY sets DEC mode 9001 for every console, also for programs that asked the console for raw input (`ENABLE_VIRTUAL_TERMINAL_INPUT`), and the terminal cannot see which kind is reading (`key/encoder.h`).
+
+**Measured** on 2026-12-24 with the ConPTY of GitHub's `windows-latest` runner, `flutter_pty2` 4.0.0 and `KeyEncoder`; each program printed what it read. ConPTY set mode 9001 for all of them.
+
+| Key | PowerShell `RawUI.ReadKey` (console API): legacy | with records | Node.js raw mode and `ENABLE_VIRTUAL_TERMINAL_INPUT`: legacy | with records |
+|---|---|---|---|---|
+| Ctrl+Enter | nothing arrives | Ctrl+Enter | `CSI 27;5;13~` | LF |
+| Shift+Enter | nothing arrives | Shift+Enter | `CSI 27;2;13~` | CR |
+| Ctrl+Space | Ctrl+Shift+2 | Ctrl+Space | NUL (Node.js printed nothing) | the same |
+| Ctrl+Shift+P | not measured | not measured | `CSI 112;6u` | 0x10 |
+| Enter, Backspace, Ctrl+Backspace, Esc, Shift+Tab, Up, Ctrl+Left, F5, Alt+x | arrive | arrive | arrive | the same |
+
+Git Bash (MSYS2) read the same bytes as Node.js up to Ctrl+C, which ended the PowerShell and Git Bash programs in both modes, so what came after it was not measured there.
+
+**Decision.**
+
+1. `VtTerminalController.sendKey` sends key records while mode 9001 is set, unless the program turned on the Kitty protocol (the encoder's own rule) or `modifyOtherKeys` state 2. Windows' default shells read the console API and lose keys today; a program that wants more than the console gives it has two protocols to ask for it. Windows Terminal follows the mode too.
+2. `win32InputEnabled` (default `true`) turns it off for apps that run a raw-input program without those protocols, where the legacy encoding tells more keys apart. It is a plain field read on every key, so an app that knows the console's mode can switch it.
+3. The mode decides, not the platform: a console reached over SSH sets it as well.
+4. Only what the encoder already got changes. Plain text stays with the platform text input (IME, dead keys), and pastes and soft-keyboard text stay text; the console turns them into key events itself.
+5. Volume, media, browser, launch, power and Print Screen keys are never sent as records: a sent key is a handled key, and Windows would not act on it.
+6. Shift bypasses mouse tracking unless the program set XTSHIFTESCAPE (`CSI > 1 s`), for buttons, motion, the wheel and the pointer shape. This is Ghostty's default (`mouse-shift-capture = false`).
+
+With libghostty-vt 1.0.x (`source: system`) neither applies, and the behaviour is the previous one.
+
+`apps/demo/test/conpty_test.dart` keeps the PowerShell column true on every CI run. It clears the test process's standard handles while it spawns: `flutter test` has redirected ones, and a child started with those reads and writes them instead of its pseudoconsole.

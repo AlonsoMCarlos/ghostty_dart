@@ -18,7 +18,7 @@ mise run native:host         # once: libghostty-vt for this machine
 mise run demo:run            # Linux desktop, your $SHELL
 mise run demo:run --fake     # the fake shell
 mise run demo:run macos      # on a Mac
-mise run demo:test           # tests (no display and no real pty needed)
+mise run demo:test           # tests (no display needed; a real console only on Windows)
 ```
 
 flutter_pty2 compiles its C code through a build hook whenever the demo's
