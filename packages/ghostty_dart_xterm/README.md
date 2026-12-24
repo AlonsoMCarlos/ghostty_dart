@@ -41,7 +41,7 @@ There is no live web demo yet: it waits for the web (wasm) backend of
   changed.
 - **Ghostty's engine.** Parsing, the screen, scrollback, reflow, key
   encoding (including the Kitty keyboard protocol) and mouse reports come
-  from libghostty-vt 1.0 instead of a Dart emulator.
+  from libghostty-vt 1.1 instead of a Dart emulator.
 - **`ghostty_dart_flutter`'s renderer.** `TerminalView` is a
   `VtTerminalView`: only the rows that changed are redrawn, from a glyph
   atlas, with IME and soft keyboards built in.
@@ -108,7 +108,7 @@ covers each difference with code.
 This package has not been benchmarked on its own yet. What it is built on
 has been, against `xterm` 4.0.0 on the same byte streams:
 
-- **Parsing:** `ghostty_dart` consumed pty output 3.3–7.6× faster than the
+- **Parsing:** `ghostty_dart` consumed pty output 5.2–13.5× faster than the
   faster of `xterm` 4.0.0 and `xterm2_core`
   ([parser benchmark](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/benchmarks/README.md#results)).
   `Terminal.write` goes through the same parser, plus a listener
@@ -126,12 +126,12 @@ has been, against `xterm` 4.0.0 on the same byte streams:
 
 ## How it compares
 
-Facts as of 2026-11-12. `xterm` is the mature, widely used choice today,
+Facts as of 2026-12-24. `xterm` is the mature, widely used choice today,
 and this package exists to keep its API.
 
-| | `ghostty_dart_xterm` 0.1.0 | [`xterm`](https://pub.dev/packages/xterm) 4.0.0 |
+| | `ghostty_dart_xterm` 0.1.1 | [`xterm`](https://pub.dev/packages/xterm) 4.0.0 |
 |---|---|---|
-| Engine | libghostty-vt 1.0.0, FFI | Pure Dart |
+| Engine | libghostty-vt 1.1.0, FFI | Pure Dart |
 | Web | No (planned) | Yes |
 | API | xterm 4.0.0's, with the differences in `COMPATIBILITY.md` | It is the API |
 | Escape parser in Dart (`EscapeParser`, `EscapeHandler`) | No: parsing is native | Yes |

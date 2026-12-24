@@ -19,13 +19,13 @@ program expects.
 > "Ghostty" is a trademark of its respective owners and is used here only
 > to describe what this package binds to.
 
-- **The whole libghostty-vt 1.0 C API, in idiomatic Dart.** Terminal state
+- **The whole libghostty-vt 1.1 C API, in idiomatic Dart.** Terminal state
   and options, every callback (pty replies, bell, title, clipboard, ...), a
   batched render state, key and mouse encoding (including the Kitty keyboard
   protocol), selection, search, formatting, snapshots and Kitty graphics. No
   `dart:ffi` types in the public API, and no Flutter dependency.
 - **Fast input processing.** In our benchmark it consumed pty output
-  3.8–7.6× faster than the faster of xterm 4.0.0 and xterm2_core (AOT, 64
+  5.8–12.1× faster than the faster of xterm 4.0.0 and xterm2_core (AOT, 64
   KiB chunks, end to end), with less memory growth. See [Benchmarks](#benchmarks) for the
   numbers and their caveats.
 - **No toolchain needed.** The build hook downloads a prebuilt binary for
@@ -90,36 +90,40 @@ done (a finalizer is the safety net). A longer tour, covering effects, ANSI
 rendering, key encoding, selection, copy and search, is in
 [`example/main.dart`](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart/example/main.dart).
 
-**Roadmap:** a Flutter widget (`ghostty_dart_flutter`) and an adapter with
-the API of `package:xterm` 4.0.0 (`ghostty_dart_xterm`) are planned as
-separate packages, as is a web (wasm) backend. None of them exists yet.
+**For Flutter apps**, two packages build on this one:
+[`ghostty_dart_flutter`](https://pub.dev/packages/ghostty_dart_flutter), a
+terminal widget, and
+[`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm), an
+adapter with the API of `package:xterm` 4.0.0.
+
+**Roadmap:** a web (wasm) backend. It does not exist yet.
 
 ## Benchmarks
 
 Input processing throughput (VT parsing plus screen and scrollback updates)
-on the same deterministic byte streams, measured on 2026-11-09: AMD Ryzen 5
-3600, Linux, Dart 3.13.7, libghostty-vt 1.0.0 ReleaseFast, AOT, 64 KiB
+on the same deterministic byte streams, measured on 2026-12-24: AMD Ryzen 5
+3600, Linux, Dart 3.14.4, libghostty-vt 1.1.0 ReleaseFast, AOT, 64 KiB
 chunks, a 200×50 terminal with 10,000 lines of scrollback. The xterm engines
 include UTF-8 decoding, as apps that read a pty do.
 
-| Workload | ghostty_dart | xterm 4.0.0 | xterm2_core 1.0.0 | Speed-up vs the faster other |
+| Workload | ghostty_dart | xterm 4.0.0 | xterm2_core 1.1.0 | Speed-up vs the faster other |
 |---|---:|---:|---:|---:|
-| `ascii` | 99.5 MB/s | 11.6 MB/s | 24.4 MB/s | 4.1× |
-| `sgr` | 88.9 MB/s | 15.1 MB/s | 23.4 MB/s | 3.8× |
-| `unicode` | 131.8 MB/s | 25.1 MB/s | 8.7 MB/s | 5.3× |
-| `tui` | 171.4 MB/s | 14.4 MB/s | 22.7 MB/s | 7.6× |
-| `wrapped` | 318.5 MB/s | 14.2 MB/s | 57.5 MB/s | 5.5× |
+| `ascii` | 276.4 MB/s | 12.1 MB/s | 23.6 MB/s | 11.7× |
+| `sgr` | 128.2 MB/s | 14.7 MB/s | 22.2 MB/s | 5.8× |
+| `unicode` | 203.1 MB/s | 25.8 MB/s | 8.4 MB/s | 7.9× |
+| `tui` | 184.5 MB/s | 15.0 MB/s | 22.4 MB/s | 8.2× |
+| `wrapped` | 726.8 MB/s | 14.7 MB/s | 59.9 MB/s | 12.1× |
 
-Resident memory grew by +0.5 to +17.6 MiB for ghostty_dart, against +1.5 to
-+81.2 MiB for the xterm engines, over the same workloads.
+Resident memory grew by +0.5 to +18.3 MiB for ghostty_dart, against +1.5 to
++91.7 MiB for the xterm engines, over the same workloads.
 
 Caveats, in short:
 
 - Only input processing is measured, not painting, layout or widgets, so
   these numbers do not predict frame rates in a Flutter app.
-- The 10,000-line scrollback used for a fair comparison is the slow
-  configuration for libghostty-vt 1.0.0; with its default byte limit it is
-  considerably faster.
+- Every engine keeps 10,000 lines of scrollback, for a fair comparison.
+  libghostty-vt's default is a byte limit that keeps much less history; it
+  is not measured here.
 - In the `unicode` workload the screens differ in cell layout: libghostty-vt
   clusters graphemes, the xterm engines give code points their own widths.
 - One shared cloud VM, so expect a few percent of noise, and RSS deltas are
@@ -132,20 +136,19 @@ with the command that reproduces them.
 
 ## How it compares
 
-Facts as of 2026-11-09. Each of these projects made a different trade-off,
+Facts as of 2026-12-24. Each of these projects made a different trade-off,
 and `xterm` in particular is the mature, widely used choice today.
 
 | Package | Engine | Flutter widget | Web | `xterm` 4.0.0 API |
 |---|---|---|---|---|
-| `ghostty_dart` 0.1.0 | libghostty-vt 1.0.0 (stable C ABI), FFI | No (planned, separate package) | No (planned) | No (adapter planned) |
+| `ghostty_dart` 0.1.4 | libghostty-vt 1.1.0 (stable C ABI), FFI | In [`ghostty_dart_flutter`](https://pub.dev/packages/ghostty_dart_flutter) | No (planned) | In [`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm) |
 | [`xterm`](https://pub.dev/packages/xterm) 4.0.0 | Pure Dart | Yes | Yes | It is the API |
-| [`xterm2`](https://pub.dev/packages/xterm2) 5.4.0 | Pure Dart (`xterm2_core`) | Yes | Yes | Same API (a fork) |
+| [`xterm2`](https://pub.dev/packages/xterm2) 5.6.0 | Pure Dart (`xterm2_core`) | Yes | Yes | Same API (a fork) |
 | [`libghostty`](https://pub.dev/packages/libghostty) 0.0.13 + [`flterm`](https://pub.dev/packages/flterm) 0.0.6 | A pre-1.0 libghostty-vt commit, FFI and wasm | Yes (`flterm`) | Yes | No |
 
-What `ghostty_dart` does **not** do yet: it has no widget, so you draw the
-screen yourself; it does not run on the web; and it cannot replace
-`package:xterm` in an existing app. If you need any of those today, the
-packages above already offer them.
+What `ghostty_dart` does **not** do yet: it does not run on the web, which
+the other packages above do. It draws nothing itself; that is what the
+widget package is for.
 
 ## Supply chain
 

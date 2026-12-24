@@ -6,11 +6,11 @@ input throughput, memory growth, and whether they end up with the same screen.
 
 | Engine | Package | Input |
 |---|---|---|
-| `ghostty_dart` | this workspace (`packages/ghostty_dart`), libghostty-vt 1.0.0 via FFI | `Uint8List` (pty bytes) |
+| `ghostty_dart` | this workspace (`packages/ghostty_dart`), libghostty-vt 1.1.0 via FFI | `Uint8List` (pty bytes) |
 | `xterm` | [`xterm`](https://pub.dev/packages/xterm) 4.0.0, `package:xterm/core.dart` | `String` |
-| `xterm2_core` | [`xterm2_core`](https://pub.dev/packages/xterm2_core) 1.0.0, the pure-Dart core of [`xterm2`](https://pub.dev/packages/xterm2) 5.4.0 | `String` |
+| `xterm2_core` | [`xterm2_core`](https://pub.dev/packages/xterm2_core) 1.1.0, the pure-Dart core of [`xterm2`](https://pub.dev/packages/xterm2) 5.6.0 | `String` |
 
-`xterm2` 5.4.0 re-exports its terminal from `xterm2_core` 1.0.0
+`xterm2` 5.6.0 re-exports its terminal from `xterm2_core` 1.1.0
 (`export 'package:xterm2_core/xterm2_core.dart'` in `lib/core.dart`), so
 benchmarking `xterm2_core` measures exactly the parser and buffer that `xterm2`
 ships, without Flutter. `package:xterm/core.dart` imports only `dart:` libraries,
@@ -92,27 +92,41 @@ if the engines disagree on the screen of a required workload (`ascii`, `sgr`).
 
 ## Results
 
-Measured on 2026-11-09 with `mise run bench:parser` (defaults: 16 MiB per
-workload, 1 warm-up + 5 runs, JIT and AOT). In short: end to end,
-`ghostty_dart` consumed pty output **3.3–7.6× faster** than the faster of
-the two xterm engines in every workload, and grew RSS by 0.5–18 MiB where
-they grew by 1.5–81 MiB. The xterm engines spend little on UTF-8 decoding
-(`decode` vs `text` is within ~15%): their cost is in the parser and buffer.
+Measured on 2026-12-24 with the harness's defaults (16 MiB per workload,
+1 warm-up + 5 runs, JIT and AOT). In short: end to end, `ghostty_dart`
+consumed pty output **5.2–13.5× faster** than the faster of the two xterm
+engines in every workload, and grew RSS by 0.5–18.3 MiB where they grew
+by 1.5–91.7 MiB. The xterm engines spend little on UTF-8 decoding
+(`decode` vs `text` is within ~20%): their cost is in the parser and buffer.
+
+The run of 2026-11-09 (libghostty-vt 1.0.0, xterm2_core 1.0.0, Dart 3.13.7)
+gave 3.3–7.6×. The xterm engines measure about the same now; `ghostty_dart`
+gained most in `ascii` and `wrapped` (AOT, 64 KiB: 99.5 → 276.4 and
+318.5 → 726.8 MB/s), see "The scrollback setting" under Caveats.
+
+**How this run was kept fair.** The VM is shared, and two full runs were
+discarded: other processes used up to three cores during them, and in the
+first one every engine had cells up to about 30% slower than on a quiet
+machine. So each runtime × workload pair (all three engines) was run on its
+own, with `--runtime` and `--workloads`, and kept only if every other process
+together used less than 0.3 cores on average while it ran; otherwise it was
+repeated. The limit was fixed before measuring and does not look at the
+results.
 
 ### Machine
 
 | | |
 |---|---|
-| Date | 2026-11-09 |
+| Date | 2026-12-24 |
 | CPU | AMD Ryzen 5 3600 6-Core Processor (6 logical CPUs) |
 | Memory | 23.9 GiB |
-| OS | linux Linux 6.12.115+deb13.1-cloud-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.115-2 (2026-11-01) |
-| Dart | 3.13.7 (stable) (Thu Oct 22 14:28:57 2026 -0700) on "linux_x64" |
-| libghostty-vt | libghostty-vt 1.0.0, optimize=releaseFast, simd=true |
+| OS | linux Linux 6.12.121+deb13-cloud-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.121-1 (2026-12-06) |
+| Dart | 3.14.4 (stable) (Tue Dec 15 00:00:34 2026 -0800) on "linux_x64" |
+| libghostty-vt | libghostty-vt 1.1.0, optimize=releaseFast, simd=true |
 
 ### Settings
 
-- Engines: ghostty_dart (workspace), xterm 4.0.0, xterm2_core 1.0.0
+- Engines: ghostty_dart (workspace), xterm 4.0.0, xterm2_core 1.1.0
 - Terminal: 200x50, 10000 scrollback lines
 - Workload size: 16.0 MiB each; chunk sizes: 4 KiB, 64 KiB
 - 1 warm-up + 5 measured runs per cell; median shown. MB/s = 10^6 bytes of pty input per second.
@@ -123,16 +137,16 @@ they grew by 1.5–81 MiB. The xterm engines spend little on UTF-8 decoding
 
 | Workload | Chunk | ghostty_dart (bytes) | xterm (decode) | xterm (text) | xterm2_core (decode) | xterm2_core (text) | ghostty_dart vs fastest other, end to end |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| ascii | 4 KiB | 98.6 MB/s · 170 ms | 15.7 MB/s · 1067 ms | 15.9 MB/s · 1054 ms | 27.6 MB/s · 607 ms | 28.0 MB/s · 599 ms | 3.6× |
-| ascii | 64 KiB | 92.8 MB/s · 181 ms | 13.6 MB/s · 1233 ms | 13.8 MB/s · 1213 ms | 27.7 MB/s · 605 ms | 27.7 MB/s · 605 ms | 3.3× |
-| sgr | 4 KiB | 86.4 MB/s · 194 ms | 20.6 MB/s · 815 ms | 20.7 MB/s · 812 ms | 24.9 MB/s · 675 ms | 24.9 MB/s · 674 ms | 3.5× |
-| sgr | 64 KiB | 86.1 MB/s · 195 ms | 17.1 MB/s · 980 ms | 17.3 MB/s · 969 ms | 24.9 MB/s · 674 ms | 25.1 MB/s · 669 ms | 3.5× |
-| unicode | 4 KiB | 128.2 MB/s · 131 ms | 28.6 MB/s · 587 ms | 32.6 MB/s · 515 ms | 9.6 MB/s · 1749 ms | 10.0 MB/s · 1675 ms | 4.5× |
-| unicode | 64 KiB | 131.4 MB/s · 128 ms | 26.9 MB/s · 623 ms | 31.4 MB/s · 535 ms | 9.7 MB/s · 1733 ms | 10.1 MB/s · 1661 ms | 4.9× |
-| tui | 4 KiB | 171.0 MB/s · 98 ms | 24.4 MB/s · 689 ms | 24.5 MB/s · 685 ms | 24.9 MB/s · 673 ms | 25.0 MB/s · 671 ms | 6.9× |
-| tui | 64 KiB | 171.8 MB/s · 98 ms | 16.0 MB/s · 1047 ms | 16.3 MB/s · 1029 ms | 24.2 MB/s · 693 ms | 24.1 MB/s · 696 ms | 7.1× |
-| wrapped | 4 KiB | 303.6 MB/s · 55 ms | 21.1 MB/s · 798 ms | 21.2 MB/s · 792 ms | 60.3 MB/s · 279 ms | 60.5 MB/s · 278 ms | 5.0× |
-| wrapped | 64 KiB | 310.8 MB/s · 54 ms | 17.3 MB/s · 975 ms | 17.1 MB/s · 983 ms | 61.1 MB/s · 275 ms | 61.2 MB/s · 275 ms | 5.1× |
+| ascii | 4 KiB | 273.5 MB/s · 61 ms | 15.7 MB/s · 1068 ms | 15.7 MB/s · 1070 ms | 27.2 MB/s · 617 ms | 28.6 MB/s · 588 ms | 10.1× |
+| ascii | 64 KiB | 282.6 MB/s · 59 ms | 12.8 MB/s · 1311 ms | 13.7 MB/s · 1227 ms | 28.1 MB/s · 597 ms | 28.5 MB/s · 589 ms | 10.1× |
+| sgr | 4 KiB | 126.9 MB/s · 132 ms | 20.7 MB/s · 809 ms | 21.0 MB/s · 799 ms | 24.5 MB/s · 685 ms | 24.4 MB/s · 687 ms | 5.2× |
+| sgr | 64 KiB | 127.8 MB/s · 131 ms | 17.0 MB/s · 991 ms | 17.0 MB/s · 989 ms | 24.2 MB/s · 693 ms | 24.8 MB/s · 678 ms | 5.3× |
+| unicode | 4 KiB | 202.2 MB/s · 83 ms | 30.3 MB/s · 553 ms | 35.3 MB/s · 476 ms | 8.9 MB/s · 1882 ms | 9.6 MB/s · 1753 ms | 6.7× |
+| unicode | 64 KiB | 204.9 MB/s · 82 ms | 28.7 MB/s · 584 ms | 33.3 MB/s · 504 ms | 9.0 MB/s · 1858 ms | 9.4 MB/s · 1779 ms | 7.1× |
+| tui | 4 KiB | 181.2 MB/s · 93 ms | 25.0 MB/s · 672 ms | 25.1 MB/s · 668 ms | 24.7 MB/s · 681 ms | 23.8 MB/s · 705 ms | 7.3× |
+| tui | 64 KiB | 183.2 MB/s · 92 ms | 16.6 MB/s · 1010 ms | 16.3 MB/s · 1032 ms | 24.2 MB/s · 694 ms | 24.0 MB/s · 699 ms | 7.6× |
+| wrapped | 4 KiB | 692.3 MB/s · 24 ms | 21.3 MB/s · 791 ms | 21.5 MB/s · 783 ms | 59.4 MB/s · 283 ms | 61.2 MB/s · 275 ms | 11.7× |
+| wrapped | 64 KiB | 721.2 MB/s · 23 ms | 17.1 MB/s · 982 ms | 17.5 MB/s · 963 ms | 53.4 MB/s · 315 ms | 53.0 MB/s · 318 ms | 13.5× |
 
 ### Throughput — AOT
 
@@ -140,16 +154,16 @@ they grew by 1.5–81 MiB. The xterm engines spend little on UTF-8 decoding
 
 | Workload | Chunk | ghostty_dart (bytes) | xterm (decode) | xterm (text) | xterm2_core (decode) | xterm2_core (text) | ghostty_dart vs fastest other, end to end |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| ascii | 4 KiB | 98.8 MB/s · 170 ms | 14.0 MB/s · 1198 ms | 14.0 MB/s · 1196 ms | 24.5 MB/s · 684 ms | 24.7 MB/s · 680 ms | 4.0× |
-| ascii | 64 KiB | 99.5 MB/s · 169 ms | 11.6 MB/s · 1444 ms | 12.0 MB/s · 1401 ms | 24.4 MB/s · 688 ms | 25.0 MB/s · 671 ms | 4.1× |
-| sgr | 4 KiB | 88.1 MB/s · 191 ms | 17.3 MB/s · 971 ms | 17.5 MB/s · 959 ms | 23.7 MB/s · 710 ms | 23.3 MB/s · 721 ms | 3.7× |
-| sgr | 64 KiB | 88.9 MB/s · 189 ms | 15.1 MB/s · 1114 ms | 15.0 MB/s · 1117 ms | 23.4 MB/s · 718 ms | 23.3 MB/s · 720 ms | 3.8× |
-| unicode | 4 KiB | 131.7 MB/s · 128 ms | 26.2 MB/s · 640 ms | 29.8 MB/s · 563 ms | 8.7 MB/s · 1933 ms | 9.0 MB/s · 1860 ms | 5.0× |
-| unicode | 64 KiB | 131.8 MB/s · 127 ms | 25.1 MB/s · 670 ms | 28.2 MB/s · 594 ms | 8.7 MB/s · 1930 ms | 9.0 MB/s · 1874 ms | 5.3× |
-| tui | 4 KiB | 169.5 MB/s · 99 ms | 18.9 MB/s · 890 ms | 18.8 MB/s · 893 ms | 23.0 MB/s · 731 ms | 23.1 MB/s · 728 ms | 7.4× |
-| tui | 64 KiB | 171.4 MB/s · 98 ms | 14.4 MB/s · 1161 ms | 14.3 MB/s · 1171 ms | 22.7 MB/s · 740 ms | 22.6 MB/s · 741 ms | 7.6× |
-| wrapped | 4 KiB | 306.7 MB/s · 55 ms | 16.6 MB/s · 1017 ms | 16.6 MB/s · 1015 ms | 59.1 MB/s · 285 ms | 59.2 MB/s · 284 ms | 5.2× |
-| wrapped | 64 KiB | 318.5 MB/s · 53 ms | 14.2 MB/s · 1183 ms | 14.2 MB/s · 1184 ms | 57.5 MB/s · 293 ms | 60.0 MB/s · 281 ms | 5.5× |
+| ascii | 4 KiB | 269.6 MB/s · 62 ms | 14.5 MB/s · 1156 ms | 14.8 MB/s · 1138 ms | 23.7 MB/s · 709 ms | 23.8 MB/s · 705 ms | 11.4× |
+| ascii | 64 KiB | 276.4 MB/s · 61 ms | 12.1 MB/s · 1383 ms | 12.1 MB/s · 1382 ms | 23.6 MB/s · 710 ms | 24.1 MB/s · 698 ms | 11.7× |
+| sgr | 4 KiB | 128.7 MB/s · 130 ms | 17.6 MB/s · 953 ms | 17.5 MB/s · 961 ms | 22.1 MB/s · 759 ms | 22.2 MB/s · 757 ms | 5.8× |
+| sgr | 64 KiB | 128.2 MB/s · 131 ms | 14.7 MB/s · 1140 ms | 14.9 MB/s · 1127 ms | 22.2 MB/s · 756 ms | 21.9 MB/s · 766 ms | 5.8× |
+| unicode | 4 KiB | 201.1 MB/s · 83 ms | 27.5 MB/s · 610 ms | 31.5 MB/s · 533 ms | 8.4 MB/s · 2006 ms | 8.7 MB/s · 1922 ms | 7.3× |
+| unicode | 64 KiB | 203.1 MB/s · 83 ms | 25.8 MB/s · 650 ms | 29.6 MB/s · 568 ms | 8.4 MB/s · 2003 ms | 8.7 MB/s · 1922 ms | 7.9× |
+| tui | 4 KiB | 182.0 MB/s · 92 ms | 19.9 MB/s · 844 ms | 20.1 MB/s · 835 ms | 22.7 MB/s · 740 ms | 23.0 MB/s · 730 ms | 8.0× |
+| tui | 64 KiB | 184.5 MB/s · 91 ms | 15.0 MB/s · 1121 ms | 15.1 MB/s · 1112 ms | 22.4 MB/s · 749 ms | 22.8 MB/s · 735 ms | 8.2× |
+| wrapped | 4 KiB | 666.5 MB/s · 25 ms | 17.5 MB/s · 961 ms | 17.6 MB/s · 956 ms | 58.7 MB/s · 287 ms | 61.6 MB/s · 273 ms | 11.4× |
+| wrapped | 64 KiB | 726.8 MB/s · 23 ms | 14.7 MB/s · 1145 ms | 14.8 MB/s · 1139 ms | 59.9 MB/s · 281 ms | 61.2 MB/s · 275 ms | 12.1× |
 
 ### Memory — AOT, fresh process per cell
 
@@ -157,11 +171,11 @@ Resident set size growth while writing the whole workload once (64 KiB chunks; x
 
 | Workload | ghostty_dart | xterm | xterm2_core |
 |---|---:|---:|---:|
-| ascii | +15.6 MiB (peak +15.9 MiB) | +81.2 MiB (peak +93.2 MiB) | +33.2 MiB (peak +37.6 MiB) |
-| sgr | +16.6 MiB (peak +16.8 MiB) | +66.4 MiB (peak +75.0 MiB) | +30.8 MiB (peak +34.5 MiB) |
-| unicode | +17.6 MiB (peak +17.7 MiB) | +68.7 MiB (peak +77.9 MiB) | +39.5 MiB (peak +56.0 MiB) |
-| tui | +0.5 MiB (peak +0.5 MiB) | +5.5 MiB (peak +5.5 MiB) | +1.5 MiB (peak +1.6 MiB) |
-| wrapped | +15.6 MiB (peak +15.7 MiB) | +59.7 MiB (peak +73.1 MiB) | +60.2 MiB (peak +67.8 MiB) |
+| ascii | +17.0 MiB (peak +17.0 MiB) | +91.7 MiB (peak +95.0 MiB) | +35.2 MiB (peak +38.2 MiB) |
+| sgr | +18.3 MiB (peak +18.3 MiB) | +62.7 MiB (peak +76.3 MiB) | +31.2 MiB (peak +33.7 MiB) |
+| unicode | +18.1 MiB (peak +18.1 MiB) | +70.6 MiB (peak +78.0 MiB) | +50.7 MiB (peak +54.7 MiB) |
+| tui | +0.5 MiB (peak +0.5 MiB) | +5.3 MiB (peak +5.3 MiB) | +1.5 MiB (peak +1.6 MiB) |
+| wrapped | +17.0 MiB (peak +17.0 MiB) | +63.8 MiB (peak +73.7 MiB) | +68.6 MiB (peak +78.9 MiB) |
 
 ### Correctness
 
@@ -199,19 +213,15 @@ First differing row per mismatch:
   updates. Painting, layout, widgets, the render state/frame snapshot, input
   encoding and selection are not measured, so these numbers do not predict
   frame rates in a Flutter app.
-- **Scrollback size dominates `ghostty_dart`'s numbers.** With its default
-  byte limit (about one page of history) a quick JIT probe on this machine gave
-  ~460–520 MB/s for 16 MiB of `ascii` and ~125–135 MB/s for `sgr`, against
-  ~85–95 and ~82 MB/s with the 10,000-line limit used here (and ~105 / ~85 with
-  no limit). The benchmark uses the same 10,000 lines for everyone because
-  that is the fair comparison, but it is the slow configuration for ghostty.
-  The gap is mostly an upstream inefficiency, not the cost of keeping 10,000
-  lines: libghostty-vt 1.0.0 decommits each page it prunes by line count and
-  immediately faults it back in for the next page. The byte limit that keeps
-  about the same history (`scrollbackMaxBytes = 18276352`,
-  `scrollbackMaxLines = null`) avoids it and runs ~2x faster. Details, C repro
-  and a candidate fix: `docs/internal/research/2026-11-09-upstream-findings.md` §7.
-  Re-measure when upstream changes it.
+- **The scrollback setting matters for `ghostty_dart`.** Every engine keeps
+  10,000 lines here, because that is the fair comparison. libghostty-vt's
+  default is a byte limit of about one page of history, much less than
+  that; it is not measured here.
+  With 1.0.0 the line limit was also slow for its own sake: each page
+  pruned by line count was decommitted and faulted back in for the next one
+  (`docs/internal/research/2026-11-09-upstream-findings.md` §7). Upstream
+  fixed that in ghostty-org/ghostty#15173, which ships since 1.0.1, so it is
+  part of the difference between the run of 2026-11-09 and this one.
 - **JIT vs AOT:** Flutter release builds are AOT, so the AOT table is the one
   that predicts shipped apps; JIT (`dart run`, debug builds) is shown because
   it is what developers see. The FFI cost of `ghostty_dart` is the same in both;
@@ -225,9 +235,13 @@ First differing row per mismatch:
   returned (decoded strings for the xterm engines) and allocator retention, and
   vary with GC timing. There is no forced GC (that would need `vm_service`).
   Read them as orders of magnitude, not exact retained sizes.
-- **Single machine, not isolated:** the numbers below come from a shared
+- **Single machine, not isolated:** the numbers above come from a shared
   cloud VM with other work running; expect a few percent of noise. Re-run on
   your hardware before quoting a figure.
+- **Narrow text outside ASCII is not measured on its own.** `xterm2_core`
+  1.1.0 parses runs of Cyrillic, Greek, accented Latin and box drawing about
+  14 times faster than 1.0.0 (its changelog); `unicode` here is mostly wide
+  characters and emoji, which that change does not cover.
 - **Correctness check is screen text and layout only**, not colours or
   attributes, and only the final screen, not the scrollback.
 - **Known, expected disagreements:**
@@ -253,7 +267,7 @@ package's source read in `~/.pub-cache`:
 | Package | Version | Published | Why it is here | `hook/` or build-time code |
 |---|---|---|---|---|
 | `xterm` | 4.0.0 | 2024-02-27 | engine under test | none |
-| `xterm2_core` | 1.0.0 | 2026-10-21 | engine under test | none |
+| `xterm2_core` | 1.1.0 | 2026-11-20 | engine under test | none |
 | `equatable` | 2.1.0 | 2026-07-05 | xterm | none |
 | `zmodem` | 0.0.6 | 2023-04-27 | xterm | none |
 | `characters` | 1.4.1 | 2025-06-25 | xterm2_core, Flutter | none |
@@ -294,7 +308,7 @@ describes (checked 2026-11-10).
 | `ghostty_dart_flutter` | this workspace, `VtTerminalView` with its default glyph atlas (ADR 0012) | `Uint8List` via `writeBytes` |
 | `ghostty_dart_flutter (paragraphs)` | the same view with `textRendering: VtTextRendering.paragraphs` (row paragraphs, ADR 0011) | `Uint8List` via `writeBytes` |
 | `xterm 4.0.0` | [`xterm`](https://pub.dev/packages/xterm) 4.0.0, `TerminalView` | `String` (UTF-8 decoded in the write) |
-| `xterm2 5.4.0` | [`xterm2`](https://pub.dev/packages/xterm2) 5.4.0, `TerminalView` | `String` (UTF-8 decoded in the write) |
+| `xterm2 5.6.0` | [`xterm2`](https://pub.dev/packages/xterm2) 5.6.0, `TerminalView` | `String` (UTF-8 decoded in the write) |
 
 ### Run it
 
@@ -309,6 +323,7 @@ mise run bench:widget                      # Linux desktop: 3 passes x 300 trace
 mise run bench:widget --frames=600 --passes=5
 mise run bench:widget --renderer=skia      # --no-enable-impeller
 mise run bench:widget macos                # on a Mac
+mise run bench:widget --max-foreign-cpu=0.3   # Linux: repeat the runs other processes disturb
 # Headless Linux: a virtual display large enough for the window; GDK_SCALE=2
 # asks GTK for device pixel ratio 2 (the ADR 0011 targets are at DPR 2).
 GDK_SCALE=2 xvfb-run -a -s '-screen 0 3840x2400x24' mise run bench:widget
@@ -322,7 +337,7 @@ headlessly: the streams, the report, and that all four widgets end up with
 the same screen text for every scenario.
 
 The macOS bench app is not sandboxed, because it reads the test fonts from
-the repository. It has not been run on a Mac yet.
+the repository.
 
 ### Methodology
 
@@ -379,6 +394,13 @@ the repository. It has not been run on a Mac yet.
   Averages are the median of the per-pass averages. p90, p99 (nearest rank)
   and worst pool every pass. A run where the timeline recorded fewer than
   95% of the driven frames is flagged `⚠` and must not be published.
+- **Quiet machine** (`--max-foreign-cpu=<cores>`, Linux, off by default):
+  every run waits until other processes have used less than the limit for
+  10 s, and a run during which they used more on average is thrown away and
+  repeated. "Other" is everything the machine did (`/proc/stat`) minus the
+  benchmark and its X server. The decision looks only at the load, never at
+  the frame times, and the report shows the highest load of a kept run and
+  how many runs were repeated.
 - **Summaries in the app:** each run's timeline is summarised inside the
   benchmark app right after the run (`TimelineSummary.summarize`), written
   to `build/<key>.timeline{,_summary}.json` (`BENCH_OUT_DIR`), and dropped
@@ -407,7 +429,7 @@ the repository. It has not been run on a Mac yet.
 
 ### Results
 
-The run of 2026-11-11, after the cache-budget fix of ADR 0012's
+The run of 2026-11-11 (libghostty-vt 1.0.0), after the cache-budget fix of ADR 0012's
 amendment of the same day (the glyph atlas is the default), with four
 widgets: `ghostty_dart_flutter` (atlas), the same view with
 `VtTextRendering.paragraphs` (the previous renderer, ADR 0011), xterm
@@ -551,47 +573,46 @@ What this run shows, and what it does not:
   into the default scrollback (libghostty-vt's byte limit, xterm's 1,000
   lines); libghostty-vt 1.0.0's slower line-limited scrollback (upstream
   discussion ghostty-org/ghostty#15157; the fix, PR ghostty-org/ghostty#15173,
-  merged into upstream `main` on 2026-11-10, is not in a 1.0.x release
-  yet, checked that day) is not involved, since the controller uses the
-  byte limit.
+  merged on 2026-11-10, ships since 1.0.1) is not involved, since the
+  controller uses the byte limit.
 
 ### Indicative run on a macOS runner (Metal)
 
 `.github/workflows/bench-widget.yml` (manual dispatch) runs the same
 benchmark on a GitHub-hosted `macos-latest` runner: Apple M1 (virtual),
-macOS 26.7.2, Impeller on Metal, DPR 1.0. Its display is 1024 × 768, so
-the window is 1024 × 642 logical px and the font is 7 px
+macOS 26.7.3, Flutter 3.50.4, Impeller on Metal, DPR 1.0. Its display is
+1024 × 768, so the window is 1024 × 642 logical px and the font is 7 px
 (`--font-size=7`): still 200 × 60 cells, but fewer pixels than the VM's
 DPR 2, 12 px run, so compare widgets within this table, not with the
 table above. The GPU is virtualised and shared: indicative numbers.
-2026-11-11, run 42996476721, 3 passes × 300 frames, all 900/900 frames.
+2026-12-24, run 51512659966, 3 passes × 300 frames, every frame recorded.
 
 | Scenario | Widget | write + UI avg | raster avg |
 |---|---|---:|---:|
-| full screen, fresh | ghostty_dart_flutter | **5.16** | **1.89** |
-| full screen, fresh | ghostty_dart_flutter (paragraphs) | 32.54 | 5.55 |
-| full screen, fresh | xterm 4.0.0 | 21.98 | 26.45 |
-| full screen, fresh | xterm2 5.4.0 | 24.94 | 23.82 |
-| htop-like | ghostty_dart_flutter | **4.67** | **1.79** |
-| htop-like | ghostty_dart_flutter (paragraphs) | 34.66 | 5.83 |
-| htop-like | xterm 4.0.0 | 17.93 | 24.26 |
-| htop-like | xterm2 5.4.0 | 21.05 | 22.74 |
-| 3 dirty rows | ghostty_dart_flutter | **1.05** | **1.98** |
-| 3 dirty rows | ghostty_dart_flutter (paragraphs) | 2.77 | 4.23 |
-| 3 dirty rows | xterm 4.0.0 | 21.64 | 29.48 |
-| 3 dirty rows | xterm2 5.4.0 | 22.55 | 22.20 |
-| scroll (cat) | ghostty_dart_flutter | **1.67** | **0.91** |
-| scroll (cat) | ghostty_dart_flutter (paragraphs) | 2.29 | 1.45 |
-| scroll (cat) | xterm 4.0.0 | 4.06 | 7.03 |
-| scroll (cat) | xterm2 5.4.0 | 4.19 | 6.84 |
-| cache replay | ghostty_dart_flutter | 2.98 | **1.72** |
-| cache replay | ghostty_dart_flutter (paragraphs) | **2.81** | 4.20 |
-| cache replay | xterm 4.0.0 | 21.29 | 26.79 |
-| cache replay | xterm2 5.4.0 | 23.56 | 22.12 |
+| full screen, fresh | ghostty_dart_flutter | **3.95** | **1.49** |
+| full screen, fresh | ghostty_dart_flutter (paragraphs) | 25.92 | 5.01 |
+| full screen, fresh | xterm 4.0.0 | 17.55 | 23.94 |
+| full screen, fresh | xterm2 5.6.0 | 23.00 | 20.53 |
+| htop-like | ghostty_dart_flutter | **4.30** | **1.69** |
+| htop-like | ghostty_dart_flutter (paragraphs) | 28.31 | 4.77 |
+| htop-like | xterm 4.0.0 | 17.72 | 26.76 |
+| htop-like | xterm2 5.6.0 | 20.43 | 20.01 |
+| 3 dirty rows | ghostty_dart_flutter | **0.90** | **1.93** |
+| 3 dirty rows | ghostty_dart_flutter (paragraphs) | 2.87 | 4.85 |
+| 3 dirty rows | xterm 4.0.0 | 17.30 | 25.70 |
+| 3 dirty rows | xterm2 5.6.0 | 21.49 | 20.66 |
+| scroll (cat) | ghostty_dart_flutter | **1.68** | **0.87** |
+| scroll (cat) | ghostty_dart_flutter (paragraphs) | 2.30 | 1.41 |
+| scroll (cat) | xterm 4.0.0 | 4.17 | 7.08 |
+| scroll (cat) | xterm2 5.6.0 | 4.07 | 6.19 |
+| cache replay | ghostty_dart_flutter | 2.77 | **1.60** |
+| cache replay | ghostty_dart_flutter (paragraphs) | **2.26** | 3.53 |
+| cache replay | xterm 4.0.0 | 18.43 | 24.76 |
+| cache replay | xterm2 5.6.0 | 22.72 | 20.65 |
 
-Idle: 0.20 ms UI for every widget; raster 1.94 (atlas), 5.93
-(paragraphs), 25.04 and 19.49 (xterm, xterm2). On this GPU the atlas
-rasterises 2–3× faster than paragraphs, the opposite of llvmpipe.
+Idle: 0.16–0.18 ms UI for every widget; raster 1.91 (atlas), 4.28
+(paragraphs), 21.81 and 16.98 (xterm, xterm2). On this GPU the atlas
+rasterises 1.6–3.4× faster than paragraphs, the opposite of llvmpipe.
 `test:grid-pixels` on Metal: 24 of 24 cases at 0 px, both text paths.
 
 ### Grid pixel check on the device renderer
@@ -633,7 +654,7 @@ passes.
 
 | Package | Version | Published | Why it is here | `hook/` or build-time code |
 |---|---|---|---|---|
-| `xterm2` | 5.4.0 | 2026-10-21 | widget under test | none (no `hook/`, no native code) |
+| `xterm2` | 5.6.0 | 2026-12-04 | widget under test; replaced 5.4.0 on 2026-12-24 | none (no `hook/`, no native code) |
 | `flutter_pty2` | 4.0.0 | 2026-12-07 | demo app (`apps/demo`); replaced `flutter_pty` 0.4.2 on 2026-11-10 | a build hook that compiles its own C with `native_toolchain_c`, no downloads (below) |
 | `integration_test`, `flutter_driver`, `fuchsia_remote_debug_protocol` | SDK | – | the harness | none |
 | `webdriver` | 3.2.0 | 2026-09-09 | flutter_driver | none |

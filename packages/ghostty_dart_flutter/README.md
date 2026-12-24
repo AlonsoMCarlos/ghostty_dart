@@ -182,9 +182,9 @@ frame, plus the write before it, in ms. "paragraphs" is this view with
   scrolling). It is software rendering of a 3600 × 2200 px window, where
   each glyph is a textured quad. On a GPU the ratio reverses: on a
   GitHub-hosted macOS runner (Apple M1, virtual; Impeller on Metal; DPR 1,
-  7 px font, so indicative only) a fresh full screen rasterised in 1.9 ms
-  with the atlas, 5.6 ms with paragraphs and 24–26 ms for the xterm
-  widgets. If raster time matters on your device, measure both paths.
+  7 px font, so indicative only; 2026-12-24, xterm2 5.6.0) a fresh full
+  screen rasterised in 1.5 ms with the atlas, 5.0 ms with paragraphs and
+  21–24 ms for the xterm widgets. If raster time matters on your device, measure both paths.
 
 The full table (p90, p99, worst, raster, write), the methodology and the
 command are in
@@ -192,14 +192,14 @@ command are in
 
 ## How it compares
 
-Facts as of 2026-11-10. Each project made a different trade-off, and
+Facts as of 2026-12-24. Each project made a different trade-off, and
 `xterm` in particular is the mature, widely used choice today.
 
 | Package | Engine | Web | Repaint strategy | `xterm` 4.0.0 API |
 |---|---|---|---|---|
-| `ghostty_dart_flutter` 0.1.0 | libghostty-vt 1.0.0 (stable C ABI), FFI | No (planned) | Dirty rows only, `drawRawAtlas` glyph atlas (row paragraphs as an option), row pictures cached by content | Through [`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm) |
+| `ghostty_dart_flutter` 0.1.5 | libghostty-vt 1.1.0 (stable C ABI), FFI | No (planned) | Dirty rows only, `drawRawAtlas` glyph atlas (row paragraphs as an option), row pictures cached by content | Through [`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm) |
 | [`xterm`](https://pub.dev/packages/xterm) 4.0.0 | Pure Dart | Yes | Whole screen on every change, paragraph per cell | It is the API |
-| [`xterm2`](https://pub.dev/packages/xterm2) 5.4.0 | Pure Dart (`xterm2_core`) | Yes | Paints per cell | Same API (a fork) |
+| [`xterm2`](https://pub.dev/packages/xterm2) 5.6.0 | Pure Dart (`xterm2_core`) | Yes | Paints per cell | Same API (a fork) |
 | [`flterm`](https://pub.dev/packages/flterm) 0.0.6 (+ [`libghostty`](https://pub.dev/packages/libghostty) 0.0.13) | A pre-1.0 libghostty-vt commit, FFI and wasm | Yes | `drawRawAtlas` glyph atlas | No |
 
 What `ghostty_dart_flutter` does **not** do yet: it does not run on the

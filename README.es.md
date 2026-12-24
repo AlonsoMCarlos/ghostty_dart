@@ -1,4 +1,4 @@
-<!-- source: README.md@a85cdcd526b34e4d04c78e280b610dc35a9dd84a -->
+<!-- source: README.md@2ee220f81144d5de3bd62d126b2b0458046b4e8b -->
 [English](README.md) | **Español**
 
 # ghostty_dart
@@ -19,7 +19,7 @@ todas las plataformas que podamos soportar.
 
 | Paquete | Qué es | Estado |
 |---|---|---|
-| [`ghostty_dart`](packages/ghostty_dart/README.es.md) | *Bindings* en Dart puro: toda la API en C de libghostty-vt 1.0, con binarios nativos precompilados, fijados y con atestación | [![pub package](https://img.shields.io/pub/v/ghostty_dart.svg)](https://pub.dev/packages/ghostty_dart) |
+| [`ghostty_dart`](packages/ghostty_dart/README.es.md) | *Bindings* en Dart puro: toda la API en C de libghostty-vt 1.1, con binarios nativos precompilados, fijados y con atestación | [![pub package](https://img.shields.io/pub/v/ghostty_dart.svg)](https://pub.dev/packages/ghostty_dart) |
 | [`ghostty_dart_flutter`](packages/ghostty_dart_flutter/README.es.md) | Un *widget* de terminal para Flutter: renderizado, teclado, ratón, IME, selección y desplazamiento | [![pub package](https://img.shields.io/pub/v/ghostty_dart_flutter.svg)](https://pub.dev/packages/ghostty_dart_flutter) |
 | [`ghostty_dart_xterm`](packages/ghostty_dart_xterm/README.es.md) | Un adaptador con la API pública de [`xterm`](https://pub.dev/packages/xterm) 4.0.0, con una [lista de compatibilidad](packages/ghostty_dart_xterm/COMPATIBILITY.md) generada y una [guía de migración](packages/ghostty_dart_xterm/MIGRATING_FROM_XTERM.es.md) | [![pub package](https://img.shields.io/pub/v/ghostty_dart_xterm.svg)](https://pub.dev/packages/ghostty_dart_xterm) |
 

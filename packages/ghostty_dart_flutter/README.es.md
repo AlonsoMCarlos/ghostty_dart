@@ -1,4 +1,4 @@
-<!-- source: README.md@1583039b207050f4ccb61292f4591d2338e5b4ae -->
+<!-- source: README.md@3de3eebcbfe8245523cf18ed12d2233e868f6164 -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_flutter/README.md) | **Español**
 
 # ghostty_dart_flutter
@@ -198,8 +198,9 @@ Flutter 3.47.9, Impeller (OpenGL ES), relación de píxeles 2, modo
   px, donde cada glifo es un cuadrilátero con textura. Con GPU la
   relación se invierte: en un *runner* macOS de GitHub (Apple M1 virtual,
   Impeller sobre Metal, DPR 1 y fuente de 7 px, así que es solo
-  orientativo), una pantalla completa nueva se rasterizó en 1,9 ms con el
-  atlas, 5,6 ms con párrafos y 24–26 ms con los *widgets* de xterm. Si el
+  orientativo; 24 de diciembre de 2026, xterm2 5.6.0), una pantalla
+  completa nueva se rasterizó en 1,5 ms con el atlas, 5,0 ms con párrafos
+  y 21–24 ms con los *widgets* de xterm. Si el
   tiempo de rasterizado importa en tu dispositivo, mide ambos caminos.
 
 La tabla completa (p90, p99, peor caso, rasterizado, escritura), la
@@ -208,14 +209,14 @@ metodología y el comando están en
 
 ## Comparación
 
-Datos a 10 de noviembre de 2026. Cada proyecto eligió un equilibrio
+Datos a 24 de diciembre de 2026. Cada proyecto eligió un equilibrio
 distinto y, en particular, `xterm` es hoy la opción madura y más usada.
 
 | Paquete | Motor | Web | Estrategia de repintado | API de `xterm` 4.0.0 |
 |---|---|---|---|---|
-| `ghostty_dart_flutter` 0.1.0 | libghostty-vt 1.0.0 (ABI en C estable), FFI | No (previsto) | Solo filas modificadas, atlas de glifos con `drawRawAtlas` (párrafos por fila como opción), imágenes de fila en caché por contenido | Con [`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm) |
+| `ghostty_dart_flutter` 0.1.5 | libghostty-vt 1.1.0 (ABI en C estable), FFI | No (previsto) | Solo filas modificadas, atlas de glifos con `drawRawAtlas` (párrafos por fila como opción), imágenes de fila en caché por contenido | Con [`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm) |
 | [`xterm`](https://pub.dev/packages/xterm) 4.0.0 | Dart puro | Sí | Toda la pantalla en cada cambio, un párrafo por celda | Es la API |
-| [`xterm2`](https://pub.dev/packages/xterm2) 5.4.0 | Dart puro (`xterm2_core`) | Sí | Pinta celda a celda | La misma API (es un *fork*) |
+| [`xterm2`](https://pub.dev/packages/xterm2) 5.6.0 | Dart puro (`xterm2_core`) | Sí | Pinta celda a celda | La misma API (es un *fork*) |
 | [`flterm`](https://pub.dev/packages/flterm) 0.0.6 (+ [`libghostty`](https://pub.dev/packages/libghostty) 0.0.13) | Un *commit* de libghostty-vt anterior a 1.0, FFI y wasm | Sí | Atlas de glifos con `drawRawAtlas` | No |
 
 Lo que `ghostty_dart_flutter` **todavía no** hace: no funciona en la web,

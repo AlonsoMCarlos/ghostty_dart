@@ -110,7 +110,7 @@ mise run native:check <asset> [file]   # verify a release asset
 mise run native:ndk     # pinned Android NDK sysroot (Linux only)
 mise run native:pin <tag>              # pin a published release into prebuilt.dart (verifies attestations)
 mise run bench:parser   # parser throughput vs xterm 4.0.0 / xterm2_core (benchmarks/README.md)
-mise run bench:widget [device] [--frames=n] [--passes=n] [--font-size=px] [--renderer=impeller|skia]  # frame times vs xterm/xterm2; needs a display
+mise run bench:widget [device] [--frames=n] [--passes=n] [--font-size=px] [--renderer=impeller|skia] [--max-foreign-cpu=cores]  # frame times vs xterm/xterm2; needs a display; --max-foreign-cpu (Linux) repeats the runs that other processes disturb
 mise run bench:widget:test  # the frame benchmark harness, headless
 mise run bench:firehose [--mb=n] [--rate=kBps] [--runs=n] [--configs=list] [--pacing=list]  # CPU per MB and frame cadence of tree-like output fed like a pty: no view, blank frames, the view, per VtFloodPacing (profile build, Linux, needs a display)
 mise run bench:attribution [--mb=n] [--rate=kBps] [--runs=n] [--layers=list] [--pacing=list] [--variants=list] [--pty=upstream|fork|both] [--fork-ref=<40-hex sha>]  # CPU per MB of a tree-like flood through a real pty child, layer by layer (pty, parser, blank frame, view) and per thread, per renderer/scale/window variant; `fork` measures the maintainer's flutter_pty2 fork at `--fork-ref` (a full commit sha) through a temporary, never committed pubspec_overrides.yaml (profile build, Linux, needs a display)

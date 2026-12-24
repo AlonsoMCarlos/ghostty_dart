@@ -1,4 +1,4 @@
-<!-- source: README.md@f14aa16f2e821f19e4a9bd8e9b9104085418493c -->
+<!-- source: README.md@727cb9051b1880212e1b865f7e8a45fae26bec80 -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/README.md) | **Español**
 
 # ghostty_dart_xterm
@@ -42,7 +42,7 @@ Todavía no hay demo web en vivo: espera al *backend* web (wasm) de
   `flutter_pty` y `dartssh2` compilan cambiando solo el *import*.
 - **El motor de Ghostty.** El análisis de secuencias, la pantalla, el
   historial, el *reflow*, la codificación de teclas (incluido el protocolo
-  de teclado de Kitty) y los informes de ratón vienen de libghostty-vt 1.0
+  de teclado de Kitty) y los informes de ratón vienen de libghostty-vt 1.1
   en lugar de un emulador en Dart.
 - **El renderizador de `ghostty_dart_flutter`.** `TerminalView` es un
   `VtTerminalView`: solo se redibujan las filas que cambiaron, desde un
@@ -113,7 +113,7 @@ Este paquete todavía no se ha medido por sí solo. Lo que tiene debajo sí,
 frente a `xterm` 4.0.0 con los mismos flujos de bytes:
 
 - **Análisis de secuencias:** `ghostty_dart` consumió la salida de un pty
-  entre 3,3 y 7,6 veces más rápido que el más rápido de `xterm` 4.0.0 y
+  entre 5,2 y 13,5 veces más rápido que el más rápido de `xterm` 4.0.0 y
   `xterm2_core`
   ([benchmark del *parser*](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/benchmarks/README.md#results)).
   `Terminal.write` pasa por el mismo *parser*, más una notificación a los
@@ -133,12 +133,12 @@ frente a `xterm` 4.0.0 con los mismos flujos de bytes:
 
 ## Comparación
 
-Datos a 12-11-2026. `xterm` es hoy la opción madura y más usada, y este
+Datos a 24-12-2026. `xterm` es hoy la opción madura y más usada, y este
 paquete existe para conservar su API.
 
-| | `ghostty_dart_xterm` 0.1.0 | [`xterm`](https://pub.dev/packages/xterm) 4.0.0 |
+| | `ghostty_dart_xterm` 0.1.1 | [`xterm`](https://pub.dev/packages/xterm) 4.0.0 |
 |---|---|---|
-| Motor | libghostty-vt 1.0.0, FFI | Dart puro |
+| Motor | libghostty-vt 1.1.0, FFI | Dart puro |
 | Web | No (previsto) | Sí |
 | API | La de xterm 4.0.0, con las diferencias de `COMPATIBILITY.md` | Es la API |
 | *Parser* de secuencias en Dart (`EscapeParser`, `EscapeHandler`) | No: el análisis es nativo | Sí |
