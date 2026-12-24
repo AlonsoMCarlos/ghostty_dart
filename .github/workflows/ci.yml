@@ -117,7 +117,7 @@ jobs:
         timeout-minutes: 15
         run: mise run demo:build-linux
 
-  # ghostty_dart's test suite in a browser (ADR 0015).
+  # The same test suites in a browser (ADR 0015), and the demo's web build.
   # Chrome comes with the runner image.
   web:
     name: web (Chrome)
@@ -164,6 +164,9 @@ jobs:
 
       - name: Test in Chrome
         run: mise run test:web
+
+      - name: Build the demo for the web
+        run: mise run demo:build-web
 
   # Linux only: the score and the archive do not depend on the runner OS.
   # Needs network (pana resolves dependencies and clones `repository`), but no

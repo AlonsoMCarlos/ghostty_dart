@@ -1,6 +1,6 @@
 # 0011. `ghostty_dart_flutter` widget architecture
 
-**Status:** Accepted (2026-11-10), with the amendments below. Proposed 2026-11-09. Research: `docs/internal/research/2026-11-09-flutter-rendering.md` and `2026-11-09-flutter-input.md` (2026-11-09). Points marked "to measure" are measured by the benchmark (`benchmarks/widget`) and the grid pixel tests; the frame-time targets below are still unmeasured.
+**Status:** Accepted (2026-11-10), with the amendments below. Proposed 2026-11-09. Research: `docs/internal/research/2026-11-09-flutter-rendering.md` and `2026-11-09-flutter-input.md` (2026-11-09). Points marked "to measure" are measured by the benchmark (`benchmarks/widget`) and the grid pixel tests; the frame-time targets below are still unmeasured. **Superseded in part by [ADR 0015](0015-web-backend.md) (2026-12-24): the package also runs on the web.**
 
 ## Context
 - No existing Flutter terminal tracks dirty rows. xterm 4.0.0 paints one paragraph per cell and repaints everything on every write. xterm2 also paints per cell. flterm uses a `drawRawAtlas` glyph atlas but publishes no numbers.

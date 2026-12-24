@@ -26,8 +26,8 @@ dependencies are built, `demo:test` included, so every demo task needs a C
 compiler: `clang` on PATH on Linux (native_toolchain_c does not fall back
 to gcc), Xcode on macOS, Visual Studio with the C++ workload on Windows.
 
-The web build (`mise run demo:build-web`) waits for `ghostty_dart`'s wasm
-backend, which does not exist yet; the task stops with that message.
+`mise run demo:build-web` builds it for the web into `build/web/`; serve that
+directory with any web server.
 
 The macOS app is not sandboxed: a sandboxed shell could only see the app's
 container.

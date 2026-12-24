@@ -1,6 +1,6 @@
 # 0012. Glyph atlas for grid text (`drawRawAtlas`)
 
-**Status:** Accepted (2026-11-10), amended 2026-11-11 (cache budget and atlas memory, see the amendment at the end). Proposed the same day after a spike; production design and measurements of wave B below. Plan run: `.claude/plan-runs/20261110-glyph-atlas/` (research `investigacion/A-research.md`, spike `resultados/A.md`, production `resultados/B.md`). Amends ADR 0011 "Rendering (v1)" and its 2026-11-10 "render performance" amendment.
+**Status:** Accepted (2026-11-10), amended 2026-11-11 (cache budget and atlas memory, see the amendment at the end). Proposed the same day after a spike; production design and measurements of wave B below. Plan run: `.claude/plan-runs/20261110-glyph-atlas/` (research `investigacion/A-research.md`, spike `resultados/A.md`, production `resultados/B.md`). Amends ADR 0011 "Rendering (v1)" and its 2026-11-10 "render performance" amendment. **Superseded in part by [ADR 0015](0015-web-backend.md) (2026-12-24): the package also runs on the web.**
 
 ## Context
 - After ADR 0011's render-performance amendment the widget won idle, scroll, 3 dirty rows and cache replay against xterm 4.0.0, but lost whenever rows held *new* text: a full 200 × 60 screen of new styled text cost 32.30 ms write + UI (xterm 4.0.0: 21.58) and the htop-like screen 33.32 (19.63) on the benchmark VM (DPR 2, Impeller on llvmpipe, `benchmarks/README.md`). 3 dirty rows cost 2.49 ms against the 1 ms target.

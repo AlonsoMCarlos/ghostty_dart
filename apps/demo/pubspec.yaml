@@ -35,3 +35,22 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # JetBrains Mono 2.304 (OFL-1.1, fonts/OFL.txt), the same files as
+  # packages/ghostty_dart_flutter/test/fonts. Flutter on the web cannot use
+  # the fonts installed on the machine.
+  fonts:
+    - family: JetBrains Mono
+      fonts:
+        - asset: fonts/JetBrainsMono-Regular.ttf
+        - asset: fonts/JetBrainsMono-Bold.ttf
+          weight: 700
+        - asset: fonts/JetBrainsMono-Italic.ttf
+          style: italic
+        - asset: fonts/JetBrainsMono-BoldItalic.ttf
+          weight: 700
+          style: italic
+  assets:
+    - fonts/OFL.txt
+  config:
+    # Wins over a machine's `flutter config --no-enable-web`.
+    enable-web: true

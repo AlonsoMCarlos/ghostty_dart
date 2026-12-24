@@ -6,10 +6,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'shell/demo_shell.dart';
 
-/// The grid font. The demo bundles no font yet, so it asks for JetBrains
-/// Mono and falls back to the monospace fonts common on each platform.
-/// Without a bundled font, Flutter on the web downloads fallback glyphs
-/// from fonts.gstatic.com.
+/// The grid font: the bundled JetBrains Mono, then the monospace fonts common
+/// on each platform for what it lacks. On the web Flutter downloads fallback
+/// glyphs (CJK, emoji) from fonts.gstatic.com instead.
 const demoTextStyle = TextStyle(
   fontFamily: 'JetBrains Mono',
   fontFamilyFallback: [
