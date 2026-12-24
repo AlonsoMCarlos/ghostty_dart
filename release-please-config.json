@@ -7,6 +7,7 @@
   "bump-minor-pre-major": true,
   "bump-patch-for-minor-pre-major": true,
   "separate-pull-requests": true,
+  "always-update": true,
   "signoff": "Carlos Alonso Martín <42724534+AlonsoMCarlos@users.noreply.github.com>",
   "packages": {
     "packages/ghostty_dart": {

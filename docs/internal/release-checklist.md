@@ -226,6 +226,7 @@ Written for `ghostty_dart`. Every package in the release allow-list (`tool/relea
    - Only commits touching `packages/ghostty_dart/` count.
 2. Its CI and DCO runs are dispatched on the PR branch. They show on the PR's head commit.
    - The branch is `release-please--branches--main--components--ghostty_dart` (`separate-pull-requests` in the config).
+   - Every push to `main` rebuilds the open release PRs on top of it and dispatches their checks again (`always-update` in the config). Without it release-please leaves a PR alone while its notes do not change, and since the packages' versions sit on adjacent lines of `.release-please-manifest.json`, merging one release PR left the next one in conflict (2026-12-24, #57). So merge one, wait for the checks of the next one's new head commit, and merge that.
    - If they are missing, run `mise run release:dispatch pr release-please--branches--main--components--ghostty_dart` with `GH_TOKEN` and `GH_REPO=AlonsoMCarlos/ghostty_dart` set.
 3. Merging the PR makes release-please tag `ghostty_dart-v<version>` and create the GitHub release. It then dispatches `publish.yml` on that tag.
 4. Before approving the `publish` job in the `pub.dev` environment, **verify yourself that the tag is on `main`**. The green `validate` job is not enough: it is defined by the workflow file at the tag, so a tag on another commit could carry an edited one.
