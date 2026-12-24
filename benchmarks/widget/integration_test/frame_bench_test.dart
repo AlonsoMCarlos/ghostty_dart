@@ -10,12 +10,14 @@
 // the end held all of them in memory at once, in both processes; a
 // 90-timeline run was killed for low memory on 2026-11-10.)
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_driver/flutter_driver.dart' as driver;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghostty_dart_widget_benchmarks/src/frame_streams.dart';
+import 'package:ghostty_dart_widget_benchmarks/src/proc_stats.dart';
 import 'package:ghostty_dart_widget_benchmarks/src/report.dart';
 import 'package:ghostty_dart_widget_benchmarks/src/subjects.dart';
 import 'package:integration_test/integration_test.dart';
@@ -70,6 +72,21 @@ Future<void> _loadFont() async {
   await loader.load();
 }
 
+/// The CPU other processes may use during a run, in cores
+/// (`--dart-define=BENCH_MAX_FOREIGN_CPU=x`; 0: not measured). With a limit
+/// every run waits until the machine is that quiet, and a run that was
+/// disturbed is thrown away and repeated. Linux only.
+final _maxForeignCpu = double.parse(
+  const String.fromEnvironment('BENCH_MAX_FOREIGN_CPU', defaultValue: '0'),
+);
+
+/// How long the machine must have been quiet before a run starts.
+const _quietTime = Duration(seconds: 10);
+
+/// Attempts per run before a disturbed one is kept; the report then shows a
+/// load above the limit.
+const _maxAttempts = 50;
+
 /// The timeline streams traced: frame phases (`Dart`), engine and raster
 /// events (`Embedder`, including the `impeller` category) and `GC`. Not
 /// `all`: the `API` stream logs every embedder API call (tens of thousands
@@ -90,6 +107,85 @@ List<T> _rotate<T>(List<T> items, int by) => [
   for (var i = 0; i < items.length; i++) items[(i + by) % items.length],
 ];
 
+/// Waits until other processes have used less than [_maxForeignCpu] cores
+/// for [_quietTime].
+Future<void> _untilQuiet() async {
+  final foreign = ForeignCpu();
+  do {
+    foreign.start();
+    await Future<void>.delayed(_quietTime);
+  } while (foreign.cores() > _maxForeignCpu);
+}
+
+/// One run of [scenario] on a new widget from [create]: the setup, the
+/// warm-up frames, and the traced frames with the time of each write.
+/// `foreignCpu` is what other processes used during the traced frames, in
+/// cores (0 when there is no limit).
+Future<
+  ({Map<String, dynamic> timeline, List<int> writeMicros, double foreignCpu})
+>
+_measure(
+  IntegrationTestWidgetsFlutterBinding binding,
+  WidgetTester tester,
+  BenchSubject Function() create,
+  Scenario scenario,
+  double dpr,
+) async {
+  final foreign = _maxForeignCpu > 0 ? ForeignCpu() : null;
+  if (foreign != null) await _untilQuiet();
+  final subject = create();
+  try {
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Align(
+          alignment: Alignment.topLeft,
+          child: subject.build(_style, dpr),
+        ),
+      ),
+    );
+    subject.write(setupBytes());
+    await _nextFrame();
+
+    final (:warmUp, :measured) = warmUpAndMeasured(
+      scenario,
+      warmUp: _warmUpFrames,
+      count: _frames,
+    );
+    for (final bytes in warmUp) {
+      if (bytes.isNotEmpty) subject.write(bytes);
+      await _nextFrame();
+    }
+
+    final writeMicros = <int>[];
+    final stopwatch = Stopwatch();
+    var foreignCpu = 0.0;
+    final timeline = await binding.traceTimeline(() async {
+      foreign?.start();
+      for (final bytes in measured) {
+        if (bytes.isNotEmpty) {
+          stopwatch
+            ..reset()
+            ..start();
+          subject.write(bytes);
+          stopwatch.stop();
+          writeMicros.add(stopwatch.elapsedMicroseconds);
+        }
+        await _nextFrame();
+      }
+      foreignCpu = foreign?.cores() ?? 0;
+    }, streams: _traceStreams);
+    return (
+      timeline: timeline.toJson(),
+      writeMicros: writeMicros,
+      foreignCpu: foreignCpu,
+    );
+  } finally {
+    await tester.pumpWidget(const SizedBox());
+    subject.dispose();
+  }
+}
+
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   // Frames come from the engine's vsync, as in an app; pump() adds none.
@@ -98,6 +194,8 @@ void main() {
   final runs = <String, Map<String, Object>>{};
   final environment = <String, String>{};
   var devicePixelRatio = 0.0;
+  var repeated = 0;
+  var highestForeignCpu = 0.0;
 
   setUpAll(_loadFont);
 
@@ -118,8 +216,6 @@ void main() {
     for (final scenario in Scenario.values) {
       for (final (:create, :name) in _rotate(subjects, pass - 1)) {
         testWidgets('pass $pass · ${scenario.label} · $name', (tester) async {
-          final subject = create();
-          addTearDown(subject.dispose);
           final view = tester.view;
           final dpr = view.devicePixelRatio;
           devicePixelRatio = dpr;
@@ -143,51 +239,36 @@ void main() {
             );
           }
 
-          await tester.pumpWidget(
-            MaterialApp(
-              debugShowCheckedModeBanner: false,
-              home: Align(
-                alignment: Alignment.topLeft,
-                child: subject.build(_style, dpr),
-              ),
-            ),
-          );
-          subject.write(setupBytes());
-          await _nextFrame();
-
-          final (:warmUp, :measured) = warmUpAndMeasured(
-            scenario,
-            warmUp: _warmUpFrames,
-            count: _frames,
-          );
-          for (final bytes in warmUp) {
-            if (bytes.isNotEmpty) subject.write(bytes);
-            await _nextFrame();
+          final key = reportKey(scenario.label, name, pass);
+          var run = await _measure(binding, tester, create, scenario, dpr);
+          for (
+            var attempt = 1;
+            run.foreignCpu > _maxForeignCpu && attempt < _maxAttempts;
+            attempt++
+          ) {
+            debugPrint(
+              '$key: other processes used '
+              '${run.foreignCpu.toStringAsFixed(2)} cores, repeating',
+            );
+            repeated++;
+            run = await _measure(binding, tester, create, scenario, dpr);
+          }
+          if (_maxForeignCpu > 0) {
+            highestForeignCpu = math.max(highestForeignCpu, run.foreignCpu);
+            environment['Other processes'] =
+                'at most ${highestForeignCpu.toStringAsFixed(2)} cores during '
+                'a run (limit $_maxForeignCpu); $repeated disturbed runs '
+                'repeated';
           }
 
-          final writeMicros = <int>[];
-          final stopwatch = Stopwatch();
-          final key = reportKey(scenario.label, name, pass);
-          final timeline = await binding.traceTimeline(() async {
-            for (final bytes in measured) {
-              if (bytes.isNotEmpty) {
-                stopwatch
-                  ..reset()
-                  ..start();
-                subject.write(bytes);
-                stopwatch.stop();
-                writeMicros.add(stopwatch.elapsedMicroseconds);
-              }
-              await _nextFrame();
-            }
-          }, streams: _traceStreams);
-          final json = timeline.toJson();
+          final (:timeline, :writeMicros, foreignCpu: _) = run;
           final renderer = rendererOf([
-            for (final event in (json['traceEvents'] as List<dynamic>? ?? []))
+            for (final event
+                in (timeline['traceEvents'] as List<dynamic>? ?? []))
               (event as Map<String, dynamic>).cast<String, Object?>(),
           ]);
           final summary = driver.TimelineSummary.summarize(
-            driver.Timeline.fromJson(json),
+            driver.Timeline.fromJson(timeline),
           );
           if (_outDir.isNotEmpty) {
             await summary.writeTimelineToFile(
@@ -204,8 +285,6 @@ void main() {
             'renderer': renderer,
             'summary': summary.summaryJson,
           };
-
-          await tester.pumpWidget(const SizedBox());
         });
       }
     }

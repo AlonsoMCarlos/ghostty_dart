@@ -334,6 +334,7 @@ flag "--font-size <px>" default="12" help="font size in logical px (smaller only
 flag "--renderer <renderer>" default="impeller" help="impeller or skia" {
   choices "impeller" "skia"
 }
+flag "--max-foreign-cpu <cores>" default="0" help="Linux: wait for a machine whose other processes use less than this, and repeat the runs they disturb (0: off)"
 '''
 dir = "{{config_root}}/benchmarks/widget"
 shell = "bash -c"
@@ -343,6 +344,7 @@ impeller=--enable-impeller
 flutter drive --profile -d "$usage_device" "$impeller" --endless-trace-buffer \
   --driver test_driver/perf_driver.dart \
   --target integration_test/frame_bench_test.dart \
+  --dart-define=BENCH_MAX_FOREIGN_CPU="$usage_max_foreign_cpu" \
   --dart-define=BENCH_FRAMES="$usage_frames" \
   --dart-define=BENCH_PASSES="$usage_passes" \
   --dart-define=BENCH_FONT_SIZE="$usage_font_size" \
