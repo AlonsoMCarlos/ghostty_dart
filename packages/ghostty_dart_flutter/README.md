@@ -149,42 +149,43 @@ Behaviour that differs on purpose:
 
 ## Benchmarks
 
-Frame times against `xterm` 4.0.0 and `xterm2` 5.4.0, with the same byte
-streams on a 200 × 60 grid, measured on 2026-11-11 on one cloud VM (AMD
+Frame times against `xterm` 4.0.0 and `xterm2` 5.6.0, with the same byte
+streams on a 200 × 60 grid, measured on 2026-12-24 on one cloud VM (AMD
 Ryzen 5 3600, 6 vCPUs, **no GPU**: Xvfb with Mesa's software rasteriser),
-Flutter 3.47.9, Impeller (OpenGL ES), device pixel ratio 2, profile mode,
+Flutter 3.50.4, Impeller (OpenGL ES), device pixel ratio 2, profile mode,
 3 passes of 300 frames. Average UI time (build, layout and paint) per
 frame, plus the write before it, in ms. "paragraphs" is this view with
 `textRendering: VtTextRendering.paragraphs`:
 
-| Scenario | ghostty_dart_flutter | (paragraphs) | xterm 4.0.0 | xterm2 5.4.0 |
+| Scenario | ghostty_dart_flutter | (paragraphs) | xterm 4.0.0 | xterm2 5.6.0 |
 |---|---:|---:|---:|---:|
-| idle (forced frame, nothing changed) | 0.14 | 0.14 | 0.15 | 0.15 |
-| 3 rows rewritten with new text per frame | **0.88** | 2.48 | 19.94 | 26.40 |
-| scrolling output (`cat`, 6 lines per frame) | **1.24** | 1.84 | 6.42 | 7.07 |
-| full screen of new text per frame | **6.39** | 33.13 | 22.52 | 27.55 |
-| htop-like: 20 % of cells, every row, change per frame | **6.15** | 35.13 | 21.15 | 25.48 |
-| full screen, 8 screens repeated (cache replay) | **3.14** | 3.16 | 21.84 | 27.95 |
+| idle (forced frame, nothing changed) | 0.15 | 0.16 | 0.17 | 0.16 |
+| 3 rows rewritten with new text per frame | **0.97** | 2.78 | 25.92 | 31.02 |
+| scrolling output (`cat`, 6 lines per frame) | **1.29** | 1.95 | 7.12 | 7.70 |
+| full screen of new text per frame | **6.48** | 38.02 | 28.82 | 32.13 |
+| htop-like: 20 % of cells, every row, change per frame | **6.46** | 41.66 | 27.48 | 32.25 |
+| full screen, 8 screens repeated (cache replay) | 2.95 | **2.88** | 29.86 | 34.27 |
 
-- **Faster in every scenario that changes the screen:** about 23× less UI time than `xterm`
-  4.0.0 when a few rows change (a shell, typing in an editor), 5.2× on
-  scrolling output, 3.5× on a full screen of new text or an htop-like
-  screen, and 7× when a program switches between screens it drew before.
-  Only changed rows are recorded, their glyphs come from an atlas instead
-  of a text layout, and rows are cached by content.
+- **Faster than both in every scenario that changes the screen:** about 27×
+  less UI time than `xterm` 4.0.0 when a few rows change (a shell, typing
+  in an editor), 5.5× on scrolling output, 4.4× on a full screen of new
+  text, 4.3× on an htop-like screen, and 10× when a program switches
+  between screens it drew before. Only changed rows are recorded, their
+  glyphs come from an atlas instead of a text layout, and rows are cached
+  by content.
 - **Memory is bounded per view:** cached row pictures, atlas images and
   laid-out text share `cacheBudget` (16 MiB by default; released when the
   view is hidden, detached or under memory pressure). That holds the
   replay's eight heavily coloured 200 × 60 screens with room to spare.
 - **Raster time is higher than with paragraphs** on this software
-  rasteriser: about 122–126 ms per frame with the atlas, 98–102 ms with
-  paragraphs, 134–155 ms for the xterm widgets (79–82 ms while
-  scrolling). It is software rendering of a 3600 × 2200 px window, where
-  each glyph is a textured quad. On a GPU the ratio reverses: on a
+  rasteriser: about 188–197 ms per frame with the atlas, 156–166 ms with
+  paragraphs, 194–218 ms for the xterm widgets (while scrolling: 152, 145
+  and 140–146 ms). It is software rendering of a 3600 × 2200 px window,
+  where each glyph is a textured quad. On a GPU the ratio reverses: on a
   GitHub-hosted macOS runner (Apple M1, virtual; Impeller on Metal; DPR 1,
-  7 px font, so indicative only; 2026-12-24, xterm2 5.6.0) a fresh full
-  screen rasterised in 1.5 ms with the atlas, 5.0 ms with paragraphs and
-  21–24 ms for the xterm widgets. If raster time matters on your device, measure both paths.
+  7 px font, so indicative only) a fresh full screen rasterised in 1.5 ms
+  with the atlas, 5.0 ms with paragraphs and 21–24 ms for the xterm
+  widgets. If raster time matters on your device, measure both paths.
 
 The full table (p90, p99, worst, raster, write), the methodology and the
 command are in

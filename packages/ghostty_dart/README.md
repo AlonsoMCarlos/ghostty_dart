@@ -122,8 +122,8 @@ Caveats, in short:
 - Only input processing is measured, not painting, layout or widgets, so
   these numbers do not predict frame rates in a Flutter app.
 - Every engine keeps 10,000 lines of scrollback, for a fair comparison.
-  libghostty-vt's default is a byte limit that keeps much less history; it
-  is not measured here.
+  libghostty-vt's default is a byte limit that keeps much less history and
+  is faster.
 - In the `unicode` workload the screens differ in cell layout: libghostty-vt
   clusters graphemes, the xterm engines give code points their own widths.
 - One shared cloud VM, so expect a few percent of noise, and RSS deltas are

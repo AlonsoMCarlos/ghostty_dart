@@ -1,4 +1,4 @@
-<!-- source: README.md@3de3eebcbfe8245523cf18ed12d2233e868f6164 -->
+<!-- source: README.md@c00171d90f15569c5f888adc3893b8ae0c34e446 -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_flutter/README.md) | **Español**
 
 # ghostty_dart_flutter
@@ -160,48 +160,49 @@ Comportamiento que difiere a propósito:
 
 ## Benchmarks
 
-Tiempos de fotograma frente a `xterm` 4.0.0 y `xterm2` 5.4.0, con los
-mismos flujos de bytes en una rejilla de 200 × 60, medidos el 11 de
-noviembre de 2026 en una sola máquina virtual en la nube (AMD Ryzen 5 3600,
+Tiempos de fotograma frente a `xterm` 4.0.0 y `xterm2` 5.6.0, con los
+mismos flujos de bytes en una rejilla de 200 × 60, medidos el 24 de
+diciembre de 2026 en una sola máquina virtual en la nube (AMD Ryzen 5 3600,
 6 vCPU, **sin GPU**: Xvfb con el rasterizador por software de Mesa),
-Flutter 3.47.9, Impeller (OpenGL ES), relación de píxeles 2, modo
+Flutter 3.50.4, Impeller (OpenGL ES), relación de píxeles 2, modo
 *profile*, 3 pasadas de 300 fotogramas. Tiempo medio de UI (construcción,
 *layout* y pintado) por fotograma, más la escritura previa, en ms.
 «(párrafos)» es esta misma vista con
 `textRendering: VtTextRendering.paragraphs`:
 
-| Escenario | ghostty_dart_flutter | (párrafos) | xterm 4.0.0 | xterm2 5.4.0 |
+| Escenario | ghostty_dart_flutter | (párrafos) | xterm 4.0.0 | xterm2 5.6.0 |
 |---|---:|---:|---:|---:|
-| inactivo (fotograma forzado, sin cambios) | 0,14 | 0,14 | 0,15 | 0,15 |
-| 3 filas reescritas con texto nuevo por fotograma | **0,88** | 2,48 | 19,94 | 26,40 |
-| salida que se desplaza (`cat`, 6 líneas por fotograma) | **1,24** | 1,84 | 6,42 | 7,07 |
-| pantalla completa de texto nuevo por fotograma | **6,39** | 33,13 | 22,52 | 27,55 |
-| tipo htop: cambia el 20 % de las celdas, en todas las filas, por fotograma | **6,15** | 35,13 | 21,15 | 25,48 |
-| pantalla completa, 8 pantallas repetidas (reproducción de caché) | **3,14** | 3,16 | 21,84 | 27,95 |
+| inactivo (fotograma forzado, sin cambios) | 0,15 | 0,16 | 0,17 | 0,16 |
+| 3 filas reescritas con texto nuevo por fotograma | **0,97** | 2,78 | 25,92 | 31,02 |
+| salida que se desplaza (`cat`, 6 líneas por fotograma) | **1,29** | 1,95 | 7,12 | 7,70 |
+| pantalla completa de texto nuevo por fotograma | **6,48** | 38,02 | 28,82 | 32,13 |
+| tipo htop: cambia el 20 % de las celdas, en todas las filas, por fotograma | **6,46** | 41,66 | 27,48 | 32,25 |
+| pantalla completa, 8 pantallas repetidas (reproducción de caché) | 2,95 | **2,88** | 29,86 | 34,27 |
 
-- **Más rápido en todos los escenarios que cambian la pantalla:** unas 23 veces menos tiempo de
-  UI que `xterm` 4.0.0 cuando cambian pocas filas (una shell, escribir en
-  un editor), unas 5,2 veces con salida que se desplaza, unas 3,5 veces
-  con una pantalla completa de texto nuevo o una pantalla tipo htop, y
-  unas 7 veces cuando un programa alterna entre pantallas que ya dibujó.
-  Solo se graban las filas que cambian, sus glifos salen de un atlas en
-  lugar de maquetar texto y las filas se guardan en caché por contenido.
+- **Más rápido que ambos en todos los escenarios que cambian la pantalla:**
+  unas 27 veces menos tiempo de UI que `xterm` 4.0.0 cuando cambian pocas
+  filas (una shell, escribir en un editor), unas 5,5 veces con salida que
+  se desplaza, unas 4,4 veces con una pantalla completa de texto nuevo,
+  unas 4,3 veces con una pantalla tipo htop, y unas 10 veces cuando un
+  programa alterna entre pantallas que ya dibujó. Solo se graban las filas
+  que cambian, sus glifos salen de un atlas en lugar de maquetar texto y
+  las filas se guardan en caché por contenido.
 - **La memoria está acotada por vista:** las imágenes de fila en caché,
   las imágenes del atlas y el texto maquetado comparten `cacheBudget`
   (16 MiB por defecto; se libera cuando la vista se oculta, se desvincula
   o hay presión de memoria). Eso basta para las ocho pantallas de
   200 × 60 con muchos colores de la reproducción de caché, con margen.
 - **El tiempo de rasterizado es mayor que con párrafos** en este
-  rasterizador por software: unos 122–126 ms por fotograma con el atlas,
-  98–102 ms con párrafos y 134–155 ms con los *widgets* de xterm (79–82 ms
-  al desplazar). Es rasterizado por software de una ventana de 3600 × 2200
-  px, donde cada glifo es un cuadrilátero con textura. Con GPU la
-  relación se invierte: en un *runner* macOS de GitHub (Apple M1 virtual,
-  Impeller sobre Metal, DPR 1 y fuente de 7 px, así que es solo
-  orientativo; 24 de diciembre de 2026, xterm2 5.6.0), una pantalla
-  completa nueva se rasterizó en 1,5 ms con el atlas, 5,0 ms con párrafos
-  y 21–24 ms con los *widgets* de xterm. Si el
-  tiempo de rasterizado importa en tu dispositivo, mide ambos caminos.
+  rasterizador por software: unos 188–197 ms por fotograma con el atlas,
+  156–166 ms con párrafos y 194–218 ms con los *widgets* de xterm (al
+  desplazar: 152, 145 y 140–146 ms). Es rasterizado por software de una
+  ventana de 3600 × 2200 px, donde cada glifo es un cuadrilátero con
+  textura. Con GPU la relación se invierte: en un *runner* macOS de GitHub
+  (Apple M1 virtual, Impeller sobre Metal, DPR 1 y fuente de 7 px, así que
+  es solo orientativo), una pantalla completa nueva se rasterizó en 1,5 ms
+  con el atlas, 5,0 ms con párrafos y 21–24 ms con los *widgets* de xterm.
+  Si el tiempo de rasterizado importa en tu dispositivo, mide ambos
+  caminos.
 
 La tabla completa (p90, p99, peor caso, rasterizado, escritura), la
 metodología y el comando están en

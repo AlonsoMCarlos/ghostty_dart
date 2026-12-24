@@ -1,4 +1,4 @@
-<!-- source: README.md@727cb9051b1880212e1b865f7e8a45fae26bec80 -->
+<!-- source: README.md@0fc26a621198e31ab3ac17e54c0101245fb53872 -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/README.md) | **Español**
 
 # ghostty_dart_xterm
@@ -119,8 +119,8 @@ frente a `xterm` 4.0.0 con los mismos flujos de bytes:
   `Terminal.write` pasa por el mismo *parser*, más una notificación a los
   oyentes por bloque.
 - **Fotogramas:** la vista de `ghostty_dart_flutter`, que `TerminalView`
-  envuelve, gastó unas 23 veces menos tiempo de UI por fotograma que la de
-  `xterm` 4.0.0 cuando cambian unas pocas filas, y 3,5 veces menos con una
+  envuelve, gastó unas 27 veces menos tiempo de UI por fotograma que la de
+  `xterm` 4.0.0 cuando cambian unas pocas filas, y 4,4 veces menos con una
   pantalla completa de texto nuevo
   ([benchmark de fotogramas](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/benchmarks/README.md#frame-time-benchmark-widgets)).
   El trabajo propio del adaptador en cada fotograma (sus *hooks* de

@@ -114,8 +114,8 @@ has been, against `xterm` 4.0.0 on the same byte streams:
   `Terminal.write` goes through the same parser, plus a listener
   notification per chunk.
 - **Frames:** `ghostty_dart_flutter`'s view, which `TerminalView` wraps,
-  spent about 23× less UI time per frame than `xterm` 4.0.0's when a few
-  rows change, and 3.5× less on a full screen of new text
+  spent about 27× less UI time per frame than `xterm` 4.0.0's when a few
+  rows change, and 4.4× less on a full screen of new text
   ([frame benchmark](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/benchmarks/README.md#frame-time-benchmark-widgets)).
   The adapter's own work per frame (its key, text and mouse hooks) is not
   measured there.

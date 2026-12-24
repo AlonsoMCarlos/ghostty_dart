@@ -215,13 +215,17 @@ First differing row per mismatch:
   frame rates in a Flutter app.
 - **The scrollback setting matters for `ghostty_dart`.** Every engine keeps
   10,000 lines here, because that is the fair comparison. libghostty-vt's
-  default is a byte limit of about one page of history, much less than
-  that; it is not measured here.
+  default is a byte limit of about one page of history, which is faster: a
+  quick JIT probe on 2026-12-24 (1.1.0, 16 MiB, 64 KiB chunks, median of 7)
+  gave 621 MB/s for `ascii` and 155 for `sgr`, against 272 and 128 with
+  10,000 lines. No limit at all is the slowest setting (108 and 95).
   With 1.0.0 the line limit was also slow for its own sake: each page
   pruned by line count was decommitted and faulted back in for the next one
   (`docs/internal/research/2026-11-09-upstream-findings.md` §7). Upstream
   fixed that in ghostty-org/ghostty#15173, which ships since 1.0.1, so it is
-  part of the difference between the run of 2026-11-09 and this one.
+  part of the difference between the run of 2026-11-09 and this one. In the
+  same probe the byte limit that keeps about the same history
+  (`scrollbackMaxBytes = 18276352`) was no faster: 265 and 129 MB/s.
 - **JIT vs AOT:** Flutter release builds are AOT, so the AOT table is the one
   that predicts shipped apps; JIT (`dart run`, debug builds) is shown because
   it is what developers see. The FFI cost of `ghostty_dart` is the same in both;
@@ -429,29 +433,30 @@ the repository.
 
 ### Results
 
-The run of 2026-11-11 (libghostty-vt 1.0.0), after the cache-budget fix of ADR 0012's
-amendment of the same day (the glyph atlas is the default), with four
-widgets: `ghostty_dart_flutter` (atlas), the same view with
-`VtTextRendering.paragraphs` (the previous renderer, ADR 0011), xterm
-4.0.0 and xterm2 5.4.0, on a cloud VM **without a GPU**. Read the raster
-columns as software rendering and the UI columns as one 6-core VM; neither
-predicts a phone or a desktop with a GPU. Re-run on your hardware before
-quoting a number.
+The run of 2026-12-24 with four widgets: `ghostty_dart_flutter` (the glyph
+atlas, its default), the same view with `VtTextRendering.paragraphs` (the
+previous renderer, ADR 0011), xterm 4.0.0 and xterm2 5.6.0, on a cloud VM
+**without a GPU**. Read the raster columns as software rendering and the UI
+columns as one 6-core VM; neither predicts a phone or a desktop with a GPU.
+Re-run on your hardware before quoting a number.
 
 ```sh
-GDK_SCALE=2 xvfb-run -a -s '-screen 0 3840x2400x24' mise run bench:widget
+GDK_SCALE=2 xvfb-run -a -s '-screen 0 3840x2400x24' \
+  mise run bench:widget --max-foreign-cpu=0.3
 ```
 
 | | |
 |---|---|
-| Machine | AMD Ryzen 5 3600 (`lscpu`: 6 vCPUs, 1 thread per core), 21 GiB RAM, KVM guest with an emulated VGA (no GPU) |
-| OS | Debian 13, Linux 6.12.116 |
+| Machine | AMD Ryzen 5 3600 (`lscpu`: 6 vCPUs, 1 thread per core), 23.9 GiB RAM, KVM guest with an emulated VGA (no GPU) |
+| OS | Debian 13, Linux 6.12.121 |
 | Display | Xvfb 21.1.16, 3840 × 2400 × 24; Mesa 25.0.7 (software rasteriser) |
-| Flutter / Dart | 3.47.9 / 3.13.7, `flutter drive --profile` |
+| Flutter / Dart | 3.50.4 / 3.14.4, `flutter drive --profile` |
+| libghostty-vt | 1.1.0 |
 | Renderer | Impeller, OpenGL ES backend (requested with `--enable-impeller`; the report read `Impeller (OpenGL ES)` from the timelines) |
 | Device pixel ratio | 2.0 (`GDK_SCALE=2`), window 1800 × 1100 logical px |
 | Grid, font | 200 × 60 cells, JetBrains Mono 12 px |
 | Frames | 300 traced per run (+ 32 warm-up), 3 passes, widget order rotated; every run recorded all its frames |
+| Other processes | at most 0.29 cores during a kept run (limit 0.3); 55 disturbed runs repeated |
 | Semantics | On for all four widgets: the Linux embedder enabled it (all 72 timelines have `Semantics.*` events). `ghostty_dart_flutter` then also reads its visible text at most every 500 ms. |
 
 Times in ms. UI = frame build time (build, layout, paint on the UI
@@ -461,120 +466,114 @@ all passes. The ADR verdict checks write + UI against the UI target.
 
 | Scenario | Widget | Frames | UI avg | UI p90 | UI p99 | UI worst | Raster avg | Raster p90 | Raster p99 | Raster worst | Write avg | Write p99 | Write + UI avg | ADR target (UI / raster) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| idle | ghostty_dart_flutter | 900/900 | 0.14 | 0.18 | 0.32 | 3.56 | 122.33 | 129.40 | 153.55 | 218.48 | 0.00 | 0.00 | 0.14 | UI met, raster missed (≤ 0.5 / ≤ 1.0) |
-| idle | ghostty_dart_flutter (paragraphs) | 901/900 | 0.14 | 0.18 | 0.29 | 0.52 | 100.41 | 109.57 | 121.63 | 182.60 | 0.00 | 0.00 | 0.14 | UI met, raster missed (≤ 0.5 / ≤ 1.0) |
-| idle | xterm 4.0.0 | 900/900 | 0.15 | 0.17 | 0.28 | 2.92 | 150.77 | 165.60 | 206.41 | 318.92 | 0.00 | 0.00 | 0.15 | – |
-| idle | xterm2 5.4.0 | 900/900 | 0.15 | 0.18 | 0.26 | 2.04 | 134.47 | 145.43 | 194.90 | 290.97 | 0.00 | 0.00 | 0.15 | – |
-| 3 dirty rows | ghostty_dart_flutter | 900/900 | 0.82 | 0.96 | 1.44 | 6.79 | 124.92 | 131.90 | 177.95 | 246.97 | 0.06 | 0.11 | 0.88 | UI met, raster missed (≤ 1.0 / ≤ 2.0) |
-| 3 dirty rows | ghostty_dart_flutter (paragraphs) | 901/900 | 2.43 | 2.96 | 6.12 | 9.86 | 100.11 | 107.97 | 142.59 | 178.57 | 0.05 | 0.13 | 2.48 | missed (≤ 1.0 / ≤ 2.0) |
-| 3 dirty rows | xterm 4.0.0 | 900/900 | 19.84 | 23.93 | 36.09 | 73.02 | 151.91 | 168.13 | 207.88 | 312.11 | 0.11 | 0.22 | 19.94 | – |
-| 3 dirty rows | xterm2 5.4.0 | 900/900 | 26.31 | 31.17 | 44.02 | 82.23 | 144.55 | 158.10 | 181.73 | 291.94 | 0.10 | 0.18 | 26.40 | – |
-| full screen, fresh | ghostty_dart_flutter | 901/900 | 5.92 | 8.97 | 13.07 | 16.65 | 125.38 | 132.49 | 156.99 | 218.37 | 0.47 | 3.54 | 6.39 | missed (≤ 4.0 / ≤ 4.0) |
-| full screen, fresh | ghostty_dart_flutter (paragraphs) | 901/900 | 32.77 | 36.01 | 52.81 | 113.49 | 97.71 | 110.42 | 122.99 | 183.61 | 0.35 | 0.49 | 33.13 | missed (≤ 4.0 / ≤ 4.0) |
-| full screen, fresh | xterm 4.0.0 | 900/900 | 20.88 | 25.57 | 33.70 | 62.37 | 154.78 | 172.89 | 205.04 | 302.97 | 1.63 | 3.39 | 22.52 | – |
-| full screen, fresh | xterm2 5.4.0 | 900/900 | 26.33 | 30.71 | 42.02 | 100.94 | 144.16 | 158.49 | 172.53 | 322.73 | 1.22 | 2.06 | 27.55 | – |
-| scroll (cat) | ghostty_dart_flutter | 901/900 | 1.14 | 1.33 | 2.33 | 5.03 | 104.98 | 110.33 | 136.49 | 182.35 | 0.10 | 1.48 | 1.24 | – |
-| scroll (cat) | ghostty_dart_flutter (paragraphs) | 900/900 | 1.75 | 2.14 | 3.81 | 8.58 | 101.65 | 106.00 | 135.74 | 176.67 | 0.10 | 3.52 | 1.84 | – |
-| scroll (cat) | xterm 4.0.0 | 902/900 | 6.35 | 9.12 | 14.12 | 20.40 | 79.44 | 97.74 | 107.71 | 153.11 | 0.06 | 0.13 | 6.42 | – |
-| scroll (cat) | xterm2 5.4.0 | 900/900 | 7.01 | 10.02 | 14.98 | 31.39 | 82.33 | 98.94 | 111.86 | 175.34 | 0.06 | 0.11 | 7.07 | – |
-| htop-like (20 % of cells) | ghostty_dart_flutter | 900/900 | 6.04 | 8.80 | 14.17 | 21.95 | 126.39 | 134.25 | 167.18 | 217.60 | 0.12 | 1.17 | 6.15 | – |
-| htop-like (20 % of cells) | ghostty_dart_flutter (paragraphs) | 901/900 | 35.06 | 38.55 | 59.61 | 91.31 | 102.05 | 111.51 | 125.35 | 191.53 | 0.07 | 0.11 | 35.13 | – |
-| htop-like (20 % of cells) | xterm 4.0.0 | 900/900 | 20.80 | 25.30 | 32.06 | 65.78 | 152.56 | 167.64 | 200.77 | 314.25 | 0.35 | 0.78 | 21.15 | – |
-| htop-like (20 % of cells) | xterm2 5.4.0 | 901/900 | 25.19 | 30.65 | 40.35 | 99.66 | 145.04 | 158.79 | 173.34 | 296.60 | 0.29 | 0.45 | 25.48 | – |
-| full screen, warm (cache replay) | ghostty_dart_flutter | 900/900 | 2.67 | 3.51 | 7.13 | 10.83 | 125.18 | 132.23 | 152.23 | 215.89 | 0.47 | 4.36 | 3.14 | UI met, raster missed (≤ 4.0 / ≤ 4.0) |
-| full screen, warm (cache replay) | ghostty_dart_flutter (paragraphs) | 901/900 | 2.73 | 3.49 | 6.81 | 10.19 | 100.06 | 108.88 | 137.90 | 180.26 | 0.43 | 2.59 | 3.16 | UI met, raster missed (≤ 4.0 / ≤ 4.0) |
-| full screen, warm (cache replay) | xterm 4.0.0 | 900/900 | 20.16 | 25.03 | 34.46 | 73.41 | 153.23 | 169.46 | 190.61 | 313.18 | 1.68 | 3.80 | 21.84 | – |
-| full screen, warm (cache replay) | xterm2 5.4.0 | 900/900 | 26.73 | 31.42 | 41.91 | 98.76 | 144.25 | 160.47 | 181.24 | 258.98 | 1.22 | 1.99 | 27.95 | – |
+| idle | ghostty_dart_flutter | 900/900 | 0.15 | 0.17 | 0.22 | 0.68 | 187.83 | 203.06 | 256.27 | 293.37 | 0.00 | 0.00 | 0.15 | UI met, raster missed (≤ 0.5 / ≤ 1.0) |
+| idle | ghostty_dart_flutter (paragraphs) | 901/900 | 0.16 | 0.18 | 0.23 | 1.09 | 158.27 | 169.26 | 203.14 | 245.45 | 0.00 | 0.00 | 0.16 | UI met, raster missed (≤ 0.5 / ≤ 1.0) |
+| idle | xterm 4.0.0 | 900/900 | 0.17 | 0.19 | 0.26 | 3.87 | 211.36 | 227.80 | 261.82 | 836.05 | 0.00 | 0.00 | 0.17 | – |
+| idle | xterm2 5.6.0 | 900/900 | 0.16 | 0.19 | 0.25 | 0.73 | 193.55 | 205.12 | 292.22 | 440.56 | 0.00 | 0.00 | 0.16 | – |
+| 3 dirty rows | ghostty_dart_flutter | 900/900 | 0.88 | 0.94 | 2.96 | 8.35 | 196.92 | 205.59 | 306.17 | 492.35 | 0.09 | 0.88 | 0.97 | UI met, raster missed (≤ 1.0 / ≤ 2.0) |
+| 3 dirty rows | ghostty_dart_flutter (paragraphs) | 900/900 | 2.71 | 3.23 | 6.21 | 11.28 | 160.63 | 172.37 | 202.26 | 227.79 | 0.07 | 0.47 | 2.78 | missed (≤ 1.0 / ≤ 2.0) |
+| 3 dirty rows | xterm 4.0.0 | 900/900 | 25.81 | 36.76 | 48.96 | 56.52 | 217.81 | 234.00 | 265.56 | 321.39 | 0.11 | 0.17 | 25.92 | – |
+| 3 dirty rows | xterm2 5.6.0 | 900/900 | 30.92 | 41.36 | 52.69 | 73.43 | 204.21 | 217.85 | 250.19 | 325.08 | 0.10 | 0.15 | 31.02 | – |
+| full screen, fresh | ghostty_dart_flutter | 901/900 | 5.86 | 9.05 | 13.57 | 16.39 | 189.90 | 201.77 | 252.57 | 283.64 | 0.62 | 4.87 | 6.48 | missed (≤ 4.0 / ≤ 4.0) |
+| full screen, fresh | ghostty_dart_flutter (paragraphs) | 901/900 | 37.67 | 43.64 | 53.53 | 89.49 | 162.22 | 171.53 | 200.65 | 280.53 | 0.35 | 0.50 | 38.02 | missed (≤ 4.0 / ≤ 4.0) |
+| full screen, fresh | xterm 4.0.0 | 900/900 | 27.10 | 36.63 | 49.25 | 68.56 | 216.93 | 233.44 | 259.23 | 382.33 | 1.72 | 5.14 | 28.82 | – |
+| full screen, fresh | xterm2 5.6.0 | 900/900 | 30.88 | 40.40 | 52.20 | 64.64 | 201.54 | 215.22 | 261.82 | 400.59 | 1.25 | 2.45 | 32.13 | – |
+| scroll (cat) | ghostty_dart_flutter | 901/900 | 1.21 | 1.41 | 2.48 | 6.07 | 152.29 | 161.97 | 174.64 | 217.53 | 0.08 | 0.64 | 1.29 | – |
+| scroll (cat) | ghostty_dart_flutter (paragraphs) | 901/900 | 1.87 | 2.16 | 4.54 | 11.92 | 144.91 | 153.56 | 162.72 | 205.74 | 0.08 | 1.28 | 1.95 | – |
+| scroll (cat) | xterm 4.0.0 | 900/900 | 7.05 | 8.46 | 14.49 | 16.84 | 139.70 | 148.03 | 162.91 | 204.99 | 0.07 | 0.11 | 7.12 | – |
+| scroll (cat) | xterm2 5.6.0 | 901/900 | 7.65 | 9.21 | 14.16 | 21.93 | 145.80 | 155.90 | 220.99 | 307.25 | 0.05 | 0.09 | 7.70 | – |
+| htop-like (20 % of cells) | ghostty_dart_flutter | 900/900 | 6.28 | 9.00 | 14.67 | 32.59 | 190.73 | 204.35 | 267.90 | 358.68 | 0.18 | 4.58 | 6.46 | – |
+| htop-like (20 % of cells) | ghostty_dart_flutter (paragraphs) | 900/900 | 41.57 | 48.16 | 57.55 | 81.22 | 165.82 | 175.74 | 197.55 | 263.48 | 0.09 | 0.15 | 41.66 | – |
+| htop-like (20 % of cells) | xterm 4.0.0 | 900/900 | 27.13 | 37.39 | 47.40 | 58.22 | 214.50 | 233.35 | 263.17 | 300.85 | 0.36 | 0.73 | 27.48 | – |
+| htop-like (20 % of cells) | xterm2 5.6.0 | 900/900 | 31.96 | 43.72 | 56.12 | 93.57 | 201.64 | 218.42 | 263.79 | 390.00 | 0.29 | 0.42 | 32.25 | – |
+| full screen, warm (cache replay) | ghostty_dart_flutter | 900/900 | 2.54 | 3.75 | 7.12 | 9.14 | 189.42 | 199.04 | 215.57 | 256.96 | 0.41 | 1.81 | 2.95 | UI met, raster missed (≤ 4.0 / ≤ 4.0) |
+| full screen, warm (cache replay) | ghostty_dart_flutter (paragraphs) | 900/900 | 2.50 | 3.19 | 6.67 | 13.54 | 155.85 | 164.31 | 180.92 | 257.02 | 0.38 | 1.40 | 2.88 | UI met, raster missed (≤ 4.0 / ≤ 4.0) |
+| full screen, warm (cache replay) | xterm 4.0.0 | 900/900 | 28.09 | 39.61 | 54.58 | 93.00 | 215.02 | 235.28 | 276.55 | 528.98 | 1.78 | 6.38 | 29.86 | – |
+| full screen, warm (cache replay) | xterm2 5.6.0 | 900/900 | 33.01 | 45.38 | 59.81 | 118.73 | 201.18 | 216.32 | 242.82 | 474.81 | 1.26 | 2.51 | 34.27 | – |
 
 Write + UI average per pass (ms):
 
 | Scenario | Widget | Pass 1 | Pass 2 | Pass 3 |
 |---|---|---:|---:|---:|
-| idle | ghostty_dart_flutter | 0.14 | 0.14 | 0.16 |
-| idle | ghostty_dart_flutter (paragraphs) | 0.14 | 0.14 | 0.15 |
-| idle | xterm 4.0.0 | 0.15 | 0.15 | 0.16 |
-| idle | xterm2 5.4.0 | 0.15 | 0.16 | 0.15 |
-| 3 dirty rows | ghostty_dart_flutter | 0.87 | 0.91 | 0.86 |
-| 3 dirty rows | ghostty_dart_flutter (paragraphs) | 2.46 | 2.54 | 2.48 |
-| 3 dirty rows | xterm 4.0.0 | 19.89 | 19.95 | 20.55 |
-| 3 dirty rows | xterm2 5.4.0 | 26.41 | 26.40 | 25.95 |
-| full screen, fresh | ghostty_dart_flutter | 6.55 | 6.39 | 5.77 |
-| full screen, fresh | ghostty_dart_flutter (paragraphs) | 32.79 | 33.45 | 33.12 |
-| full screen, fresh | xterm 4.0.0 | 22.85 | 22.49 | 22.52 |
-| full screen, fresh | xterm2 5.4.0 | 27.55 | 27.87 | 26.44 |
-| scroll (cat) | ghostty_dart_flutter | 1.24 | 1.28 | 1.15 |
-| scroll (cat) | ghostty_dart_flutter (paragraphs) | 1.90 | 1.90 | 1.84 |
-| scroll (cat) | xterm 4.0.0 | 6.17 | 6.42 | 6.72 |
-| scroll (cat) | xterm2 5.4.0 | 6.97 | 7.08 | 7.29 |
-| htop-like (20 % of cells) | ghostty_dart_flutter | 6.35 | 6.15 | 5.58 |
-| htop-like (20 % of cells) | ghostty_dart_flutter (paragraphs) | 35.08 | 35.59 | 35.13 |
-| htop-like (20 % of cells) | xterm 4.0.0 | 21.15 | 21.79 | 20.13 |
-| htop-like (20 % of cells) | xterm2 5.4.0 | 25.48 | 27.42 | 25.26 |
-| full screen, warm (cache replay) | ghostty_dart_flutter | 3.20 | 3.20 | 2.94 |
-| full screen, warm (cache replay) | ghostty_dart_flutter (paragraphs) | 3.18 | 3.28 | 2.83 |
-| full screen, warm (cache replay) | xterm 4.0.0 | 21.18 | 21.88 | 23.26 |
-| full screen, warm (cache replay) | xterm2 5.4.0 | 27.95 | 27.93 | 28.37 |
+| idle | ghostty_dart_flutter | 0.15 | 0.16 | 0.15 |
+| idle | ghostty_dart_flutter (paragraphs) | 0.16 | 0.16 | 0.15 |
+| idle | xterm 4.0.0 | 0.17 | 0.18 | 0.17 |
+| idle | xterm2 5.6.0 | 0.16 | 0.16 | 0.16 |
+| 3 dirty rows | ghostty_dart_flutter | 0.89 | 0.97 | 0.97 |
+| 3 dirty rows | ghostty_dart_flutter (paragraphs) | 2.74 | 2.92 | 2.76 |
+| 3 dirty rows | xterm 4.0.0 | 24.58 | 25.92 | 28.84 |
+| 3 dirty rows | xterm2 5.6.0 | 30.07 | 31.02 | 32.57 |
+| full screen, fresh | ghostty_dart_flutter | 7.08 | 6.44 | 6.38 |
+| full screen, fresh | ghostty_dart_flutter (paragraphs) | 38.61 | 38.02 | 37.67 |
+| full screen, fresh | xterm 4.0.0 | 28.38 | 28.79 | 29.28 |
+| full screen, fresh | xterm2 5.6.0 | 31.40 | 32.13 | 32.11 |
+| scroll (cat) | ghostty_dart_flutter | 1.34 | 1.29 | 1.27 |
+| scroll (cat) | ghostty_dart_flutter (paragraphs) | 1.95 | 1.99 | 1.96 |
+| scroll (cat) | xterm 4.0.0 | 6.74 | 7.11 | 7.25 |
+| scroll (cat) | xterm2 5.6.0 | 7.70 | 7.55 | 7.82 |
+| htop-like (20 % of cells) | ghostty_dart_flutter | 6.15 | 6.49 | 6.53 |
+| htop-like (20 % of cells) | ghostty_dart_flutter (paragraphs) | 41.48 | 42.01 | 41.66 |
+| htop-like (20 % of cells) | xterm 4.0.0 | 25.66 | 28.77 | 27.48 |
+| htop-like (20 % of cells) | xterm2 5.6.0 | 32.03 | 32.25 | 33.07 |
+| full screen, warm (cache replay) | ghostty_dart_flutter | 2.95 | 2.94 | 2.91 |
+| full screen, warm (cache replay) | ghostty_dart_flutter (paragraphs) | 2.99 | 2.85 | 2.79 |
+| full screen, warm (cache replay) | xterm 4.0.0 | 29.74 | 29.90 | 31.43 |
+| full screen, warm (cache replay) | xterm2 5.6.0 | 34.31 | 32.47 | 34.88 |
 
 What this run shows, and what it does not:
 
-- **Cache replay is back to paragraph level.** 3.14 ms write + UI with
-  the atlas against 3.16 with paragraphs (xterm 4.0.0: 21.84). The run of
-  2026-11-10 measured 5.94 (5.97 in a same-code re-run on 2026-11-11):
-  the eight-screen cycle (480 rows) did not fit the picture share of the
-  budget next to the atlas, and least-recently-used eviction of a cycle
-  longer than the cache records every row again. Atlas pages now grow by
-  slot rows, atlas-row pictures are counted by their display list, and
-  pictures, atlas and paragraphs share one 16 MiB pool (ADR 0012,
-  amendment of 2026-11-11), so the whole cycle stays cached.
-- **New text:** a full screen of new text costs 6.39 ms write + UI with
-  the atlas (paragraphs 33.13; xterm 4.0.0 22.52, about 3.5× slower) and
-  the htop-like screen 6.15 (paragraphs 35.13; xterm 4.0.0 21.15, 3.4×).
-  Row recording does not lay out text: each row is one `drawRawAtlas`
-  call (two when it mixes tinted and untinted glyphs) from an atlas of
-  rasterised glyphs (ADR 0012).
-- **Few changed rows and scrolling:** 3 dirty rows 0.88 ms (paragraphs
-  2.48, xterm 4.0.0 19.94, about 23×), `cat` 1.24 (paragraphs 1.84, xterm
-  6.42, about 5.2×).
-- **ADR 0011 targets on this VM:** UI met for idle (0.14 ≤ 0.5), 3 dirty
-  rows (0.88 ≤ 1) and the cache replay (3.14 ≤ 4); missed for a fresh
-  full screen (6.39 > 4). Raster is missed in every scenario (software
+- **Few changed rows and scrolling:** 3 dirty rows cost 0.97 ms write + UI
+  (paragraphs 2.78; xterm 4.0.0 25.92, about 27×), `cat` 1.29 (paragraphs
+  1.95; xterm 7.12, about 5.5×).
+- **New text:** a full screen of new text costs 6.48 ms with the atlas
+  (paragraphs 38.02; xterm 4.0.0 28.82, about 4.4×) and the htop-like
+  screen 6.46 (paragraphs 41.66; xterm 4.0.0 27.48, about 4.3×). Row
+  recording does not lay out text: each row is one `drawRawAtlas` call (two
+  when it mixes tinted and untinted glyphs) from an atlas of rasterised
+  glyphs (ADR 0012).
+- **Cache replay:** 2.95 ms with the atlas and 2.88 with paragraphs (xterm
+  4.0.0 29.86, about 10×). The whole eight-screen cycle (480 rows) stays in
+  the view's 16 MiB cache budget.
+- **ADR 0011 targets on this VM:** UI met for idle (0.15 ≤ 0.5), 3 dirty
+  rows (0.97 ≤ 1, just) and the cache replay (2.95 ≤ 4); missed for a fresh
+  full screen (6.48 > 4). Raster is missed in every scenario (software
   rasteriser).
-- **Raster is software here, and the atlas costs more of it:** about 122–
-  126 ms per frame with the atlas against 98–102 ms with paragraphs and
-  134–155 ms for the xterm widgets (79–82 ms for them while scrolling).
-  Mesa's software rasteriser redraws the whole 3600 × 2200 px window every
-  frame, and each glyph is a textured quad; tinted quads go through
-  Impeller's blend pipeline. Glyphs whose colour is exactly their
-  luminance level's grey (the default foreground) are drawn untinted,
-  which cut raster time by ~17 % in a same-run probe; a `cullRect` and the
-  paint's anti-aliasing made no difference. On a GPU the ratio reverses:
-  see "Indicative run on a macOS runner (Metal)" below.
-- **Write** stays under 0.5 ms on average for `ghostty_dart_flutter`
-  (parsing included), against up to 1.7 ms for the xterm widgets. Its
-  **p99 is noise from the software rasteriser**, not the widget: 3.5 ms
-  for a fresh full screen with the atlas against 0.49 with paragraphs, but
-  2.6 for the paragraph path's cache replay and 3.5 for its `cat`. A probe
-  (2026-11-11, ADR 0012 amendment) found no GC in any slow write and the
-  same CPU time as in fast ones; the slow writes waited 4–8 ms for a CPU
+- **Raster is software here, and the atlas costs more of it:** about
+  188–197 ms per frame with the atlas against 156–166 ms with paragraphs
+  and 194–218 ms for the xterm widgets (while scrolling: 152, 145 and
+  140–146). Mesa's software rasteriser redraws the whole 3600 × 2200 px
+  window every frame, and each glyph is a textured quad; tinted quads go
+  through Impeller's blend pipeline. Glyphs whose colour is exactly their
+  luminance level's grey (the default foreground) are drawn untinted, which
+  cut raster time by ~17 % in a same-run probe (2026-11-11). On a GPU the
+  ratio reverses: see "Indicative run on a macOS runner (Metal)" below.
+- **Write** averages at most 0.62 ms for `ghostty_dart_flutter` (parsing
+  included), against up to 1.78 ms for the xterm widgets. Read its **p99**
+  on this VM as scheduling, not cost: 4.87 ms for a fresh full screen with
+  the atlas against 0.50 with paragraphs, which parse the same bytes. A
+  probe (2026-11-11, ADR 0012 amendment) found no GC in any slow write and
+  the same CPU time as in fast ones; the slow writes waited 4–8 ms for a CPU
   because the bench loop's write landed in the raster thread's present
   phase, where llvmpipe rasterises on every CPU. A short UI frame puts the
   write there; with `LP_NUM_THREADS=3` the atlas write p99 was 0.62 ms
-  (paragraphs 0.70). Read write p99 on this VM as scheduling, not cost.
-- **History** (2026-11-10): the first run measured 63.56 ms UI for the
-  cache-replay scenario (then labelled "full screen, warm"); row
-  paragraphs and the content-keyed picture cache brought it to 3.05, but
-  a fresh full screen still cost 32.30 (xterm 4.0.0: 21.58). The glyph
-  atlas was built for that case; its first default run (2026-11-10)
-  measured fresh 6.52, htop 6.19, 3 rows 0.92 and a replay regression to
-  5.94 (fixed above). A five-widget run of the atlas spike was killed for
-  low memory while its driver summarised 90 timelines; the timelines are
-  now summarised in the app, one at a time.
+  (paragraphs 0.70).
+- **Against the run of 2026-11-11** (Flutter 3.47.9, libghostty-vt 1.0.0,
+  xterm2 5.4.0; in this file's history): `ghostty_dart_flutter` measured
+  about the same (3 rows 0.88 → 0.97, `cat` 1.24 → 1.29, fresh 6.39 → 6.48,
+  htop 6.15 → 6.46, replay 3.14 → 2.95), and xterm 4.0.0, the same package
+  in both runs, 11–37 % slower (3 rows 19.94 → 25.92, fresh 22.52 → 28.82).
+  Raster went up by 39–77 % for every widget (125 → 190 ms for a fresh full
+  screen with the atlas). Flutter, the kernel and the libraries all changed
+  in between and the cause was not investigated; the macOS runner shows no
+  such jump. Compare widgets within one run, not runs.
+- **Before that** (2026-11-10): the first run measured 63.56 ms UI for the
+  cache-replay scenario (then labelled "full screen, warm"); row paragraphs
+  and the content-keyed picture cache brought it to 3.05, but a fresh full
+  screen still cost 32.30 (xterm 4.0.0: 21.58). The glyph atlas was built
+  for that case.
 - In the CUP scenarios nothing scrolls. The scroll scenario does scroll,
   into the default scrollback (libghostty-vt's byte limit, xterm's 1,000
-  lines); libghostty-vt 1.0.0's slower line-limited scrollback (upstream
-  discussion ghostty-org/ghostty#15157; the fix, PR ghostty-org/ghostty#15173,
-  merged on 2026-11-10, ships since 1.0.1) is not involved, since the
-  controller uses the byte limit.
+  lines).
 
 ### Indicative run on a macOS runner (Metal)
 

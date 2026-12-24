@@ -1,4 +1,4 @@
-<!-- source: README.md@dc01dd07c0b7f8eac961858509bd7e88158862a2 -->
+<!-- source: README.md@be2c5b35dcfd8dcf3a342f47e70a4e405a810868 -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart/README.md) | **Español**
 
 # ghostty_dart
@@ -132,7 +132,7 @@ Salvedades, en resumen:
   fotogramas por segundo de una aplicación Flutter.
 - Todos los motores guardan 10 000 líneas de historial, para que la
   comparación sea justa. El valor predeterminado de libghostty-vt es un
-  límite por bytes que guarda mucho menos historial; aquí no se mide.
+  límite por bytes que guarda mucho menos historial y es más rápido.
 - En la carga `unicode` las pantallas difieren en la disposición de las
   celdas: libghostty-vt agrupa grafemas, mientras que los motores xterm dan
   a cada punto de código su propio ancho.
