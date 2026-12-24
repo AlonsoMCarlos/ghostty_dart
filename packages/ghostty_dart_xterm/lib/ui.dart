@@ -12,6 +12,9 @@
 /// `COMPATIBILITY.md` lists every xterm member and its status.
 library;
 
+export 'package:ghostty_dart_flutter/ghostty_dart_flutter.dart'
+    show ensureVtInitialized;
+
 export 'src/terminal_view.dart';
 export 'src/ui/controller.dart';
 export 'src/ui/cursor_type.dart';

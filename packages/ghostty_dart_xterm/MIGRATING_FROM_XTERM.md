@@ -222,12 +222,22 @@ the shell, pass your own `shortcuts:`.
   `ghostty_dart_flutter`'s. `TerminalView.scrollController` is accepted and
   ignored, because libghostty-vt owns scrolling.
 
-### One view, native platforms
+### One view, and one line more on the web
 
 - Show a `Terminal` in **one `TerminalView` at a time**.
-- **No web yet.** The package runs on Linux, macOS, Windows, Android and
-  iOS. Web needs a wasm backend in `ghostty_dart`; until then, an app that
-  targets the web has to keep `xterm` there.
+- **On the web, load the engine first.** A browser can only load
+  libghostty-vt's WebAssembly module asynchronously, and `Terminal()` is
+  synchronous as in xterm. Without this line it throws a `StateError` there;
+  on native platforms the line is harmless:
+
+  ```dart
+  Future<void> main() async {
+    await ensureVtInitialized(); // not in xterm
+    runApp(const MyApp());
+  }
+  ```
+
+  The module adds about 380 KB (compressed) to a web build.
 - Cells are measured from the font and snapped to device pixels, so a
   cell can be slightly larger or smaller than xterm's for the same
   `TerminalStyle`, and a screen can fit one column more or less.

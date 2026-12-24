@@ -1,4 +1,4 @@
-<!-- source: MIGRATING_FROM_XTERM.md@d5b91dfd8cf82ce9b8c6424e2787d8f46313bb6d -->
+<!-- source: MIGRATING_FROM_XTERM.md@4cae0108585edc7ce1926ab7b80045769bc180e5 -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/MIGRATING_FROM_XTERM.md) | **Español**
 
 # Migrar desde xterm 4.0.0
@@ -235,13 +235,22 @@ propios `shortcuts:`.
   es el de `ghostty_dart_flutter`. `TerminalView.scrollController` se
   acepta y se ignora, porque el desplazamiento lo gestiona libghostty-vt.
 
-### Una vista, plataformas nativas
+### Una vista, y una línea más en la web
 
 - Muestra cada `Terminal` en **un solo `TerminalView` a la vez**.
-- **Todavía sin web.** El paquete funciona en Linux, macOS, Windows,
-  Android e iOS. La web requiere un *backend* wasm en `ghostty_dart`;
-  mientras tanto, una aplicación que se publique para la web tiene que
-  seguir usando `xterm` allí.
+- **En la web, carga antes el motor.** Un navegador solo puede cargar el
+  módulo WebAssembly de libghostty-vt de forma asíncrona, y `Terminal()` es
+  síncrono, como en xterm. Sin esta línea lanza allí un `StateError`; en las
+  plataformas nativas la línea es inofensiva:
+
+  ```dart
+  Future<void> main() async {
+    await ensureVtInitialized(); // no existe en xterm
+    runApp(const MyApp());
+  }
+  ```
+
+  El módulo añade unos 380 KB (comprimidos) a una compilación web.
 - Las celdas se miden a partir de la fuente y se ajustan a píxeles del
   dispositivo, así que una celda puede ser algo mayor o menor que en xterm
   con el mismo `TerminalStyle`, y en una pantalla puede caber una columna

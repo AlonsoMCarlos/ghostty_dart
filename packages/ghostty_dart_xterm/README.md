@@ -31,9 +31,6 @@ changing their import.
 
 ![TerminalView of ghostty_dart_xterm showing an app migrated from xterm, ANSI and truecolor output, text styles and box drawing](https://raw.githubusercontent.com/AlonsoMCarlos/ghostty_dart/main/packages/ghostty_dart_xterm/doc/screenshot.png)
 
-There is no live web demo yet: it waits for the web (wasm) backend of
-`ghostty_dart`.
-
 - **xterm's API, checked by machine.** The same class, member and parameter
   names as `xterm` 4.0.0. An analyzer pass compares both APIs on every CI
   run; xterm's own tests are ported and run against this package, and its
@@ -52,7 +49,7 @@ There is no live web demo yet: it waits for the web (wasm) backend of
 |---|---|---|
 | Linux, macOS, Windows | ✅ | Tests in CI on all three |
 | Android, iOS | ⚠️ | Not yet tried on a device |
-| Web | — | Planned: needs a wasm backend in `ghostty_dart` |
+| Web (JavaScript and WebAssembly builds) | ✅ | Tests in Chrome in CI |
 
 ## Quick start
 
@@ -79,6 +76,10 @@ TerminalView(terminal, autofocus: true);
 terminal.dispose();
 ```
 
+On the web, also `await ensureVtInitialized()` in `main`, before the first
+`Terminal`: a browser can only load the engine asynchronously. On native
+platforms the call is harmless.
+
 [`example/lib/main.dart`](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/example/lib/main.dart)
 is xterm's mock-shell example, ported: a complete app that runs without a
 pty.
@@ -98,7 +99,7 @@ migration, plus `terminal.dispose()`. What you may notice:
   program runs) reads as blank lines.
 - `maxLines` is approximate: scrollback is dropped in whole pages, so a bit
   more is kept.
-- One `TerminalView` per `Terminal`, and no web yet.
+- One `TerminalView` per `Terminal`.
 
 The [migration guide](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/MIGRATING_FROM_XTERM.md)
 covers each difference with code.
@@ -131,14 +132,14 @@ and this package exists to keep its API.
 
 | | `ghostty_dart_xterm` | [`xterm`](https://pub.dev/packages/xterm) 4.0.0 |
 |---|---|---|
-| Engine | libghostty-vt 1.1.0, FFI | Pure Dart |
-| Web | No (planned) | Yes |
+| Engine | libghostty-vt 1.1.0, FFI and wasm | Pure Dart |
+| Web | Yes, with one `await` in `main` | Yes |
 | API | xterm 4.0.0's, with the differences in `COMPATIBILITY.md` | It is the API |
 | Escape parser in Dart (`EscapeParser`, `EscapeHandler`) | No: parsing is native | Yes |
 | ZModem (`zmodem.dart`) | Not yet | Yes |
 | Debugger (`utils.dart`) | No | Yes |
 
-If you need the web, ZModem or xterm's Dart parser today, use `xterm`.
+If you need ZModem or xterm's Dart parser today, use `xterm`.
 
 ## Supply chain
 

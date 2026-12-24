@@ -32,7 +32,7 @@ Symbols and members per library (a symbol counts once, plus one per member).
 | `utils.dart` | 0 | 0 | 0 | 25 | 25 |
 | **All** | **893** | **64** | **35** | **135** | **1127** |
 
-Additions beyond xterm: 3.
+Additions beyond xterm: 4.
 
 ## `core.dart`
 
@@ -1296,3 +1296,4 @@ class, `src/utils/debugger_view.dart`. 🚫 won't support: the debugger is built
 | `Terminal.dispose` | method |
 | `Terminal.onOutputBytes` | property |
 | `Terminal.writeBytes` | method |
+| `ensureVtInitialized` | function |

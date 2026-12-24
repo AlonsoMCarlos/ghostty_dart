@@ -12,14 +12,12 @@ screenshots:
       ANSI and truecolor output, text styles and box drawing.
     path: doc/screenshot.png
 
-# Native platforms only, like ghostty_dart_flutter: ghostty_dart has no web
-# (wasm) backend yet, and the package must not claim web until it does
-# (AGENTS.md, ADR 0013).
 platforms:
   android:
   ios:
   linux:
   macos:
+  web:
   windows:
 
 environment:
@@ -32,8 +30,8 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
-  ghostty_dart: ^0.1.4
-  ghostty_dart_flutter: ^0.1.5
+  ghostty_dart: ^0.1.6
+  ghostty_dart_flutter: ^0.1.7
 
 dev_dependencies:
   # Flutter 3.50 deprecates package:flutter/material.dart in favour of the

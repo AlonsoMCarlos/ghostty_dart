@@ -16,6 +16,7 @@
 // columns, as in xterm's golden. `Duration(seconds: 1)` became
 // const (lints).
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -71,7 +72,7 @@ void main() {
     final pid = line.getText().indexOf('PID');
     expect(line.getForeground(pid), CellColor.named | NamedColor.black);
     expect(line.getBackground(pid), CellColor.named | NamedColor.green);
-  });
+  }, skip: kIsWeb); // reads its fixture from the disk
 
   testWidgets('color golden test', (tester) async {
     final terminal = Terminal();
@@ -100,7 +101,7 @@ void main() {
       return;
     }
     fail('no line contains $sample:\n${terminal.buffer.getText()}');
-  });
+  }, skip: kIsWeb); // reads its fixture from the disk
 
   group('TerminalView.readOnly', () {
     testWidgets('works', (tester) async {

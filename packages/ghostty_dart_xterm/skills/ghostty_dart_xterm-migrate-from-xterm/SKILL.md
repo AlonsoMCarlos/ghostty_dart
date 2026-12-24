@@ -13,7 +13,7 @@ libghostty-vt (Ghostty's terminal engine, via `ghostty_dart`) with
 the Ghostty project or the xterm authors. It is **not** a drop-in
 replacement: `COMPATIBILITY.md` in the package lists every xterm member as
 ✅ same, ⚠️ differs, ❌ planned or 🚫 won't support, with the reason.
-Native platforms only (Linux, macOS, Windows, Android, iOS); no web yet.
+On the web, `await ensureVtInitialized()` in `main` before the first `Terminal`.
 
 ## Steps
 
@@ -85,7 +85,7 @@ for input and `terminal.onOutputBytes` for output. Set **either**
   (and throw `StateError` mid-sequence). No `Buffer.resize`, no
   `TerminalViewState.renderTerminal`; `TerminalView.scrollController` is
   ignored.
-- **One `TerminalView` per `Terminal`.** No web.
+- **One `TerminalView` per `Terminal`.**
 
 ## When something looks wrong
 
