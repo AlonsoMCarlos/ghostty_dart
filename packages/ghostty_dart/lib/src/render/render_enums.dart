@@ -1,7 +1,7 @@
 /// Enums of the render state and of packed cells (`render.h`, `screen.h`,
 /// `types.h`).
 ///
-/// Pure Dart (no `dart:ffi`), so a future web backend can reuse them. The
+/// Pure Dart (no `dart:ffi`), so native platforms and the web share them. The
 /// codecs are public top-levels hidden from the module barrel; the grid
 /// module (cell queries) and the kitty graphics module (image layers) may
 /// import them from this file.

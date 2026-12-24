@@ -1,7 +1,7 @@
 /// What one step of an incremental snapshot decode restored
 /// (`GhosttySnapshotDecoderProgressKind` and the `PROGRESS_*` data).
 ///
-/// Pure Dart, so a future web backend can reuse it.
+/// Pure Dart, so native platforms and the web share it.
 library;
 
 import '../core/enum_codec.dart';

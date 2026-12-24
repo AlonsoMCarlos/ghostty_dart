@@ -1,7 +1,7 @@
 /// Key events (`key/event.h`): physical key codes, key actions and the
 /// immutable [VtKeyEvent] that a `KeyEncoder` turns into bytes.
 ///
-/// Pure Dart: no `dart:ffi`, so a future web backend can reuse it.
+/// Pure Dart: no `dart:ffi`, so native platforms and the web share it.
 library;
 
 import '../core/enum_codec.dart';
