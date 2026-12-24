@@ -141,7 +141,7 @@ and `xterm` in particular is the mature, widely used choice today.
 
 | Package | Engine | Flutter widget | Web | `xterm` 4.0.0 API |
 |---|---|---|---|---|
-| `ghostty_dart` 0.1.4 | libghostty-vt 1.1.0 (stable C ABI), FFI | In [`ghostty_dart_flutter`](https://pub.dev/packages/ghostty_dart_flutter) | No (planned) | In [`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm) |
+| `ghostty_dart` | libghostty-vt 1.1.0 (stable C ABI), FFI | In [`ghostty_dart_flutter`](https://pub.dev/packages/ghostty_dart_flutter) | No (planned) | In [`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm) |
 | [`xterm`](https://pub.dev/packages/xterm) 4.0.0 | Pure Dart | Yes | Yes | It is the API |
 | [`xterm2`](https://pub.dev/packages/xterm2) 5.6.0 | Pure Dart (`xterm2_core`) | Yes | Yes | Same API (a fork) |
 | [`libghostty`](https://pub.dev/packages/libghostty) 0.0.13 + [`flterm`](https://pub.dev/packages/flterm) 0.0.6 | A pre-1.0 libghostty-vt commit, FFI and wasm | Yes (`flterm`) | Yes | No |

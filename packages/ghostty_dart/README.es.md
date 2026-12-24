@@ -1,4 +1,4 @@
-<!-- source: README.md@be2c5b35dcfd8dcf3a342f47e70a4e405a810868 -->
+<!-- source: README.md@83f04a35781ed88ddbd373585e290c2012b86530 -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart/README.md) | **Español**
 
 # ghostty_dart
@@ -153,7 +153,7 @@ compromisos distintos, y
 
 | Paquete | Motor | *Widget* de Flutter | Web | API de `xterm` 4.0.0 |
 |---|---|---|---|---|
-| `ghostty_dart` 0.1.4 | libghostty-vt 1.1.0 (ABI en C estable), FFI | En [`ghostty_dart_flutter`](https://pub.dev/packages/ghostty_dart_flutter) | No (previsto) | En [`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm) |
+| `ghostty_dart` | libghostty-vt 1.1.0 (ABI en C estable), FFI | En [`ghostty_dart_flutter`](https://pub.dev/packages/ghostty_dart_flutter) | No (previsto) | En [`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm) |
 | [`xterm`](https://pub.dev/packages/xterm) 4.0.0 | Dart puro | Sí | Sí | Es la propia API |
 | [`xterm2`](https://pub.dev/packages/xterm2) 5.6.0 | Dart puro (`xterm2_core`) | Sí | Sí | La misma API (es un *fork*) |
 | [`libghostty`](https://pub.dev/packages/libghostty) 0.0.13 + [`flterm`](https://pub.dev/packages/flterm) 0.0.6 | Un *commit* de libghostty-vt anterior a 1.0, FFI y wasm | Sí (`flterm`) | Sí | No |
