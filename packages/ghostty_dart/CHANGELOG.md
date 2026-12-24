@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.4](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart-v0.1.3...ghostty_dart-v0.1.4) (2026-12-24)
+
+
+### Features
+
+* **ghostty_dart:** win32-input-mode keys and the new 1.1.0 terminal state ([1a15506](https://github.com/AlonsoMCarlos/ghostty_dart/commit/1a155068dd32eee203250f4e1a81fc7cfcd1af44))
+
 ## [0.1.3](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart-v0.1.2...ghostty_dart-v0.1.3) (2026-12-23)
 
 
