@@ -630,6 +630,7 @@ final class VtKeyEvent {
     this.isComposing = false,
     this.text = '',
     this.unshiftedCodepoint = 0,
+    this.win32 = Win32KeyData.none,
   });
 
   /// The physical key.
@@ -665,6 +666,11 @@ final class VtKeyEvent {
   /// Kitty protocol and modifier encodings.
   final int unshiftedCodepoint;
 
+  /// What Windows reported for the key, if you have it. Only used by the
+  /// `win32Input` option of `KeyEncoder.configure`, which works out whatever
+  /// is missing.
+  final Win32KeyData win32;
+
   /// A copy with the given fields replaced.
   VtKeyEvent copyWith({
     VtKey? key,
@@ -674,6 +680,7 @@ final class VtKeyEvent {
     bool? isComposing,
     String? text,
     int? unshiftedCodepoint,
+    Win32KeyData? win32,
   }) => VtKeyEvent(
     key: key ?? this.key,
     action: action ?? this.action,
@@ -682,6 +689,7 @@ final class VtKeyEvent {
     isComposing: isComposing ?? this.isComposing,
     text: text ?? this.text,
     unshiftedCodepoint: unshiftedCodepoint ?? this.unshiftedCodepoint,
+    win32: win32 ?? this.win32,
   );
 
   @override
@@ -693,7 +701,8 @@ final class VtKeyEvent {
       other.consumedModifiers == consumedModifiers &&
       other.isComposing == isComposing &&
       other.text == text &&
-      other.unshiftedCodepoint == unshiftedCodepoint;
+      other.unshiftedCodepoint == unshiftedCodepoint &&
+      other.win32 == win32;
 
   @override
   int get hashCode => Object.hash(
@@ -704,6 +713,7 @@ final class VtKeyEvent {
     isComposing,
     text,
     unshiftedCodepoint,
+    win32,
   );
 
   @override
@@ -712,8 +722,87 @@ final class VtKeyEvent {
       '${consumedModifiers.isEmpty ? '' : ', consumed: $consumedModifiers'}'
       '${isComposing ? ', composing' : ''}'
       '${text.isEmpty ? '' : ', text: ${_quote(text)}'}'
-      '${unshiftedCodepoint == 0 ? '' : ', unshifted: U+${unshiftedCodepoint.toRadixString(16).toUpperCase()}'})';
+      '${unshiftedCodepoint == 0 ? '' : ', unshifted: U+${unshiftedCodepoint.toRadixString(16).toUpperCase()}'}'
+      '${win32 == Win32KeyData.none ? '' : ', win32: $win32'})';
 }
+
+/// The key data of a Windows key event (`GhosttyKeyEventWin32`), for
+/// win32-input-mode.
+///
+/// A key record holds the virtual key code, the scan code and the character,
+/// which depend on the keyboard layout. The encoder works them out from the
+/// rest of the [VtKeyEvent], which is right for most keys on most layouts;
+/// pass what Windows reported to make every record exact. A field left at
+/// its default is worked out by the encoder.
+///
+/// The values come from the key's window message and the `WM_CHAR` or
+/// `WM_SYSCHAR` that follows it:
+///
+/// ```dart
+/// // Ctrl with the "#" key of a German keyboard.
+/// const event = VtKeyEvent(
+///   key: VtKey.backslash,
+///   modifiers: KeyModifiers.ctrl,
+///   win32: Win32KeyData(
+///     virtualKey: 0xBF, // VK_OEM_2
+///     scanCode: 0x2B,
+///     unicodeChar: 0x1C,
+///   ),
+/// );
+/// ```
+final class Win32KeyData {
+  /// Creates the key data. `KeyEncoder.encode` checks the ranges.
+  const Win32KeyData({
+    this.virtualKey = 0,
+    this.scanCode = 0,
+    this.isExtended = false,
+    this.unicodeChar,
+  });
+
+  /// No data: the encoder works out every value.
+  static const none = Win32KeyData();
+
+  /// The virtual key code, 0x01–0xFF: the message's `wParam`, unchanged.
+  /// 0 if unknown.
+  final int virtualKey;
+
+  /// The scan code, 0x01–0xFF: bits 16–23 of the message's `lParam`, without
+  /// the 0xE0 prefix some Windows functions add (that is [isExtended]). 0 if
+  /// unknown.
+  final int scanCode;
+
+  /// Whether it is an extended key, such as right Ctrl or the arrows: bit 24
+  /// of the message's `lParam`. Ignored without a [scanCode].
+  final bool isExtended;
+
+  /// The character the key typed, as one UTF-16 code unit: the `wParam` of
+  /// the character message. 0 if the key typed nothing, `null` if unknown.
+  ///
+  /// Give a release the character of its press, as Windows does. For a
+  /// character of two units, such as most emoji, set [VtKeyEvent.text] to it
+  /// and this to either unit: the encoder writes a record for each.
+  final int? unicodeChar;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Win32KeyData &&
+      other.virtualKey == virtualKey &&
+      other.scanCode == scanCode &&
+      other.isExtended == isExtended &&
+      other.unicodeChar == unicodeChar;
+
+  @override
+  int get hashCode =>
+      Object.hash(virtualKey, scanCode, isExtended, unicodeChar);
+
+  @override
+  String toString() =>
+      'Win32KeyData(virtualKey: ${_hex(virtualKey)}, '
+      'scanCode: ${_hex(scanCode)}${isExtended ? ' extended' : ''}'
+      '${unicodeChar == null ? '' : ', unicodeChar: ${_hex(unicodeChar!)}'})';
+}
+
+String _hex(int value) => '0x${value.toRadixString(16).toUpperCase()}';
 
 String _quote(String text) => "'${text.replaceAll("'", r"\'")}'";
 

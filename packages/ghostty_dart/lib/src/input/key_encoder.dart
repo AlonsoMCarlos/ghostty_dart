@@ -1,5 +1,6 @@
 /// The key encoder (`key/encoder.h`): turns [VtKeyEvent]s into the bytes a
-/// program expects, in legacy or Kitty keyboard protocol encoding.
+/// program expects, in legacy, Kitty keyboard protocol or win32-input-mode
+/// encoding.
 library;
 
 import 'dart:convert';
@@ -7,6 +8,8 @@ import 'dart:ffi';
 import 'dart:typed_data';
 
 import '../core/internal.dart';
+import '../core/library_info.dart' show libghosttyVtVersion;
+import '../core/mode.dart' show TerminalMode;
 import '../ffi/bindings.g.dart';
 import '../terminal/terminal.dart';
 import 'encode_buffer.dart';
@@ -102,6 +105,15 @@ final class KeyEncoder implements Finalizable {
   /// the setters for fields that changed. `null` until the first [encode].
   VtKeyEvent? _applied;
 
+  /// The Windows key data the native event holds. Kept apart from [_applied]
+  /// so that its setter, which libghostty-vt before 1.1.0 does not have, is
+  /// only called once an event carries such data.
+  Win32KeyData _appliedWin32 = Win32KeyData.none;
+
+  /// Whether [configure] has set `win32Input`, which libghostty-vt before
+  /// 1.1.0 does not know, not even to reset it.
+  bool _win32InputSet = false;
+
   /// Whether [dispose] has been called.
   bool get isDisposed => _handle.isDisposed;
 
@@ -118,10 +130,34 @@ final class KeyEncoder implements Finalizable {
   /// - [macosOptionAsAlt]: whether macOS Option acts as Alt.
   /// - [backarrowKeyMode]: DEC mode 67; Backspace sends 0x08 instead of
   ///   0x7F.
+  /// - [win32Input]: win32-input-mode, every press, repeat and release as a
+  ///   Windows key record (`CSI Vk ; Sc ; Uc ; Kd ; Cs ; Rc _`). Kitty flags
+  ///   win over it.
   ///
-  /// Every option except [macosOptionAsAlt] comes from the terminal; prefer
-  /// [setFromTerminal] for those. Throws [ArgumentError] for
-  /// [OptionAsAlt.unknown] (before changing anything).
+  /// Every option except [macosOptionAsAlt] and [win32Input] comes from the
+  /// terminal; prefer [setFromTerminal] for those. Throws [ArgumentError] for
+  /// [OptionAsAlt.unknown] and [UnsupportedError] for [win32Input] with
+  /// libghostty-vt before 1.1.0 (both before changing anything).
+  ///
+  /// ## When to turn on win32Input
+  ///
+  /// It is for programs behind ConPTY, the Windows pseudoconsole, which
+  /// turns the records back into full key events: Ctrl+Enter or a key
+  /// release reach the program. The terminal cannot decide it for you.
+  /// ConPTY sets [TerminalMode.win32Input] for every console, also for a
+  /// program that asked the console for raw input
+  /// (`ENABLE_VIRTUAL_TERMINAL_INPUT`) and is better served without it. The
+  /// mode has to be on; the rest is your choice, for example:
+  ///
+  /// ```dart
+  /// encoder
+  ///   ..setFromTerminal(terminal) // turns win32Input off
+  ///   ..configure(
+  ///     win32Input:
+  ///         terminal.isModeEnabled(TerminalMode.win32Input) &&
+  ///         !terminal.isModifyOtherKeysState2,
+  ///   );
+  /// ```
   void configure({
     bool? cursorKeyApplication,
     bool? keypadKeyApplication,
@@ -131,6 +167,7 @@ final class KeyEncoder implements Finalizable {
     KittyKeyboardFlags? kittyFlags,
     OptionAsAlt? macosOptionAsAlt,
     bool? backarrowKeyMode,
+    bool? win32Input,
   }) {
     final optionAsAlt = macosOptionAsAlt == null
         ? null
@@ -143,6 +180,9 @@ final class KeyEncoder implements Finalizable {
         _set(encoder, option, memory.cast());
       }
 
+      // First, because it is the only one that can fail.
+      setBool(_Option.win32Input, win32Input);
+      if (win32Input != null) _win32InputSet = true;
       setBool(_Option.cursorKeyApplication, cursorKeyApplication);
       setBool(_Option.keypadKeyApplication, keypadKeyApplication);
       setBool(_Option.ignoreKeypadWithNumLock, ignoreKeypadWithNumLock);
@@ -167,6 +207,7 @@ final class KeyEncoder implements Finalizable {
     for (final option in _Option.all) {
       _set(encoder, option, nullptr);
     }
+    if (_win32InputSet) _set(encoder, _Option.win32Input, nullptr);
   }
 
   /// Copies the keyboard modes of [terminal] into the encoder: cursor key
@@ -178,9 +219,10 @@ final class KeyEncoder implements Finalizable {
   /// since the last call. The terminal is read once; no reference to it is
   /// kept.
   ///
-  /// The Option-as-Alt setting cannot come from the terminal: this resets
-  /// it to [OptionAsAlt.none], as the library does. Call [configure] with
-  /// `macosOptionAsAlt` afterwards if you use it.
+  /// The Option-as-Alt setting and win32-input-mode cannot come from the
+  /// terminal: this resets them to [OptionAsAlt.none] and off, as the library
+  /// does. Call [configure] with `macosOptionAsAlt` or `win32Input`
+  /// afterwards if you use them.
   ///
   /// Throws [StateError] if either object is disposed.
   void setFromTerminal(VtTerminal terminal) {
@@ -199,8 +241,10 @@ final class KeyEncoder implements Finalizable {
   /// [KittyKeyboardFlags.reportEvents].
   ///
   /// Throws [ArgumentError] for [VtKey.unknown] or [KeyAction.unknown],
-  /// [RangeError] if [VtKeyEvent.unshiftedCodepoint] is not 0–0x10FFFF, and
-  /// [StateError] after [dispose].
+  /// [RangeError] if [VtKeyEvent.unshiftedCodepoint] is not 0–0x10FFFF or a
+  /// value of [VtKeyEvent.win32] is out of range, [UnsupportedError] if the
+  /// event has [VtKeyEvent.win32] data and libghostty-vt is older than 1.1.0,
+  /// and [StateError] after [dispose].
   Uint8List encode(VtKeyEvent event) {
     _apply(event);
     final encoder = _handle.pointer;
@@ -235,6 +279,8 @@ final class KeyEncoder implements Finalizable {
       0x10FFFF,
       'unshiftedCodepoint',
     );
+    final win32 = event.win32;
+    if (win32 != _appliedWin32) _checkWin32(win32);
     final p = _event.pointer;
     // Forget the cache first: if a setter throws, the native event is
     // partly updated and the next encode must set every field again.
@@ -279,7 +325,41 @@ final class KeyEncoder implements Finalizable {
       );
     }
     if (previous?.text != event.text) _setText(p, event.text);
+    if (win32 != _appliedWin32) _setWin32(p, win32);
     _applied = event;
+  }
+
+  static void _checkWin32(Win32KeyData data) {
+    RangeError.checkValueInInterval(data.virtualKey, 0, 0xFF, 'virtualKey');
+    RangeError.checkValueInInterval(data.scanCode, 0, 0xFF, 'scanCode');
+    RangeError.checkValueInInterval(
+      data.unicodeChar ?? 0,
+      0,
+      0xFFFF,
+      'unicodeChar',
+    );
+    if (!_hasWin32KeyData) {
+      throw UnsupportedError(
+        'VtKeyEvent.win32 needs libghostty-vt 1.1.0 or later; '
+        'the loaded library is $libghosttyVtVersion',
+      );
+    }
+  }
+
+  void _setWin32(Pointer<GhosttyKeyEventImpl> event, Win32KeyData data) {
+    withScratch(sizeOf<GhosttyKeyEventWin32>(), (memory) {
+      final raw = memory.cast<GhosttyKeyEventWin32>().ref
+        ..virtual_key = data.virtualKey
+        ..scan_code = data.scanCode
+        ..extended = data.isExtended
+        ..has_unicode_char = data.unicodeChar != null
+        ..unicode_char = data.unicodeChar ?? 0;
+      checkResult(
+        ghostty_key_event_set_win32(event, raw),
+        'ghostty_key_event_set_win32',
+      );
+    });
+    _appliedWin32 = data;
   }
 
   void _setText(Pointer<GhosttyKeyEventImpl> event, String text) {
@@ -308,6 +388,20 @@ final class KeyEncoder implements Finalizable {
   );
 }
 
+/// Whether the loaded library exports `ghostty_key_event_set_win32`, added in
+/// 1.1.0. Asks for the symbol rather than comparing versions, which says
+/// nothing certain about development builds.
+final bool _hasWin32KeyData = () {
+  try {
+    Native.addressOf<
+      NativeFunction<Int Function(GhosttyKeyEvent, GhosttyKeyEventWin32)>
+    >(ghostty_key_event_set_win32);
+    return true;
+  } on ArgumentError {
+    return false;
+  }
+}();
+
 /// `GhosttyKeyEncoderOption` values.
 abstract final class _Option {
   static const cursorKeyApplication =
@@ -326,7 +420,10 @@ abstract final class _Option {
       GhosttyKeyEncoderOption.GHOSTTY_KEY_ENCODER_OPT_MACOS_OPTION_AS_ALT;
   static const backarrowKeyMode =
       GhosttyKeyEncoderOption.GHOSTTY_KEY_ENCODER_OPT_BACKARROW_KEY_MODE;
+  static const win32Input =
+      GhosttyKeyEncoderOption.GHOSTTY_KEY_ENCODER_OPT_WIN32_INPUT;
 
+  /// The options every supported libghostty-vt knows: all but [win32Input].
   static const all = [
     cursorKeyApplication,
     keypadKeyApplication,

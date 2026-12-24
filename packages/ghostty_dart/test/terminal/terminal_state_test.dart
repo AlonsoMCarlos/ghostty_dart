@@ -211,6 +211,30 @@ void main() {
       });
     });
 
+    test('isMouseShiftCaptured is null until the program sets it', () {
+      withTerminal(20, 5, (terminal) {
+        expect(terminal.isMouseShiftCaptured, isNull);
+        writeText(terminal, '\x1b[>1s');
+        expect(terminal.isMouseShiftCaptured, isTrue);
+        writeText(terminal, '\x1b[>0s');
+        expect(terminal.isMouseShiftCaptured, isFalse);
+        writeText(terminal, '\x1bc');
+        expect(terminal.isMouseShiftCaptured, isNull);
+      });
+    });
+
+    test('isModifyOtherKeysState2 follows XTMODKEYS and resets', () {
+      withTerminal(20, 5, (terminal) {
+        expect(terminal.isModifyOtherKeysState2, isFalse);
+        for (final off in ['\x1b[>4m', '\x1b[>4;1m', '\x1b[!p', '\x1bc']) {
+          writeText(terminal, '\x1b[>4;2m');
+          expect(terminal.isModifyOtherKeysState2, isTrue);
+          writeText(terminal, off);
+          expect(terminal.isModifyOtherKeysState2, isFalse, reason: off);
+        }
+      });
+    });
+
     test('kitty keyboard flags follow push and pop', () {
       withTerminal(20, 5, (terminal) {
         expect(terminal.kittyKeyboardFlags, KittyKeyboardFlags.disabled);

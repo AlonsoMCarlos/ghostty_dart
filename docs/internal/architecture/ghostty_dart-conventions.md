@@ -448,7 +448,7 @@ final class TerminalMode {
   //        ignoreKeypadWithNumLock altEscPrefix altSendsEscape reverseWrapExtended
   //        altScreen saveCursor altScreenSaveCursorClearEnter bracketedPaste
   //        synchronizedOutput graphemeCluster reportColorScheme reportVisibility
-  //        inBandSizeReports kittyPasteEvents
+  //        inBandSizeReports kittyPasteEvents win32Input
   static const List<TerminalMode> named;   // all of the above, header order
 }
 // internal: int terminalModeToRaw(TerminalMode m)   == ghostty_mode_new(value, ansi)

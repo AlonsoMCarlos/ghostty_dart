@@ -93,6 +93,10 @@ int? tryReadSize(Pointer<GhosttyTerminalImpl> t, int key) =>
 bool readBool(Pointer<GhosttyTerminalImpl> t, int key) =>
     readData(t, key, sizeOf<Bool>(), (out) => out.cast<Bool>().value);
 
+/// Reads a `bool` field that may be `GHOSTTY_NO_VALUE`.
+bool? tryReadBool(Pointer<GhosttyTerminalImpl> t, int key) =>
+    tryReadData(t, key, sizeOf<Bool>(), (out) => out.cast<Bool>().value);
+
 /// Reads a C enum field (`unsigned int`) as its raw value.
 int readEnum(Pointer<GhosttyTerminalImpl> t, int key) => readData(
   t,
