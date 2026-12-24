@@ -237,7 +237,7 @@ This machine had a real compromise via build-time code (2026-08-20). Our build h
   - up to 5 `topics`;
   - `screenshots` for the widget packages;
   - `funding`, once the project has a funding URL (none yet).
-- Conventional Commits with DCO sign-off (`git commit -s`), checked on every PR by `tool/check_dco.sh`. release-please in manifest mode cuts the releases.
+- Conventional Commits with DCO sign-off (`git commit -s`), checked on every PR by `tool/check_dco.sh`. release-please in manifest mode cuts the releases. `docs:` and `chore:` commits open no release PR: to release a package for its docs alone (a corrected README on pub.dev), add the footer `Release-As: <X.Y.Z>` to a commit that touches only that package. A README does not name its own package's version, which would be stale in the next release.
 - Tags are `<package>-v<version>`. Publishing uses our own `.github/workflows/publish.yml` (validate, offline `--to-archive`, OIDC upload with the pinned, sha256-verified Dart; no setup-dart) behind the protected `pub.dev` environment. The first version of each package is uploaded manually (`dart pub publish`, or `flutter pub publish` for a Flutter package; `docs/internal/release-checklist.md`). A package joins the release allow-list (config, manifest, tag triggers) in the PR that prepares that first publish; the `pub.dev` environment's tag policy, the tag ruleset and pub.dev's automated publishing are extended by hand around it.
 - release-please uses `GITHUB_TOKEN` and dispatches CI and `publish.yml` explicitly. No GitHub App, no secrets (ADR 0010).
 - Semver: start at `0.1.0`; while in `0.x`, a minor bump means breaking. Check breaking changes with `dart_apitool diff`.
