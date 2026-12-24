@@ -1,4 +1,4 @@
-<!-- source: README.md@c00171d90f15569c5f888adc3893b8ae0c34e446 -->
+<!-- source: README.md@8924a981fa203d25649adb4462790191346f5ab2 -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_flutter/README.md) | **Español**
 
 # ghostty_dart_flutter
@@ -215,7 +215,7 @@ distinto y, en particular, `xterm` es hoy la opción madura y más usada.
 
 | Paquete | Motor | Web | Estrategia de repintado | API de `xterm` 4.0.0 |
 |---|---|---|---|---|
-| `ghostty_dart_flutter` 0.1.5 | libghostty-vt 1.1.0 (ABI en C estable), FFI | No (previsto) | Solo filas modificadas, atlas de glifos con `drawRawAtlas` (párrafos por fila como opción), imágenes de fila en caché por contenido | Con [`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm) |
+| `ghostty_dart_flutter` | libghostty-vt 1.1.0 (ABI en C estable), FFI | No (previsto) | Solo filas modificadas, atlas de glifos con `drawRawAtlas` (párrafos por fila como opción), imágenes de fila en caché por contenido | Con [`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm) |
 | [`xterm`](https://pub.dev/packages/xterm) 4.0.0 | Dart puro | Sí | Toda la pantalla en cada cambio, un párrafo por celda | Es la API |
 | [`xterm2`](https://pub.dev/packages/xterm2) 5.6.0 | Dart puro (`xterm2_core`) | Sí | Pinta celda a celda | La misma API (es un *fork*) |
 | [`flterm`](https://pub.dev/packages/flterm) 0.0.6 (+ [`libghostty`](https://pub.dev/packages/libghostty) 0.0.13) | Un *commit* de libghostty-vt anterior a 1.0, FFI y wasm | Sí | Atlas de glifos con `drawRawAtlas` | No |
