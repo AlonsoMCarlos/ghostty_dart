@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.5](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.4...ghostty_dart_flutter-v0.1.5) (2026-12-24)
+
+
+### Features
+
+* **ghostty_dart_flutter:** report the mouse with Shift to programs that ask for it ([c7de365](https://github.com/AlonsoMCarlos/ghostty_dart/commit/c7de3650cb3c4d618a048f6e20024efeac4fe9d5))
+* **ghostty_dart_flutter:** send Windows key records to console programs ([aaf115d](https://github.com/AlonsoMCarlos/ghostty_dart/commit/aaf115d09b7c62db9db2ed1592a7ca30be41dd32))
+
 ## [0.1.4](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.3...ghostty_dart_flutter-v0.1.4) (2026-12-23)
 
 
