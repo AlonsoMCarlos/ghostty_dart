@@ -1,4 +1,4 @@
-<!-- source: MIGRATING_FROM_XTERM.md@251986903ff6b9c8101841b41ab81991d63619f5 -->
+<!-- source: MIGRATING_FROM_XTERM.md@d5b91dfd8cf82ce9b8c6424e2787d8f46313bb6d -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/MIGRATING_FROM_XTERM.md) | **Español**
 
 # Migrar desde xterm 4.0.0
@@ -136,8 +136,11 @@ TerminalInputHandler with ChangeNotifier` y pasado como
   mayoría de los bytes coinciden con el *keytab* de xterm. Difieren cuando
   libghostty-vt sigue un protocolo que el programa ha pedido (el protocolo
   de teclado de Kitty, `modifyOtherKeys`) o una convención habitual de los
-  terminales, por ejemplo Ctrl+Retroceso. AltGr y la entrada por IME
-  funcionan como en cualquier terminal de escritorio.
+  terminales, por ejemplo Ctrl+Retroceso. En Windows, donde la consola
+  (ConPTY) los pide, las teclas van como registros de tecla de Windows, igual
+  que en Windows Terminal, así que PowerShell y cmd también reciben
+  Ctrl+Intro y Mayús+Intro. AltGr y la entrada por IME funcionan como en
+  cualquier terminal de escritorio.
 - **Con tu propio `inputHandler`** (un teclado virtual, teclas
   reasignadas): recibe todas las teclas, como en xterm, y su salida se
   envía sin cambios.

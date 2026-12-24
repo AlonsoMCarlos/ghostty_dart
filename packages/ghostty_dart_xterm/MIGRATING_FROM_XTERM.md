@@ -134,7 +134,10 @@ TerminalInputHandler with ChangeNotifier` and passed as
   same as xterm's keytab. They differ where libghostty-vt follows a
   protocol the program asked for (the Kitty keyboard protocol,
   `modifyOtherKeys`) or a common terminal convention, for example
-  Ctrl+Backspace. AltGr and IME input work as on any desktop terminal.
+  Ctrl+Backspace. On Windows, where the console (ConPTY) asks for them, keys
+  go as Windows key records, as in Windows Terminal, so PowerShell and cmd
+  also get Ctrl+Enter and Shift+Enter. AltGr and IME input work as on any
+  desktop terminal.
 - **With your own `inputHandler`** (a virtual keyboard, remapped keys):
   every key goes to it, as in xterm, and its output is sent unchanged.
 - **`terminal.keyInput(...)`** always runs xterm's handler chain, so its
