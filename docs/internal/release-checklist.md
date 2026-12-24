@@ -204,7 +204,7 @@ git commit -s -am "chore: set release-please bootstrap-sha to ghostty_dart 0.1.0
 Open a PR and merge it.
 
 - release-please reads `bootstrap-sha` only when it cannot find the release of the manifest version (0.1.0).
-  - It does find it, through the tag (`backfillReleasesFromTags`, release-please 17.6.0).
+  - It does find it, through the tag (`backfillReleasesFromTags`, release-please 17.13.1).
   - So this setting is a fallback: if the tag is missing, history before 0.1.0 never counts as unreleased.
 - Until any `ghostty_dart-v*` tag exists, `release-please.yml` skips itself (`tool/release/release_ready.sh`), so merging before step 8 is safe.
 

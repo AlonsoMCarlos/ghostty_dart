@@ -10,8 +10,8 @@ environment:
 dependencies:
   # Exact pins; review the whole lock on any change.
   # dartdoc: pub.dev scores with dartdoc, not `dart doc`, and pana's
-  # `--dartdoc-version sdk` fails on Dart 3.13 (`dart doc` rejects pana's
+  # `--dartdoc-version sdk` fails on Dart 3.14 (`dart doc` rejects pana's
   # `--sanitize-html`). Locking it here replaces pana's unpinned
   # `pub global activate dartdoc`; run_pana.sh passes it as --dartdoc-command.
-  dartdoc: 9.0.11 # published 2026-10-09, latest on 2026-11-09
-  pana: 0.23.19 # published 2026-09-01, latest on 2026-11-09
+  dartdoc: 10.0.0 # published 2026-12-15, latest on 2026-12-24
+  pana: 0.23.20 # published 2026-12-17, latest on 2026-12-24

@@ -9,8 +9,8 @@
 #    (`--exit-code-threshold 0`). Documentation is scored with the dartdoc
 #    locked in tool/pana/pubspec.lock (`--dartdoc-command`), never with an
 #    unpinned `pub global activate dartdoc`. `--dartdoc-version sdk` is not
-#    usable: Dart 3.13's `dart doc` rejects the `--sanitize-html`,
-#    `--max-file-count` and `--max-total-size` flags pana 0.23.19 passes.
+#    usable: Dart 3.14's `dart doc` rejects the `--sanitize-html`,
+#    `--max-file-count` and `--max-total-size` flags pana 0.23.20 passes.
 #
 # Scoring the extracted archive, not the source directory, is what makes the
 # result match pub.dev: the source directory also holds .dart_tool/, local
