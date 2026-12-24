@@ -60,7 +60,7 @@ String webReport(Map<String, Object?> report) {
           '| ${r['engine']}${r['feed'] == 'heap' ? ' (Dart heap)' : ''} '
           '| ${(bytes / median).toStringAsFixed(1)} '
           '| ${(bytes / (c['first']! as num)).toStringAsFixed(1)} '
-          '| ${r['sameAsNative'] ?? '-'} |',
+          '| ${_sameScreen(r)} |',
         );
       }
     }
@@ -107,3 +107,14 @@ num _median(List<num> values) {
   final sorted = [...values]..sort();
   return sorted[sorted.length ~/ 2];
 }
+
+/// `yes`, `no`, or `yes, +153 lines` when both kept a different amount of old
+/// scrollback (see `web_bench.dart`).
+String _sameScreen(Map<String, Object?> result) =>
+    switch ((result['sameAsNative'], result['extraLines'])) {
+      (null, _) => '-',
+      (false, _) => 'no',
+      (_, final int extra) when extra != 0 =>
+        'yes, ${extra > 0 ? '+' : ''}$extra lines',
+      _ => 'yes',
+    };

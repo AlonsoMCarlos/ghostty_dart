@@ -143,10 +143,17 @@ Future<void> main(List<String> args) async {
           });
           // The same screen as on the Dart VM: for libghostty-vt every byte
           // of screen, scrollback and styles; for the others the text.
-          final expected = screens[engine] ?? nativeScreen;
+          final expected = screens[engine];
+          final extra = [
+            for (final screen in server.screens.values)
+              if (expected == null)
+                _extraLines(screen, nativeScreen)
+              else
+                latin1.decode(screen) == latin1.decode(expected) ? 0 : null,
+          ];
           results.last['sameAsNative'] =
-              server.screens.length == 2 &&
-              server.screens.values.every((s) => _sameBytes(s, expected));
+              extra.length == 2 && !extra.contains(null);
+          results.last['extraLines'] = extra.firstOrNull;
         }
       }
     }
@@ -200,19 +207,32 @@ Future<void> main(List<String> args) async {
   );
   if (broken.isNotEmpty) {
     stderr.writeln('error: ${broken.length} cells failed or differ:');
-    for (final cell in broken) {
-      stderr.writeln('  $cell');
-    }
+    broken.forEach(stderr.writeln);
     exitCode = 1;
   }
 }
 
-bool _sameBytes(Uint8List a, Uint8List b) {
-  if (a.length != b.length) return false;
-  for (var i = 0; i < a.length; i++) {
-    if (a[i] != b[i]) return false;
+/// How many more lines of old scrollback [screen] kept than [expected], or
+/// `null` if a line that both kept differs.
+///
+/// The library drops old scrollback by whole pages of memory, and how many
+/// lines fit in one depends on the platform (the system's page size, 32 or 64
+/// bits). So the oldest lines may be missing on one side; every other byte
+/// must be equal. Line 0 also carries the palette, so the oldest line of the
+/// shorter history is compared by its end.
+int? _extraLines(Uint8List screen, Uint8List expected) {
+  final a = latin1.decode(screen).split('\r\n');
+  final b = latin1.decode(expected).split('\r\n');
+  final common = min(a.length, b.length);
+  if (common < benchRows) return null;
+  for (var i = 1; i < common; i++) {
+    if (a[a.length - i] != b[b.length - i]) return null;
   }
-  return true;
+  final (first, other) = a.length < b.length
+      ? (a.first, b[b.length - common])
+      : (b.first, a[a.length - common]);
+  if (!first.endsWith(other) && !other.endsWith(first)) return null;
+  return a.length - b.length;
 }
 
 /// The same loop on the Dart VM through FFI, as the reference.
