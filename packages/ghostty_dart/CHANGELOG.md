@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.6](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart-v0.1.5...ghostty_dart-v0.1.6) (2026-12-24)
+
+
+### Features
+
+* **ghostty_dart:** support the web with libghostty-vt's wasm module ([c7e14f4](https://github.com/AlonsoMCarlos/ghostty_dart/commit/c7e14f4837ba0d1d7492735eb80542eb60cea01a))
+
 ## [0.1.5](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart-v0.1.4...ghostty_dart-v0.1.5) (2026-12-24)
 
 
