@@ -59,7 +59,7 @@ import 'terminal_semantics.dart';
 /// soft keyboards is sent as typed. A mouse press focuses the view; a tap
 /// also shows the soft keyboard. While the program tracks the mouse,
 /// presses, motion and the wheel are reported to it (hold Shift to select
-/// instead).
+/// instead, unless the program asked for Shift too).
 ///
 /// **Hooks.** [onTerminalKey], [onTerminalText], [mouseReportFilter] and
 /// [onTerminalMouse] let an app change what reaches the program (custom
@@ -339,7 +339,7 @@ class VtTerminalView extends StatefulWidget {
   /// latched toolbar modifiers is sent as a key and skips this hook.
   final VtTerminalTextHook? onTerminalText;
 
-  /// Asked, while the program tracks the mouse and Shift is not held,
+  /// Asked, while the program tracks the mouse and Shift does not bypass it,
   /// whether to report each mouse press (and touch tap), wheel step and
   /// motion event; `null` reports them all. Not asked for the release of
   /// a reported press, so the program never sees a button stuck down.

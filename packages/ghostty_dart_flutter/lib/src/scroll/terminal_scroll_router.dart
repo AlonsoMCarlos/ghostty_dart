@@ -19,8 +19,9 @@ import '../seams/terminal_seams.dart';
 /// 3. otherwise the viewport scrolls.
 ///
 /// One deviation, from the input research (xterm2): with Shift held the
-/// rows always scroll the scrollback, never reports or arrows (Shift is
-/// the "select instead of reporting" modifier).
+/// rows scroll the scrollback, never reports or arrows (Shift is the
+/// "select instead of reporting" modifier), unless the program asked for
+/// Shift too ([TerminalPointerSink.tracksShiftedMouse]).
 ///
 /// [reports] may turn a wheel step down ([MouseReports.allows]): that row
 /// then goes on to step 2 or 3 as if the program did not track the mouse
@@ -85,7 +86,8 @@ final class TerminalScrollRouter {
     if (viewport.isDisposed || (rows == 0 && cols == 0)) return;
     final pointer = this.pointer;
     final shift = modifiers.hasShift;
-    if (pointer != null && !shift && pointer.isMouseTracking) {
+    if (pointer != null &&
+        (shift ? pointer.tracksShiftedMouse : pointer.isMouseTracking)) {
       var cleared = false;
       // Returns how many of [count] steps the filter turned down.
       int report(MouseButton button, int count) {

@@ -42,9 +42,10 @@ const _arenaDevices = {
 /// arena). While the program tracks the mouse (DEC 9, 1000, 1002, 1003),
 /// presses, releases and motion are reported to it through
 /// [TerminalPointerSink.sendMouse]. Holding Shift bypasses the reports and
-/// selects instead (Ghostty's default). Otherwise the primary button
-/// selects through a [SelectionGesture] that this widget creates and
-/// disposes:
+/// selects instead, unless the program asked for those events too
+/// ([TerminalPointerSink.tracksShiftedMouse]), as in Ghostty by default.
+/// Otherwise the primary button selects through a [SelectionGesture] that
+/// this widget creates and disposes:
 /// - drag selects cells; a double click selects words and a triple click
 ///   lines (the drag then extends by words or lines);
 /// - a block (rectangle) selection is made while Option is held on Apple
@@ -397,6 +398,7 @@ class _TerminalPointerScopeState extends State<TerminalPointerScope> {
     if (_pointer.isDisposed) return text;
     return terminalMouseCursor(
       tracking: _pointer.isMouseTracking,
+      tracksShifted: _pointer.tracksShiftedMouse,
       shape: _pointer.mouseShape,
       modifiers: currentKeyModifiers(),
       platform: defaultTargetPlatform,
@@ -446,10 +448,11 @@ class _TerminalPointerScopeState extends State<TerminalPointerScope> {
       event.kind == PointerDeviceKind.mouse ||
       event.kind == PointerDeviceKind.unknown;
 
-  /// Whether mouse events go to the program now (it tracks the mouse and
-  /// Shift is not held).
-  bool _reports(KeyModifiers modifiers) =>
-      !modifiers.hasShift && _pointer.isMouseTracking;
+  /// Whether mouse events go to the program now (it tracks the mouse, and
+  /// Shift is not held or the program wants it).
+  bool _reports(KeyModifiers modifiers) => modifiers.hasShift
+      ? _pointer.tracksShiftedMouse
+      : _pointer.isMouseTracking;
 
   void _onPointerDown(PointerDownEvent event) {
     widget.onPointerDown?.call(event);
@@ -881,8 +884,9 @@ class _TerminalPointerScopeState extends State<TerminalPointerScope> {
     final modifiers = currentKeyModifiers();
     var delta = event.scrollDelta;
     // Some platforms turn Shift+wheel into a horizontal scroll; with Shift
-    // the wheel always scrolls the scrollback.
-    if (modifiers.hasShift && delta.dy == 0) delta = Offset(0, delta.dx);
+    // the wheel scrolls the scrollback, unless the program wants it.
+    final shiftScrolls = modifiers.hasShift && !_pointer.tracksShiftedMouse;
+    if (shiftScrolls && delta.dy == 0) delta = Offset(0, delta.dx);
     final rowExtent = _geometry.metrics.height;
     final rows = _wheelRows.add(
       wheelScrollExtent(
@@ -894,7 +898,7 @@ class _TerminalPointerScopeState extends State<TerminalPointerScope> {
       ),
       rowExtent,
     );
-    final cols = modifiers.hasShift
+    final cols = shiftScrolls
         ? 0
         : _wheelCols.add(delta.dx, _geometry.metrics.width);
     _router.scroll(

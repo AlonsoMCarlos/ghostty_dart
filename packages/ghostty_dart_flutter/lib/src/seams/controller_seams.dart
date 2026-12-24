@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:ghostty_dart/ghostty_dart.dart';
 
 import '../controller/controller_internals.dart';
+import '../controller/library_support.dart';
 import '../controller/terminal_controller.dart';
 import '../theme/terminal_theme.dart';
 import '../view/flood_pacing.dart';
@@ -411,6 +412,12 @@ final class ControllerSeams
 
   @override
   bool get isMouseTracking => !isDisposed && controller.isMouseTracking;
+
+  @override
+  bool get tracksShiftedMouse =>
+      isMouseTracking &&
+      hasLibghosttyVt11 &&
+      (controller.terminal.isMouseShiftCaptured ?? false);
 
   @override
   bool isModeEnabled(TerminalMode mode) =>

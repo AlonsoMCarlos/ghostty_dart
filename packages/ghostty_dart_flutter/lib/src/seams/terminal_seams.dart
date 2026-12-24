@@ -187,8 +187,13 @@ abstract interface class TerminalPointerSink {
   bool get isDisposed;
 
   /// Whether the program tracks the mouse. While `true`, pointer events go
-  /// to [sendMouse] unless Shift is held.
+  /// to [sendMouse] unless Shift is held; see [tracksShiftedMouse].
   bool get isMouseTracking;
+
+  /// Whether the program tracks the mouse and asked for the events with
+  /// Shift held as well (XTSHIFTESCAPE, `CSI > 1 s`), so Shift does not
+  /// bypass the tracking.
+  bool get tracksShiftedMouse;
 
   /// Whether [mode] is set (e.g. [TerminalMode.mouseAlternateScroll]).
   bool isModeEnabled(TerminalMode mode);
