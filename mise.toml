@@ -239,7 +239,7 @@ run = "flutter test"
 # Chromium), without the tests that need the VM. dart2js and dart2wasm have
 # different integers and JS interop, so ghostty_dart runs under both.
 [tasks."test:web"]
-description = "Run the ghostty_dart and ghostty_dart_flutter tests in Chrome"
+description = "Run the ghostty_dart, ghostty_dart_flutter and ghostty_dart_xterm tests in Chrome"
 depends = ["native:require-host"]
 dir = "{{config_root}}/packages"
 shell = "bash -c"
@@ -249,7 +249,7 @@ shell = "bash -c"
 run = '''
 set -euo pipefail
 (cd ghostty_dart && dart test -p chrome -c dart2js,dart2wasm)
-for package in ghostty_dart_flutter; do
+for package in ghostty_dart_flutter ghostty_dart_xterm; do
   (
     cd "$package"
     find test -name '*_test.dart' -not -path 'test/example/*' -not -path 'test/screenshot/*' \
