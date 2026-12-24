@@ -161,6 +161,8 @@ extension PointerPointer<T> on Pointer<Pointer<T>> {
 
   /// The [index]th pointer from this address.
   Pointer<T> operator [](int index) => Pointer._(readU32(_address + index * 4));
+
+  /// Writes the [index]th value.
   void operator []=(int index, Pointer<T> value) =>
       writeU32(_address + index * 4, value._address);
 
@@ -184,6 +186,8 @@ extension Uint8Pointer on Pointer<Uint8> {
 
   /// The [index]th value from this address.
   int operator [](int index) => readU8(_address + index);
+
+  /// Writes the [index]th value.
   void operator []=(int index, int value) => writeU8(_address + index, value);
 
   /// The address [offset] bytes further.
@@ -220,6 +224,8 @@ extension Uint32Pointer on Pointer<Uint32> {
 
   /// The [index]th value from this address.
   int operator [](int index) => readU32(_address + index * 4);
+
+  /// Writes the [index]th value.
   void operator []=(int index, int value) =>
       writeU32(_address + index * 4, value);
 
@@ -240,6 +246,8 @@ extension Uint64Pointer on Pointer<Uint64> {
 
   /// The [index]th value from this address.
   int operator [](int index) => readU64(_address + index * 8);
+
+  /// Writes the [index]th value.
   void operator []=(int index, int value) =>
       writeU64(_address + index * 8, value);
 
@@ -255,6 +263,8 @@ extension IntPointer on Pointer<Int> {
 
   /// The [index]th value from this address.
   int operator [](int index) => readI32(_address + index * 4);
+
+  /// Writes the [index]th value.
   void operator []=(int index, int value) =>
       writeI32(_address + index * 4, value);
 }
@@ -267,6 +277,8 @@ extension UnsignedIntPointer on Pointer<UnsignedInt> {
 
   /// The [index]th value from this address.
   int operator [](int index) => readU32(_address + index * 4);
+
+  /// Writes the [index]th value.
   void operator []=(int index, int value) =>
       writeU32(_address + index * 4, value);
 
@@ -309,6 +321,8 @@ extension type const Array<T>._(int _address) {
 extension Uint16Array on Array<Uint16> {
   /// The [index]th element.
   int operator [](int index) => readU16(_address + index * 2);
+
+  /// Writes the [index]th value.
   void operator []=(int index, int value) =>
       writeU16(_address + index * 2, value);
 }
@@ -317,6 +331,8 @@ extension Uint16Array on Array<Uint16> {
 extension Uint64Array on Array<Uint64> {
   /// The [index]th element.
   int operator [](int index) => readU64(_address + index * 8);
+
+  /// Writes the [index]th value.
   void operator []=(int index, int value) =>
       writeU64(_address + index * 8, value);
 }

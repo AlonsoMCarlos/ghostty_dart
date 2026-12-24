@@ -103,6 +103,8 @@ void setVtLogHandler(VtLogHandler? handler) {
 /// **Process-wide and not thread-safe** to call: call it at startup, before
 /// other isolates or threads use libghostty-vt.
 ///
+/// On the web, which has no stderr, the messages are dropped.
+///
 /// Throws [UnsupportedError] if the library does not know the option.
 void useVtStderrLogging() {
   _setOption(

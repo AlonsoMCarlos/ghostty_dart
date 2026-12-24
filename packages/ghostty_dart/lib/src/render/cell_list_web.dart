@@ -19,6 +19,7 @@ extension type const CellList._(Uint32List _words) {
   int operator [](int x) =>
       _words[x * 2] + (_words[x * 2 + 1] & 0xFFFF) * 0x100000000;
 
+  /// Replaces cell [x].
   void operator []=(int x, int cell) {
     _words[x * 2] = cell & 0xFFFFFFFF;
     _words[x * 2 + 1] = cell ~/ 0x100000000;

@@ -25,8 +25,8 @@ import 'library_info.dart';
 /// `package:ghostty_dart/assets/ghostty-vt.wasm`; serve that file. [url] is
 /// where it is served, relative to the page, by default `ghostty-vt.wasm`.
 /// Pass [bytes] instead if you already have the module's contents. Native
-/// platforms ignore both. In a Flutter app, use `loadVtLibrary` of
-/// `package:ghostty_dart_flutter`'s asset instead of serving the file yourself.
+/// platforms ignore both. In a Flutter app, `ensureVtInitialized` of
+/// `package:ghostty_dart_flutter` does all of this for you.
 ///
 /// Calling it again while it loads, or after, does nothing. After a failure
 /// it can be called again.

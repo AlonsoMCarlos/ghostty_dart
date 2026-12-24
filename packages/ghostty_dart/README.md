@@ -42,7 +42,7 @@ program expects.
 | Windows x64, arm64 | ✅ | Full test suite (arm64 best effort) |
 | Android arm64, arm, x64 (API 24+) | ✅ | Format checks only (exports, deps, 16 KB pages) |
 | iOS arm64, simulator arm64 and x64 (iOS 14+) | ✅ | Format checks only |
-| Web (wasm) | — | Planned |
+| Web (dart2js and dart2wasm) | WebAssembly module, in the package | Full test suite in Chrome; the parser also in Firefox and Safari |
 
 The full test suite runs on every pull request on Linux x64, macOS arm64
 and Windows x64, and against the release binaries on all six desktop
@@ -66,6 +66,22 @@ void main() {
   terminal.dispose(); // also frees the formatter
 }
 ```
+
+**On the web**, serve the WebAssembly module this package ships
+(`package:ghostty_dart/assets/ghostty-vt.wasm`) and load it before anything
+else, because a browser can only do that asynchronously. On native platforms
+the call only checks the library's version. In a Flutter app,
+`ensureVtInitialized()` of `ghostty_dart_flutter` does all of it.
+
+```dart
+Future<void> main() async {
+  await loadVtLibrary(url: Uri.parse('ghostty-vt.wasm'));
+  // ...
+}
+```
+
+Two features need a native platform: Kitty graphics, which libghostty-vt
+leaves out of its WebAssembly module, and `useVtStderrLogging`.
 
 To draw a screen, update a `RenderState` once per frame and walk its dirty
 rows by style run, so you issue one draw call per run rather than per cell:
@@ -95,8 +111,6 @@ rendering, key encoding, selection, copy and search, is in
 terminal widget, and
 [`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm), an
 adapter with the API of `package:xterm` 4.0.0.
-
-**Roadmap:** a web (wasm) backend. It does not exist yet.
 
 ## Benchmarks
 
@@ -129,6 +143,11 @@ Caveats, in short:
 - One shared cloud VM, so expect a few percent of noise, and RSS deltas are
   coarse. Re-run on your hardware before quoting a figure.
 
+**On the web**, the module consumed the same streams 5–28× faster than the
+faster of the two xterm engines compiled to JavaScript, in Chrome, Firefox
+and Safari
+([web benchmark](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/benchmarks/README.md#web-benchmark)).
+
 The methodology, the JIT and 4 KiB tables, the correctness checks and every
 caveat are in
 [`benchmarks/README.md`](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/benchmarks/README.md),
@@ -141,14 +160,12 @@ and `xterm` in particular is the mature, widely used choice today.
 
 | Package | Engine | Flutter widget | Web | `xterm` 4.0.0 API |
 |---|---|---|---|---|
-| `ghostty_dart` | libghostty-vt 1.1.0 (stable C ABI), FFI | In [`ghostty_dart_flutter`](https://pub.dev/packages/ghostty_dart_flutter) | No (planned) | In [`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm) |
+| `ghostty_dart` | libghostty-vt 1.1.0 (stable C ABI), FFI and wasm | In [`ghostty_dart_flutter`](https://pub.dev/packages/ghostty_dart_flutter) | Yes | In [`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm) |
 | [`xterm`](https://pub.dev/packages/xterm) 4.0.0 | Pure Dart | Yes | Yes | It is the API |
 | [`xterm2`](https://pub.dev/packages/xterm2) 5.6.0 | Pure Dart (`xterm2_core`) | Yes | Yes | Same API (a fork) |
 | [`libghostty`](https://pub.dev/packages/libghostty) 0.0.13 + [`flterm`](https://pub.dev/packages/flterm) 0.0.6 | A pre-1.0 libghostty-vt commit, FFI and wasm | Yes (`flterm`) | Yes | No |
 
-What `ghostty_dart` does **not** do yet: it does not run on the web, which
-the other packages above do. It draws nothing itself; that is what the
-widget package is for.
+`ghostty_dart` draws nothing itself; that is what the widget package is for.
 
 ## Supply chain
 
@@ -163,7 +180,9 @@ The build hook runs on your machine, so it is held to a strict standard:
 - **Built in CI from signed source.** The binaries are built by this
   repository's CI from the upstream libghostty-vt tarball, after checking
   its minisign signature and a pinned sha256.
-- **Attested and reproducible.** Every binary carries a build provenance
+- **The web module is upstream's own.** The package contains libghostty-vt's
+  signed `ghostty-vt.wasm`, byte for byte; nothing is downloaded at run time.
+- **Attested and reproducible.** Every binary we build carries a build provenance
   attestation, and all but the Apple ones are bit-reproducible.
 
 To check the binaries yourself (checksums, attestations, rebuilding), follow

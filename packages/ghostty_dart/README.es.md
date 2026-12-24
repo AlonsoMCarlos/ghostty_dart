@@ -1,4 +1,4 @@
-<!-- source: README.md@83f04a35781ed88ddbd373585e290c2012b86530 -->
+<!-- source: README.md@09a4b96d6ab9bfa65e46f0591075f500f6034214 -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart/README.md) | **Español**
 
 # ghostty_dart
@@ -46,7 +46,7 @@ y las respuestas que el programa espera.
 | Windows x64, arm64 | ✅ | Batería de pruebas completa (arm64 sin garantías) |
 | Android arm64, arm, x64 (API 24+) | ✅ | Solo comprobaciones de formato (símbolos exportados, dependencias, páginas de 16 KB) |
 | iOS arm64, simulador arm64 y x64 (iOS 14+) | ✅ | Solo comprobaciones de formato |
-| Web (wasm) | — | Previsto |
+| Web (dart2js y dart2wasm) | Módulo WebAssembly, dentro del paquete | Batería de pruebas completa en Chrome; el analizador, también en Firefox y Safari |
 
 La batería de pruebas completa se ejecuta en cada *pull request* en Linux
 x64, macOS arm64 y Windows x64, y contra los binarios de cada *release* en
@@ -71,6 +71,23 @@ void main() {
   terminal.dispose(); // also frees the formatter
 }
 ```
+
+**En la web**, sirve el módulo WebAssembly que incluye este paquete
+(`package:ghostty_dart/assets/ghostty-vt.wasm`) y cárgalo antes que nada,
+porque un navegador solo puede hacerlo de forma asíncrona. En las plataformas
+nativas la llamada solo comprueba la versión de la biblioteca. En una
+aplicación Flutter, `ensureVtInitialized()` de `ghostty_dart_flutter` se
+encarga de todo.
+
+```dart
+Future<void> main() async {
+  await loadVtLibrary(url: Uri.parse('ghostty-vt.wasm'));
+  // ...
+}
+```
+
+Dos funciones necesitan una plataforma nativa: los gráficos de Kitty, que
+libghostty-vt deja fuera de su módulo WebAssembly, y `useVtStderrLogging`.
 
 Para dibujar una pantalla, actualiza un `RenderState` una vez por fotograma
 y recorre sus filas modificadas por tramos de estilo: así haces una llamada
@@ -102,8 +119,6 @@ teclas, selección, copia y búsqueda, está en
 *widget* de terminal, y
 [`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm), un
 adaptador con la API de `package:xterm` 4.0.0.
-
-**Hoja de ruta:** un *backend* web (wasm). Todavía no existe.
 
 ## Benchmarks
 
@@ -140,6 +155,11 @@ Salvedades, en resumen:
   un pequeño porcentaje de ruido, y las diferencias de RSS son aproximadas.
   Vuelve a ejecutarlo en tu hardware antes de citar una cifra.
 
+**En la web**, el módulo procesó los mismos flujos entre 5 y 28 veces más
+rápido que el más rápido de los dos motores xterm compilados a JavaScript,
+en Chrome, Firefox y Safari
+([*benchmark* web](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/benchmarks/README.md#web-benchmark)).
+
 La metodología, las tablas JIT y de 4 KiB, las comprobaciones de corrección
 y todas las salvedades están en
 [`benchmarks/README.md`](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/benchmarks/README.md),
@@ -153,14 +173,13 @@ compromisos distintos, y
 
 | Paquete | Motor | *Widget* de Flutter | Web | API de `xterm` 4.0.0 |
 |---|---|---|---|---|
-| `ghostty_dart` | libghostty-vt 1.1.0 (ABI en C estable), FFI | En [`ghostty_dart_flutter`](https://pub.dev/packages/ghostty_dart_flutter) | No (previsto) | En [`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm) |
+| `ghostty_dart` | libghostty-vt 1.1.0 (ABI en C estable), FFI y wasm | En [`ghostty_dart_flutter`](https://pub.dev/packages/ghostty_dart_flutter) | Sí | En [`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm) |
 | [`xterm`](https://pub.dev/packages/xterm) 4.0.0 | Dart puro | Sí | Sí | Es la propia API |
 | [`xterm2`](https://pub.dev/packages/xterm2) 5.6.0 | Dart puro (`xterm2_core`) | Sí | Sí | La misma API (es un *fork*) |
 | [`libghostty`](https://pub.dev/packages/libghostty) 0.0.13 + [`flterm`](https://pub.dev/packages/flterm) 0.0.6 | Un *commit* de libghostty-vt anterior a 1.0, FFI y wasm | Sí (`flterm`) | Sí | No |
 
-Lo que `ghostty_dart` **todavía no** hace: no funciona en la web, y los demás
-paquetes de la tabla sí. Por sí mismo no dibuja nada; para eso está el
-paquete del *widget*.
+Por sí mismo, `ghostty_dart` no dibuja nada; para eso está el paquete del
+*widget*.
 
 ## Cadena de suministro
 
@@ -176,7 +195,9 @@ estricto:
 - **Compilado en CI a partir de código firmado.** La CI de este repositorio
   compila los binarios a partir del *tarball* oficial de libghostty-vt,
   tras comprobar su firma minisign y un sha256 fijado.
-- **Con atestación y reproducible.** Cada binario lleva una atestación de
+- **El módulo web es el oficial.** El paquete contiene el `ghostty-vt.wasm`
+  firmado por libghostty-vt, byte a byte; no se descarga nada en ejecución.
+- **Con atestación y reproducible.** Cada binario que compilamos lleva una atestación de
   procedencia de compilación, y todos salvo los de Apple son reproducibles
   bit a bit.
 

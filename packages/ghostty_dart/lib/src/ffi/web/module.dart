@@ -90,7 +90,7 @@ WasmExports get wasm {
   return _exports ??
       (throw StateError(
         'libghostty-vt is not loaded: on the web, await '
-        'loadVtLibrary() before using this package',
+        'loadVtLibrary() (in Flutter, ensureVtInitialized()) in main',
       ));
 }
 
