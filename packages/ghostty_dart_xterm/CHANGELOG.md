@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_xterm-v0.1.1...ghostty_dart_xterm-v0.1.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ghostty_dart_xterm:** require the packages built on libghostty-vt 1.1.0 ([9686172](https://github.com/AlonsoMCarlos/ghostty_dart/commit/96861723a004730a1a42989d7a9d7c6f08cedc61))
+
 ## [0.1.1](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_xterm-v0.1.0...ghostty_dart_xterm-v0.1.1) (2026-11-12)
 
 
