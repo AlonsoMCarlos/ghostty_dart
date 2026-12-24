@@ -32,8 +32,8 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
-  ghostty_dart: ^0.1.0
-  ghostty_dart_flutter: ^0.1.0
+  ghostty_dart: ^0.1.4
+  ghostty_dart_flutter: ^0.1.5
 
 dev_dependencies:
   # Flutter 3.50 deprecates package:flutter/material.dart in favour of the

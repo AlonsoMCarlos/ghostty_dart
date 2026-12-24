@@ -129,7 +129,7 @@ has been, against `xterm` 4.0.0 on the same byte streams:
 Facts as of 2026-12-24. `xterm` is the mature, widely used choice today,
 and this package exists to keep its API.
 
-| | `ghostty_dart_xterm` 0.1.1 | [`xterm`](https://pub.dev/packages/xterm) 4.0.0 |
+| | `ghostty_dart_xterm` | [`xterm`](https://pub.dev/packages/xterm) 4.0.0 |
 |---|---|---|
 | Engine | libghostty-vt 1.1.0, FFI | Pure Dart |
 | Web | No (planned) | Yes |

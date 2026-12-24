@@ -1,4 +1,4 @@
-<!-- source: README.md@0fc26a621198e31ab3ac17e54c0101245fb53872 -->
+<!-- source: README.md@df209946c75dc061cc04f52fbba6f798443df633 -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/README.md) | **Español**
 
 # ghostty_dart_xterm
@@ -136,7 +136,7 @@ frente a `xterm` 4.0.0 con los mismos flujos de bytes:
 Datos a 24-12-2026. `xterm` es hoy la opción madura y más usada, y este
 paquete existe para conservar su API.
 
-| | `ghostty_dart_xterm` 0.1.1 | [`xterm`](https://pub.dev/packages/xterm) 4.0.0 |
+| | `ghostty_dart_xterm` | [`xterm`](https://pub.dev/packages/xterm) 4.0.0 |
 |---|---|---|
 | Motor | libghostty-vt 1.1.0, FFI | Dart puro |
 | Web | No (previsto) | Sí |
