@@ -1,0 +1,79 @@
+# The live web demo (apps/demo with its fake shell) on GitHub Pages:
+# https://alonsomcarlos.github.io/ghostty_dart/
+#
+# Runs when something the demo is built from reaches main, and on demand.
+# Never from a PR: CI's `web` job builds the demo there.
+#
+# Supply chain (AGENTS.md): actions pinned by commit SHA, no secrets. The
+# build job has a read-only token; only the job that uploads the finished
+# site can deploy.
+name: Live demo
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/demo-pages.yml
+      - apps/demo/**
+      - packages/ghostty_dart/lib/**
+      - packages/ghostty_dart_flutter/lib/**
+      - pubspec.lock
+
+permissions:
+  contents: read
+
+# One deployment at a time; a newer commit waits for the running one.
+concurrency:
+  group: demo-pages
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: build the demo
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install tools (mise.toml, verified against mise.lock)
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        # Installing takes 15-80 s; a stalled download (seen once, 30 min) fails fast.
+        timeout-minutes: 10
+        with:
+          version: 2026.11.2 # keep in sync with the other workflows (checked by test:release)
+          cache: true
+
+      - name: Resolve dependencies
+        run: mise run deps
+
+      - name: Build the demo
+        run: mise run demo:build-web --base-href=/ghostty_dart/
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: apps/demo/build/web
+
+  deploy:
+    name: deploy
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write # proves to Pages which workflow deploys
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -30,7 +30,7 @@ They run on Linux, macOS, Windows, Android, iOS and the web; see the
 - [`packages/`](packages): the packages above.
 - [`apps/demo/`](apps/demo): a Flutter app that runs your shell in
   `ghostty_dart_flutter`'s terminal view (Linux, macOS, Windows), or a fake
-  one in the browser.
+  one in the browser ([live demo](https://alonsomcarlos.github.io/ghostty_dart/)).
 - [`benchmarks/`](benchmarks): reproducible benchmarks against xterm 4.0.0
   and xterm2: parser throughput, and frame times of the widgets.
 - [`native/`](native) and [`tool/native/`](tool/native): the pinned

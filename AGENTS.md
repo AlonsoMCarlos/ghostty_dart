@@ -17,7 +17,8 @@ packages/
   ghostty_dart_flutter/   Flutter widget: renderer, keyboard/mouse/IME input, selection, scrolling.
   ghostty_dart_xterm/     API-compatible adapter for package:xterm 4.0.0 on top of the two above.
                         COMPATIBILITY.md is generated; MIGRATING_FROM_XTERM is the guide.
-apps/demo/              Flutter app: flutter_pty2 on desktop, a fake shell on the web.
+apps/demo/              Flutter app: flutter_pty2 on desktop, a fake shell on the web. The live web demo is
+                        https://alonsomcarlos.github.io/ghostty_dart/ (demo-pages.yml, on every push to main that changes it).
 benchmarks/             Reproducible benchmarks vs xterm 4.0.0, xterm2, flterm. benchmarks/widget/ is the
                         Flutter frame-time benchmark (integration_test + flutter drive --profile).
 native/                 upstream.json (pinned libghostty-vt version + hashes), CI build scripts.
@@ -124,7 +125,7 @@ mise run demo:test      # demo app tests (fake shell, wiring; fakes instead of a
 mise run demo:integration [device]  # real shell in a real pty (flutter_pty2), needs a display (xvfb-run on headless Linux)
 mise run demo:run [device] [--fake]  # run the demo (default linux; --fake: the web's fake shell)
 mise run demo:build-linux   # needs clang, cmake, ninja-build, pkg-config, libgtk-3-dev, libstdc++-12-dev (or 14 on Debian 13)
-mise run demo:build-web     # the web demo, JavaScript and WebAssembly, in apps/demo/build/web
+mise run demo:build-web [--base-href=/path/]  # the web demo, JavaScript and WebAssembly, in apps/demo/build/web
 ```
 
 When you add a workflow step, add a mise task for it (exception: the `sudo apt-get` steps that install system packages, see CI above). A task listed here must work.

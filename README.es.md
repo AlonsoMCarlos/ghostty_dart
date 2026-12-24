@@ -1,4 +1,4 @@
-<!-- source: README.md@ec1e59c3698af9a0802d72e1a127577e54cf64a5 -->
+<!-- source: README.md@0d793b5a237396be322aea8d82f8107268306f10 -->
 [English](README.md) | **Español**
 
 # ghostty_dart
@@ -31,7 +31,8 @@ Funcionan en Linux, macOS, Windows, Android, iOS y la web; consulta la
 - [`packages/`](packages): los paquetes anteriores.
 - [`apps/demo/`](apps/demo): una aplicación de Flutter que ejecuta tu shell
   en la vista de terminal de `ghostty_dart_flutter` (Linux, macOS, Windows),
-  o una simulada en el navegador.
+  o una simulada en el navegador
+  ([demo en vivo](https://alonsomcarlos.github.io/ghostty_dart/)).
 - [`benchmarks/`](benchmarks): *benchmarks* reproducibles frente a xterm
   4.0.0 y xterm2: rendimiento del *parser* y tiempos de fotograma de los
   *widgets*.

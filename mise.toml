@@ -322,11 +322,14 @@ dir = "{{config_root}}/apps/demo"
 run = "flutter build linux"
 
 # `--wasm` builds both versions: browsers without WasmGC load the JavaScript
-# one. The library travels as a web-only asset (ADR 0015).
+# one. The library travels as a web-only asset (ADR 0015). Flutter's renderers
+# are served with the site instead of from Google's CDN.
 [tasks."demo:build-web"]
 description = "Build the demo for the web, in JavaScript and WebAssembly"
+usage = 'flag "--base-href <path>" default="/" help="path the site is served under, with a slash at both ends"'
 dir = "{{config_root}}/apps/demo"
-run = "flutter build web --wasm"
+shell = "bash -c"
+run = 'flutter build web --wasm --no-web-resources-cdn --base-href "$usage_base_href"'
 
 # Frame-time benchmark of the widget against xterm 4.0.0 and xterm2 5.4.0
 # (benchmarks/widget, benchmarks/README.md). Needs a display (xvfb-run on a
