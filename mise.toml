@@ -603,6 +603,20 @@ depends = ["native:require-host"]
 dir = "{{config_root}}/benchmarks"
 run = "dart run bin/parser_bench.dart"
 
+[tasks."native:fetch-wasm"]
+description = "Download and verify upstream's libghostty-vt wasm modules (minisign signature and pinned sha256)"
+shell = "bash -c"
+run = """
+version="$(jq -r .version native/upstream.json)"
+bash tool/native/fetch_upstream.sh "ghostty-vt-$version.wasm" "ghostty-vt-$version-small.wasm"
+"""
+
+[tasks."bench:web"]
+description = "libghostty-vt's wasm module driven from Dart in a real browser, vs xterm and xterm2_core on the web (options: see benchmarks/README.md)"
+depends = ["native:require-host", "native:fetch-wasm"]
+dir = "{{config_root}}/benchmarks"
+run = "dart run bin/web_bench.dart"
+
 # Bilingual docs (AGENTS.md "Docs and language"): every X.es.md names the
 # English blob it translates. Stale pairs print GitHub ::warning:: lines and
 # exit 0; broken pairs exit 1.
