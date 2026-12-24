@@ -1,4 +1,4 @@
-<!-- source: README.md@d45b51026b28e3f485bf05c193172d6813ca1877 -->
+<!-- source: README.md@a90668ec552403f7d47c9981f06198fa7ea2d5ff -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_flutter/README.md) | **Español**
 
 # ghostty_dart_flutter
@@ -24,8 +24,8 @@ teclas, el texto, el ratón y los toques del usuario.
 ![VtTerminalView mostrando salida ANSI y truecolor, estilos de texto, subrayados ondulados y caracteres de dibujo de cajas](https://raw.githubusercontent.com/AlonsoMCarlos/ghostty_dart/main/packages/ghostty_dart_flutter/doc/screenshot.png)
 
 La [aplicación de demostración](https://github.com/AlonsoMCarlos/ghostty_dart/tree/main/apps/demo)
-ejecuta tu shell en Linux, macOS y Windows, y una pequeña shell simulada en
-el navegador.
+ejecuta tu shell en Linux, macOS y Windows.
+**[Pruébala en el navegador](https://alonsomcarlos.github.io/ghostty_dart/)**, con una pequeña shell simulada.
 
 - **El motor de terminal de Ghostty.** El análisis de la salida, la
   pantalla, el historial (*scrollback*), la codificación de teclas (la

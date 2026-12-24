@@ -23,8 +23,8 @@ keys, text, mouse and touch input back.
 ![VtTerminalView showing ANSI and truecolor output, text styles, curly underlines and box drawing](https://raw.githubusercontent.com/AlonsoMCarlos/ghostty_dart/main/packages/ghostty_dart_flutter/doc/screenshot.png)
 
 The [demo app](https://github.com/AlonsoMCarlos/ghostty_dart/tree/main/apps/demo)
-runs your shell on Linux, macOS and Windows, and a small fake one in the
-browser.
+runs your shell on Linux, macOS and Windows.
+**[Try it in the browser](https://alonsomcarlos.github.io/ghostty_dart/)**, with a small fake shell.
 
 - **Ghostty's terminal engine.** Parsing, the screen, scrollback, key
   encoding (legacy, the Kitty keyboard protocol and Windows key records),
