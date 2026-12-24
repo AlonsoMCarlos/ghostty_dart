@@ -1,11 +1,12 @@
 import 'dart:convert';
 
 import 'package:ghostty_dart/ghostty_dart.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
 import 'package:ghostty_dart/src/kitty/kitty_types.dart';
 import 'package:test/test.dart';
 
 import '../support/expect_support.dart';
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 import 'kitty_support.dart';
 
@@ -15,7 +16,8 @@ void _sendRgba(VtTerminal terminal, String keys, List<int> pixels) => writeText(
   '\x1b_Ga=T,f=32,q=2,$keys;${base64.encode(pixels)}\x1b\\',
 );
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('enums', () {
     test('KittyImageFormat matches GhosttyKittyImageFormat', () {
       expectCodec(

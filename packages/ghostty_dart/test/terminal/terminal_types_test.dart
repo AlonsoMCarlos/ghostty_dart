@@ -1,7 +1,7 @@
 // Enum codecs against the bindings constants, and pure value types.
 
 import 'package:ghostty_dart/ghostty_dart.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
 import 'package:ghostty_dart/src/terminal/memory.dart';
 import 'package:ghostty_dart/src/terminal/mouse_shape.dart';
 import 'package:ghostty_dart/src/terminal/paste.dart';
@@ -9,6 +9,7 @@ import 'package:ghostty_dart/src/terminal/write_stop.dart';
 import 'package:test/test.dart';
 
 import '../support/expect_support.dart';
+import '../support/load.dart';
 
 typedef _Shape = GhosttyMouseShape;
 typedef _Result = GhosttyTerminalCompressionResult;
@@ -23,7 +24,8 @@ typedef _Boundary = GhosttyTerminalBoundary;
 /// sends every other value to [unknown]. Copied from
 /// test/core/enum_codec_test.dart, as contratos.md §3 asks.
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('codecs match the bindings', () {
     test('MouseShape', () {
       expectCodec(mouseShapeCodec, MouseShape.values, MouseShape.unknown, {

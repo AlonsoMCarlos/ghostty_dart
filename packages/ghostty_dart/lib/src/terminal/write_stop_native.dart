@@ -2,14 +2,12 @@
 /// `VtTerminal.writeWithStops` and `VtTerminal.continuation`. Not exported.
 library;
 
-import 'dart:ffi';
 import 'dart:typed_data';
-
-import 'package:ffi/ffi.dart';
 
 import '../core/internal.dart';
 import '../core/result.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import 'terminal_native.dart';
 import 'write_stop.dart';
 

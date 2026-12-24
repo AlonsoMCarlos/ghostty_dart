@@ -3,11 +3,10 @@
 /// exported.
 library;
 
-import 'dart:ffi';
-
 import '../core/color.dart';
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 
 const _getOperation = 'ghostty_terminal_get';
 const _setOperation = 'ghostty_terminal_set';

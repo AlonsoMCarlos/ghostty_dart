@@ -13,6 +13,8 @@ import 'dart:typed_data';
 
 import 'package:ghostty_dart/ghostty_dart.dart';
 
+import '../support/load.dart';
+
 const _cols = 200;
 const _rows = 50;
 
@@ -69,7 +71,8 @@ List<RenderBenchmarkResult> runRenderBenchmark({
   }
 }
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   print('RenderState benchmark, ${_cols}x$_rows cells');
   runRenderBenchmark();
 }

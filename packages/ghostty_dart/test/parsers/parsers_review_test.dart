@@ -3,15 +3,15 @@
 // implementation tests did not pin down.
 
 import 'dart:convert';
-import 'dart:ffi';
 import 'dart:typed_data';
 
-import 'package:ffi/ffi.dart';
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart/src/core/internal.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
+import 'package:ghostty_dart/src/ffi/ffi.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 
 Uint8List _bytes(String text) => utf8.encode(text);
@@ -33,7 +33,8 @@ CellStyle _terminalPen(String sgr) => withTerminal(10, 2, (terminal) {
   });
 });
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('SgrParser (review)', () {
     late SgrParser parser;
     setUp(() => parser = SgrParser());

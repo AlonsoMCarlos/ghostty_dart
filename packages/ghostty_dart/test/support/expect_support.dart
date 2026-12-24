@@ -3,7 +3,7 @@
 import 'dart:convert';
 
 import 'package:ghostty_dart/src/core/internal.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
 import 'package:test/test.dart';
 
 /// Checks that [codec] maps every known member of [values] to the raw C

@@ -8,6 +8,7 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart/src/core/internal.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/selection_support.dart';
 import '../support/terminal_support.dart';
 
@@ -35,7 +36,8 @@ List<WeakReference<Object>> _forgotten() {
   ];
 }
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('evicted scrollback', () {
     // libghostty-vt 1.0.0 drops evicted history matches only when the
     // history search completes or a match is selected; a mid-search feed
@@ -301,6 +303,7 @@ void main() {
   group('lifetime', () {
     test(
       'a forgotten terminal, search and gesture are all collected',
+      testOn: 'vm', // a browser collects garbage when it likes
       () async {
         final refs = _forgotten();
         // The search and gesture are freed by Dart Finalizers, which run

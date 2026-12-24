@@ -2,12 +2,12 @@
 /// reports in the X10, UTF-8, SGR, URxvt or SGR-Pixels format.
 library;
 
-import 'dart:ffi';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import '../terminal/terminal.dart';
 import 'encode_buffer.dart';
 import 'mouse.dart';

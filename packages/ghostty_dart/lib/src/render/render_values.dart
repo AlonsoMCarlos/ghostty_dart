@@ -201,8 +201,12 @@ final class RenderRowId {
   @override
   String toString() => 'RenderRowId(${_hex64(_high)}:${_hex64(_low)})';
 
+  /// Division instead of a shift, which JavaScript cuts to 32 bits.
+  static int _high32(int value) =>
+      ((value - (value & 0xFFFFFFFF)) ~/ 0x100000000) & 0xFFFFFFFF;
+
   static String _hex64(int value) =>
-      '${(value >>> 32).toRadixString(16).padLeft(8, '0')}'
+      '${_high32(value).toRadixString(16).padLeft(8, '0')}'
       '${(value & 0xFFFFFFFF).toRadixString(16).padLeft(8, '0')}';
 }
 

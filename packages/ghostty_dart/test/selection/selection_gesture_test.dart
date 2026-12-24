@@ -1,6 +1,7 @@
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/selection_support.dart';
 import '../support/terminal_support.dart';
 
@@ -11,7 +12,8 @@ import '../support/terminal_support.dart';
   y: y * testCellSize + testCellSize / 2,
 );
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('SelectionGesture', () {
     test('click and drag selects cells', () {
       withTerminal(10, 3, (t) {

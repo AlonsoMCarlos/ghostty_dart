@@ -1,14 +1,15 @@
 /// The render state: a per-frame copy of everything a renderer draws.
 library;
 
-import 'dart:ffi';
 import 'dart:typed_data';
 
 import '../core/core.dart';
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import '../terminal/terminal.dart' show VtTerminal;
 import 'cell_layout.dart';
+import 'cell_list.dart';
 import 'render_enums.dart';
 import 'render_values.dart';
 
@@ -155,7 +156,7 @@ final class RenderState implements Finalizable {
   /// Non-null when the loaded library packs cells in a layout other than
   /// the canonical one; rows are then transcoded into [_transcoded].
   final CellTranscoder? _transcoder;
-  Uint64List _transcoded = Uint64List(0);
+  CellList _transcoded = CellList(0);
   late final RenderRow _row;
 
   /// Bumped whenever borrowed views must stop working: update, a new row
@@ -176,7 +177,7 @@ final class RenderState implements Finalizable {
 
   /// Styles decoded so far, keyed by the 16 raw bytes of `GhosttyStyle`, so
   /// equal styles share one [CellStyle] across rows and frames.
-  final _styleCache = <(int, int), CellStyle>{};
+  final _styleCache = <(int, int, int, int), CellStyle>{};
   static const _styleCacheLimit = 4096;
 
   /// Whether [dispose] has been called.
@@ -566,8 +567,9 @@ final class RenderState implements Finalizable {
   /// Decodes the style in [_Scratch.style] (just filled by the library),
   /// sharing one instance per distinct style.
   CellStyle _cachedStyle() {
-    final words = _scratch.style.cast<Uint64>();
-    final key = (words[0], words[1]);
+    // 32-bit words: a JavaScript number cannot hold all 64 bits.
+    final words = _scratch.style.cast<Uint32>();
+    final key = (words[0], words[1], words[2], words[3]);
     final cached = _styleCache[key];
     if (cached != null) return cached;
     if (_styleCache.length >= _styleCacheLimit) _styleCache.clear();

@@ -2,6 +2,9 @@
 // mapping from a hook CodeConfig, minimum versions and URL patterns. Also
 // runs the hook's prebuilt branch up to the point where it would download.
 
+@TestOn('vm')
+library;
+
 import 'dart:io';
 
 import 'package:code_assets/code_assets.dart';

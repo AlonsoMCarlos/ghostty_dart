@@ -1,7 +1,10 @@
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:test/test.dart';
 
-void main() {
+import '../support/load.dart';
+
+Future<void> main() async {
+  await loadForTest();
   late SgrParser parser;
   setUp(() => parser = SgrParser());
   tearDown(() => parser.dispose());

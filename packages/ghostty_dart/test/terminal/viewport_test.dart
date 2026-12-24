@@ -2,9 +2,10 @@
 
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart/src/core/internal.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 
 /// A 10x3 terminal with 20 lines written: 17 rows of scrollback.
@@ -14,7 +15,8 @@ void withScrollback(void Function(VtTerminal terminal) body) =>
       body(terminal);
     });
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   test('starts pinned to the active area', () {
     withScrollback((terminal) {
       expect(terminal.isViewportActive, isTrue);
@@ -52,7 +54,10 @@ void main() {
       expect(terminal.scrollbar.offset, 0);
       terminal.scrollViewport(const ViewportScroll.delta(1000));
       expect(terminal.scrollbar.offset, 17);
-      terminal.scrollViewport(const ViewportScroll.row(1 << 40));
+      // Past 32 bits, the size of size_t on the web.
+      terminal.scrollViewport(const ViewportScroll.delta(-0x100000001));
+      expect(terminal.scrollbar.offset, 0);
+      terminal.scrollViewport(const ViewportScroll.row(0x10000000000));
       expect(terminal.scrollbar.offset, 17);
     });
   });

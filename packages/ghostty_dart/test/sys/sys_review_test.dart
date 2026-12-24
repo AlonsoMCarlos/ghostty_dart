@@ -7,11 +7,14 @@ import 'dart:typed_data';
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
+
 final _badLength = throwsA(
   isA<ArgumentError>().having((e) => e.name, 'name', 'pixels.length'),
 );
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('RgbaImage', () {
     test('dimensions whose product overflows 64 bits are rejected', () {
       // 2^31 * 2^31 * 4 = 2^64, which wraps to 0 in a 64-bit multiply.

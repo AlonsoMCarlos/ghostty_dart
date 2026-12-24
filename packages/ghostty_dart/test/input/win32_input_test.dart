@@ -4,6 +4,7 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:test/test.dart';
 
 import '../support/expect_support.dart';
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 
 // The expected records are upstream's own test vectors (libghostty-vt 1.1.0,
@@ -15,7 +16,8 @@ const _aRecord = 'ESC[65;30;97;1;0;1_';
 
 const _ctrlEnter = VtKeyEvent(key: VtKey.enter, modifiers: KeyModifiers.ctrl);
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   late KeyEncoder encoder;
 
   setUp(() => encoder = KeyEncoder());

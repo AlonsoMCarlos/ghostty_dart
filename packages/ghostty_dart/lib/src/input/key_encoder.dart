@@ -4,13 +4,13 @@
 library;
 
 import 'dart:convert';
-import 'dart:ffi';
 import 'dart:typed_data';
 
 import '../core/internal.dart';
 import '../core/library_info.dart' show libghosttyVtVersion;
 import '../core/mode.dart' show TerminalMode;
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import '../terminal/terminal.dart';
 import 'encode_buffer.dart';
 import 'key.dart';

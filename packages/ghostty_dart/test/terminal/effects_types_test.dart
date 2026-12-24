@@ -5,11 +5,12 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:ghostty_dart/ghostty_dart.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
 import 'package:ghostty_dart/src/terminal/effects_types.dart';
 import 'package:test/test.dart';
 
 import '../support/expect_support.dart';
+import '../support/load.dart';
 
 typedef _Write = GhosttyClipboardWriteResult;
 typedef _Read = GhosttyClipboardReadResult;
@@ -23,7 +24,8 @@ typedef _PromptKind = GhosttySemanticPromptPromptKind;
 /// sends every other value to [unknown]. Copied from
 /// test/core/enum_codec_test.dart, as contratos.md §3 asks.
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('codecs match the bindings', () {
     test('ClipboardWriteResult', () {
       expectCodec(

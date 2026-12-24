@@ -1,9 +1,12 @@
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart/src/core/internal.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
 import 'package:test/test.dart';
 
-void main() {
+import '../support/load.dart';
+
+Future<void> main() async {
+  await loadForTest();
   group('GhosttyResultCode', () {
     test('matches every GhosttyResult constant', () {
       const raw = {

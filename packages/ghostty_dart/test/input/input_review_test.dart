@@ -11,6 +11,7 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:test/test.dart';
 
 import '../support/expect_support.dart';
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 
 /// The encoded bytes as a readable string (`ESC` for 0x1b).
@@ -28,7 +29,8 @@ VtKeyEvent _char(
   unshiftedCodepoint: text.isEmpty ? 0 : text.toLowerCase().runes.first,
 );
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('KeyEncoder (review)', () {
     late KeyEncoder encoder;
 

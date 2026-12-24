@@ -13,6 +13,8 @@ import 'dart:typed_data';
 
 import 'package:ghostty_dart/ghostty_dart.dart';
 
+import '../support/load.dart';
+
 /// Transmits an RGBA image whose payload is 4 bytes short: the library logs
 /// an "unexpected length" warning and rejects it.
 const _badImage = '\x1b_Ga=t,f=32,s=2,v=2,i=1,q=2;AAAA\x1b\\';
@@ -20,7 +22,8 @@ const _badImage = '\x1b_Ga=t,f=32,s=2,v=2,i=1,q=2;AAAA\x1b\\';
 String _png(int id, List<int> payload) =>
     '\x1b_Ga=t,f=100,i=$id,q=2;${base64.encode(payload)}\x1b\\';
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   final results = <String, Object?>{};
   final zoneErrors = <String>[];
   runZonedGuarded(() {

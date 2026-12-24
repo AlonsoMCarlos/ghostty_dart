@@ -1,14 +1,12 @@
 /// The standalone OSC parser (`osc.h`).
 library;
 
-import 'dart:ffi';
 import 'dart:typed_data';
-
-import 'package:ffi/ffi.dart';
 
 import '../core/core.dart';
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import 'osc_command.dart';
 
 /// Turns one OSC (Operating System Command) sequence into an [OscCommand],

@@ -3,13 +3,11 @@
 library;
 
 import 'dart:convert';
-import 'dart:ffi';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:ffi/ffi.dart';
-
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import 'result.dart';
 
 /// A reusable malloc'd block for short-lived native copies.

@@ -38,7 +38,7 @@ final class RenderRow {
   int _index = 0;
   int _viewportY = 0;
   bool _dirty = false;
-  Uint64List _cells = Uint64List(0);
+  CellList _cells = CellList(0);
   int _selectionStart = -1;
   int _selectionEnd = -1;
   bool _rowCellsLoaded = false;
@@ -117,7 +117,7 @@ final class RenderRow {
   /// Whether column [x] is inside the selection. Renderers that draw spans
   /// may use [selectionStart] and [selectionEnd] directly.
   bool isSelectedAt(int x) {
-    RangeError.checkValidIndex(x, _checkedCells(), 'x');
+    RangeError.checkValidIndex(x, null, 'x', _checkedCells().length);
     return x >= _selectionStart && x <= _selectionEnd;
   }
 
@@ -304,23 +304,23 @@ final class RenderRow {
     if (_styles.isNotEmpty) _styles.clear();
   }
 
-  Uint64List _readCells(GhosttyCellsView view) {
+  CellList _readCells(GhosttyCellsView view) {
     final length = view.len;
-    if (length == 0 || view.ptr == nullptr) return Uint64List(0);
+    if (length == 0 || view.ptr == nullptr) return CellList(0);
     final transcoder = _state._transcoder;
-    if (transcoder == null) return view.ptr.asTypedList(length);
+    if (transcoder == null) return readCells(view.ptr, length, _cells);
     if (_state._transcoded.length < length) {
-      _state._transcoded = Uint64List(length);
+      _state._transcoded = CellList(length);
     }
     transcoder.transcode(view.ptr, length, _state._transcoded);
-    return Uint64List.sublistView(_state._transcoded, 0, length);
+    return firstCells(_state._transcoded, length);
   }
 
   void _check() {
     if (_token != _state._token) _throwInvalid();
   }
 
-  Uint64List _checkedCells() {
+  CellList _checkedCells() {
     _check();
     return _cells;
   }

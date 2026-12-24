@@ -6,13 +6,15 @@ import 'dart:typed_data';
 
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart/src/core/internal.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 import 'pty_capture.dart';
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('cursor', () {
     test('position follows printing and CUP', () {
       withTerminal(20, 5, (terminal) {

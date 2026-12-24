@@ -1,13 +1,10 @@
 /// Ghostty's 256-colour palettes, luminance and contrast (`color.h`).
 library;
 
-import 'dart:ffi';
-
-import 'package:ffi/ffi.dart';
-
 import '../core/core.dart';
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import 'color_feature.dart';
 
 /// The number of entries in a terminal palette.
@@ -70,9 +67,12 @@ List<RgbColor> generateColorPalette({
   }
   return using((arena) {
     final mask = arena<GhosttyColorPaletteMask>();
+    final maskBytes = mask.cast<Uint8>();
     for (final index in preserve) {
       RangeError.checkValueInInterval(index, 0, 255, 'preserve');
-      mask.ref.bits[index >> 6] |= 1 << (index & 63);
+      // By bytes: JavaScript cannot shift by more than 31. The mask is an
+      // array of little-endian words, so bit n is bit n % 8 of byte n ~/ 8.
+      maskBytes[index >> 3] |= 1 << (index & 7);
     }
     final basePointer = base == null
         ? nullptr

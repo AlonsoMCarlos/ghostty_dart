@@ -5,7 +5,7 @@
 /// fill a struct view from a Dart value.
 library;
 
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
 import 'color.dart';
 import 'point.dart';
 import 'style.dart';

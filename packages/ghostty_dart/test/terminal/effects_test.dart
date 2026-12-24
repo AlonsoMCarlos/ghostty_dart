@@ -6,10 +6,12 @@ import 'dart:convert';
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 import 'pty_capture.dart';
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('replies', () {
     test('onWritePty receives device attributes and cursor reports', () {
       withTerminal(20, 5, (terminal) {

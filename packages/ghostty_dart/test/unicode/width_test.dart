@@ -1,7 +1,8 @@
 import 'package:ghostty_dart/ghostty_dart.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 
 /// The cursor column after printing [text] on a fresh terminal.
@@ -14,7 +15,8 @@ int _printedWidth(String text, {required bool graphemeClustering}) =>
       );
     });
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('codepointCellWidth', () {
     test('follows the width table', () {
       expect(codepointCellWidth(0x41), 1); // A

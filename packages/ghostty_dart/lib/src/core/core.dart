@@ -12,6 +12,7 @@ export 'library_info.dart'
         VtFeature,
         libghosttyVtBuildInfo,
         libghosttyVtVersion;
+export 'load.dart' show loadVtLibrary;
 export 'mode.dart' show TerminalMode;
 export 'modifiers.dart' show KeyModifiers;
 export 'point.dart' show GridPoint, PointSpace;

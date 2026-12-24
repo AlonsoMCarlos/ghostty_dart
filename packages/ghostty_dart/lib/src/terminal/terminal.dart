@@ -5,12 +5,12 @@
 library;
 
 import 'dart:convert';
-import 'dart:ffi';
 import 'dart:typed_data';
 
 import '../core/core.dart';
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import 'cursor.dart';
 import 'kitty_keyboard_flags.dart';
 import 'memory.dart';

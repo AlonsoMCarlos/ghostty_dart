@@ -2,11 +2,10 @@
 /// gesture events).
 library;
 
-import 'dart:ffi';
-
 import '../core/core.dart';
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import '../grid/grid_ref.dart' show GridRef, gridRefFromNative;
 import '../terminal/terminal.dart' show VtTerminal;
 import 'selection_enums.dart';

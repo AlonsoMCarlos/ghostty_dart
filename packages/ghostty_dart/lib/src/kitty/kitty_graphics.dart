@@ -2,12 +2,13 @@
 /// storage of a terminal and play its animations (`kitty_graphics.h`).
 library;
 
-import 'dart:ffi';
 import 'dart:typed_data';
 
 import '../core/core.dart';
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
+import '../ffi/wide_ints.dart';
 import '../render/render_enums.dart';
 import '../terminal/terminal.dart' show VtTerminal;
 import '../terminal/terminal_native.dart' show checkNotInCallback, readData;
@@ -146,14 +147,15 @@ extension VtTerminalKittyGraphics on VtTerminal {
     return _withStorage('tickKittyAnimations', (_, storage) {
       final next = withScratch(sizeOf<Uint64>(), (out) {
         final hasNext = checkResultHasValue(
-          ghostty_kitty_graphics_animation_tick(storage, nowMs, out.cast()),
+          animationTick(storage, nowMs, out.cast()),
           'ghostty_kitty_graphics_animation_tick',
         );
         if (!hasNext) return null;
-        // The library saturates `now + delay` at 2^64 - 1, which reads back
-        // negative as a Dart int: saturate at the largest Dart int instead.
+        // The library saturates `now + delay` at 2^64 - 1, which a Dart int
+        // cannot hold (it reads back negative on native platforms): saturate
+        // at the largest one that can be trusted instead.
         final due = out.cast<Uint64>().value;
-        return due < 0 ? _maxInt : due;
+        return due < 0 || due > maxExactInt ? maxExactInt : due;
       });
       handle.bumpEpoch();
       return next;
@@ -184,9 +186,6 @@ extension VtTerminalKittyGraphics on VtTerminal {
     return action(terminal, storage);
   }
 }
-
-/// The largest Dart (signed 64-bit) int.
-const _maxInt = 0x7FFFFFFFFFFFFFFF;
 
 void _checkImageId(int imageId) =>
     RangeError.checkValueInInterval(imageId, 0, 0xFFFFFFFF, 'imageId');

@@ -3,10 +3,11 @@
 library;
 
 import 'dart:async';
-import 'dart:ffi';
 
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
+import '../ffi/load.dart';
 import 'sys_types.dart';
 
 // How these functions relate to isolates and threads (checked against the
@@ -180,6 +181,7 @@ void setVtPngDecoder(VtPngDecoder? decoder) {
 void setVtSecureRandomSource(VtSecureRandomSource? source) {
   if (source == null) {
     _setOption(GhosttySysOption.GHOSTTY_SYS_OPT_RANDOM_SECURE, nullptr);
+    installPlatformRandomSource();
     _random = null;
     return;
   }

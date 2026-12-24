@@ -4,15 +4,15 @@
 // its own) whose scratch pools have never been used.
 
 import 'dart:convert';
-import 'dart:ffi';
 import 'dart:typed_data';
 
-import 'package:ffi/ffi.dart';
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart/src/core/internal.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
+import 'package:ghostty_dart/src/ffi/ffi.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 
 final _mallocFinalizer = NativeFinalizer(malloc.nativeFree);
@@ -59,7 +59,8 @@ CellStyle _styleAt(VtTerminal terminal, int x, int y) => using((arena) {
   return cellStyleFromNative(style.ref);
 });
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   test(
     'the first pooled request for zero bytes still gets a valid pointer',
     () {

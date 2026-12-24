@@ -3,11 +3,8 @@
 /// native constructor runs.
 library;
 
-import 'dart:ffi';
-
-import 'package:ffi/ffi.dart';
-
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import 'enum_codec.dart';
 import 'memory.dart';
 import 'result.dart';
