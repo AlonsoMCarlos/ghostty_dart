@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.5](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart-v0.1.4...ghostty_dart-v0.1.5) (2026-12-24)
+
+
+### Documentation
+
+* **ghostty_dart:** correct the README and refresh its benchmarks ([5a294f1](https://github.com/AlonsoMCarlos/ghostty_dart/commit/5a294f122e7d3088ae1d5acb2ff88ce29cbcff05))
+
 ## [0.1.4](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart-v0.1.3...ghostty_dart-v0.1.4) (2026-12-24)
 
 
