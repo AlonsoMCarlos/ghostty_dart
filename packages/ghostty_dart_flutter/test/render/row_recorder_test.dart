@@ -4,9 +4,9 @@
 // selection and decorations are resolved here. Runs on every OS (no
 // pixels).
 
-import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghostty_dart/ghostty_dart.dart';
@@ -16,6 +16,7 @@ import 'package:ghostty_dart_flutter/src/render/row_recorder.dart';
 import 'package:ghostty_dart_flutter/src/seams/controller_seams.dart';
 
 import '../support/fonts.dart';
+import '../support/host.dart';
 import 'render_harness.dart';
 
 const _fg = '#ffcccccc'; // default theme foreground
@@ -277,21 +278,17 @@ void main() {
       // SDK) provides the wider and narrower glyphs: one bold run of
       // wide letters, one of narrow letters, sized so the row's total
       // width is within tolerance while every run between them is off.
-      final root = Platform.environment['FLUTTER_ROOT'];
-      final roboto = File(
-        '$root/bin/cache/artifacts/material_fonts/Roboto-Bold.ttf',
-      );
-      final jbm = File('test/fonts/JetBrainsMono-Regular.ttf');
-      if (root == null || !roboto.existsSync() || !jbm.existsSync()) {
+      final root = environmentVariable('FLUTTER_ROOT');
+      final roboto = '$root/bin/cache/artifacts/material_fonts/Roboto-Bold.ttf';
+      const jbm = 'test/fonts/JetBrainsMono-Regular.ttf';
+      if (root == null || !fileExists(roboto) || !fileExists(jbm)) {
         fail('Roboto Bold or JetBrains Mono is missing');
       }
       const family = 'T6 Mixed';
       await tester.runAsync(() async {
         final loader = FontLoader(family)
-          ..addFont(Future.value(ByteData.sublistView(jbm.readAsBytesSync())))
-          ..addFont(
-            Future.value(ByteData.sublistView(roboto.readAsBytesSync())),
-          );
+          ..addFont(readFile(jbm).then(ByteData.sublistView))
+          ..addFont(readFile(roboto).then(ByteData.sublistView));
         await loader.load();
       });
       final style = gridStyle.copyWith(fontFamily: family);
@@ -350,7 +347,8 @@ void main() {
       );
       expect(recorder.debugRowParagraphs, 0);
       expect(recorder.debugRowParagraphFallbacks, 1);
-    }, skip: skipWithoutBundledFonts);
+      // A browser cannot read the Flutter SDK's fonts.
+    }, skip: skipWithoutBundledFonts || kIsWeb);
 
     test('an off-grid row falls back to its runs', () {
       // Cells measured with JetBrains Mono, text drawn in FlutterTest

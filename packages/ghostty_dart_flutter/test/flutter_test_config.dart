@@ -15,6 +15,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart_flutter/src/controller/controller_internals.dart';
 import 'package:ghostty_dart_flutter/src/seams/controller_seams.dart';
 
@@ -33,5 +34,10 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     ControllerSeams.debugNow = realNow;
     debugAnimationNow = realAnimationNow;
   });
+  // The web's test server serves package files, not the app's assets that
+  // ensureVtInitialized() reads. Native platforms ignore the URL.
+  await loadVtLibrary(
+    url: Uri.parse('/packages/ghostty_dart/assets/ghostty-vt.wasm'),
+  );
   await testMain();
 }

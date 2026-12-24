@@ -8,8 +8,9 @@ description: How to embed a terminal in a Flutter app with ghostty_dart_flutter 
 `ghostty_dart_flutter` is a Flutter terminal widget on top of
 `ghostty_dart`, the Dart bindings for libghostty-vt (Ghostty's terminal
 emulation engine). It is unofficial and not affiliated with the Ghostty
-project. Native platforms only for now (Linux, macOS, Windows, Android,
-iOS); there is no web support until `ghostty_dart` has a wasm backend.
+project. It runs on Linux, macOS, Windows, Android, iOS and the web. An app
+that targets the web must `await ensureVtInitialized()` in `main`, before it
+creates a controller, and bundle a monospace font.
 
 ## The two objects
 

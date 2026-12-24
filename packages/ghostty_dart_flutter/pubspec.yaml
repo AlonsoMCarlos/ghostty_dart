@@ -7,13 +7,12 @@ repository: https://github.com/AlonsoMCarlos/ghostty_dart/tree/main/packages/gho
 issue_tracker: https://github.com/AlonsoMCarlos/ghostty_dart/issues
 topics: [terminal, terminal-emulator, widget, console, ghostty]
 
-# Native platforms only: ghostty_dart has no web (wasm) backend yet, and
-# the package must not claim web until it does (AGENTS.md).
 platforms:
   android:
   ios:
   linux:
   macos:
+  web:
   windows:
 
 # Rendered by test/view/view_golden_test.dart from the real view (Linux,
@@ -38,7 +37,7 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
-  ghostty_dart: ^0.1.4
+  ghostty_dart: ^0.1.6
 
 dev_dependencies:
   # Flutter 3.50 deprecates package:flutter/material.dart in favour of the
@@ -49,3 +48,10 @@ dev_dependencies:
   # analysis_options.yaml includes package:lints; pana keeps hosted
   # dev_dependencies when it analyses the archive.
   lints: ^6.1.0
+
+flutter:
+  assets:
+    # libghostty-vt for the web, loaded by ensureVtInitialized(). `platforms`
+    # keeps it out of every other build.
+    - path: packages/ghostty_dart/assets/ghostty-vt.wasm
+      platforms: [web]

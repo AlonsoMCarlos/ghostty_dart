@@ -232,11 +232,10 @@ final class KeyEventMapper {
 
   /// The codepoint of [key] when it is a Unicode logical key, else 0.
   static int unshiftedCodepointOf(LogicalKeyboardKey key) {
-    if (key.keyId & LogicalKeyboardKey.planeMask !=
-        LogicalKeyboardKey.unicodePlane) {
-      return 0;
-    }
-    final codepoint = key.keyId & LogicalKeyboardKey.valueMask;
+    // The Unicode plane is plane 0: the ids up to valueMask. Not a mask, as
+    // JavaScript's bitwise operators drop the plane (they keep 32 bits).
+    final codepoint = key.keyId;
+    if (codepoint > LogicalKeyboardKey.valueMask) return 0;
     // Flutter's Unicode plane holds lowercase letters; keep controls out.
     return codepoint < 0x20 || codepoint == 0x7F ? 0 : codepoint;
   }

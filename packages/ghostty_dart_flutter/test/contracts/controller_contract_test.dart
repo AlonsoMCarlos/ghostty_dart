@@ -2,7 +2,6 @@
 // must keep them passing.
 
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
@@ -11,6 +10,8 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart_flutter/ghostty_dart_flutter.dart';
 import 'package:ghostty_dart_flutter/src/seams/controller_seams.dart';
 import 'package:ghostty_dart_flutter/src/seams/terminal_geometry.dart';
+
+import '../support/host.dart';
 
 /// A controller that records its output as one string per [onOutput] call.
 ({VtTerminalController controller, List<String> output}) _recording({
@@ -164,7 +165,7 @@ void main() {
         ..sendKey(optionW);
       expect(controller.macosOptionAsAlt, OptionAsAlt.none);
       // Option-as-Alt is compiled in only on macOS (key_encode.zig).
-      if (Platform.isMacOS) {
+      if (isMacOSBuild) {
         // _recording decodes bytes as Latin-1, so compare the UTF-8 bytes.
         expect(output, ['\x1bw', latin1.decode(utf8.encode('∑'))]);
       } else {

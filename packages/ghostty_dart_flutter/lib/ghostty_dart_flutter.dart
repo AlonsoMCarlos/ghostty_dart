@@ -30,6 +30,7 @@ export 'src/controller/terminal_controller.dart'
         VtTerminalHighlight,
         VtTerminalOutputCallback,
         VtTerminalResizeCallback;
+export 'src/ensure_initialized.dart' show ensureVtInitialized;
 export 'src/images/png_decoder.dart' show decodeVtPng;
 export 'src/input/input_hooks.dart'
     show

@@ -322,8 +322,8 @@ void main() {
             letterSpacing: metrics.letterSpacing,
           ).getTextStyle(),
           ledger: AtlasLedger(),
-          maxPageWidth: 1 << 14,
-          maxPageHeight: 1 << 14,
+          maxPageWidth: 1 << 13, // WebGL's limit in headless Chrome
+          maxPageHeight: 1 << 13,
           maxPageBytes: 1 << 30,
         );
         addTearDown(atlas.dispose);

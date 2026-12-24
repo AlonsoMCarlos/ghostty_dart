@@ -22,9 +22,9 @@ keys, text, mouse and touch input back.
 
 ![VtTerminalView showing ANSI and truecolor output, text styles, curly underlines and box drawing](https://raw.githubusercontent.com/AlonsoMCarlos/ghostty_dart/main/packages/ghostty_dart_flutter/doc/screenshot.png)
 
-There is no live web demo yet: it waits for the web (wasm) backend of
-`ghostty_dart`. The [demo app](https://github.com/AlonsoMCarlos/ghostty_dart/tree/main/apps/demo)
-runs your shell on Linux, macOS and Windows.
+The [demo app](https://github.com/AlonsoMCarlos/ghostty_dart/tree/main/apps/demo)
+runs your shell on Linux, macOS and Windows, and a small fake one in the
+browser.
 
 - **Ghostty's terminal engine.** Parsing, the screen, scrollback, key
   encoding (legacy, the Kitty keyboard protocol and Windows key records),
@@ -48,7 +48,7 @@ runs your shell on Linux, macOS and Windows.
 | macOS | ✅ | Widget tests in CI (goldens are Linux only) |
 | Windows | ✅ | Widget tests, and keys through a real console (ConPTY), in CI (goldens are Linux only) |
 | Android, iOS | ⚠️ | Not yet tried on a device (the native library is format-checked) |
-| Web | — | Planned: needs a wasm backend in `ghostty_dart` |
+| Web (JavaScript and WebAssembly builds) | ✅ | Widget tests in Chrome in CI (goldens are Linux only); not yet tried on a phone's browser |
 
 The native library comes from `ghostty_dart`'s build hook (a prebuilt,
 sha256-pinned binary by default); see its
@@ -97,9 +97,21 @@ Widget build(BuildContext context) => VtTerminalView(
   what we checked and what is left.
 
 Bundle a monospace font with your app: Flutter has no portable monospace
-family, and the cells are measured from the font you pass.
+family, and the cells are measured from the font you pass. On the web it is
+a must, as Flutter cannot use the fonts installed on the machine there.
 
-Images sent with the [Kitty graphics protocol](https://sw.kovidgoyal.net/kitty/graphics-protocol/)
+**On the web**, load libghostty-vt before you create a controller. The module
+travels with your web build as an asset, so there is nothing to serve or
+configure, and on native platforms the call only checks the library:
+
+```dart
+Future<void> main() async {
+  await ensureVtInitialized();
+  runApp(const MyApp());
+}
+```
+
+On native platforms, images sent with the [Kitty graphics protocol](https://sw.kovidgoyal.net/kitty/graphics-protocol/)
 (`kitten icat`, `timg`, file manager previews) are drawn in the grid,
 animations included. Most tools send PNG, which libghostty-vt decodes
 through a process-wide hook; install the bundled decoder once at start-up:
@@ -198,12 +210,12 @@ Facts as of 2026-12-24. Each project made a different trade-off, and
 
 | Package | Engine | Web | Repaint strategy | `xterm` 4.0.0 API |
 |---|---|---|---|---|
-| `ghostty_dart_flutter` | libghostty-vt 1.1.0 (stable C ABI), FFI | No (planned) | Dirty rows only, `drawRawAtlas` glyph atlas (row paragraphs as an option), row pictures cached by content | Through [`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm) |
+| `ghostty_dart_flutter` | libghostty-vt 1.1.0 (stable C ABI), FFI and wasm | Yes | Dirty rows only, `drawRawAtlas` glyph atlas (row paragraphs as an option), row pictures cached by content | Through [`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm) |
 | [`xterm`](https://pub.dev/packages/xterm) 4.0.0 | Pure Dart | Yes | Whole screen on every change, paragraph per cell | It is the API |
 | [`xterm2`](https://pub.dev/packages/xterm2) 5.6.0 | Pure Dart (`xterm2_core`) | Yes | Paints per cell | Same API (a fork) |
 | [`flterm`](https://pub.dev/packages/flterm) 0.0.6 (+ [`libghostty`](https://pub.dev/packages/libghostty) 0.0.13) | A pre-1.0 libghostty-vt commit, FFI and wasm | Yes | `drawRawAtlas` glyph atlas | No |
 
-What `ghostty_dart_flutter` does **not** do yet: it does not run on the
+What `ghostty_dart_flutter` does **not** do yet: it draws no images on the
 web, it has not been tested on Android and iOS devices, and its own API is
 not xterm's (the `ghostty_dart_xterm` adapter covers that). If you need
 any of those today, the packages above already offer them. `flterm`

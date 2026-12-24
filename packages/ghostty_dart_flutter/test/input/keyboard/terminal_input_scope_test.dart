@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -98,7 +99,7 @@ void main() {
       await sendAndroidKey(tester, type: 'keydown', keyCode: 67, scanCode: 0);
       await sendAndroidKey(tester, type: 'keyup', keyCode: 67, scanCode: 0);
       expect(h.sent, '\x7f');
-    });
+    }, skip: kIsWeb); // raw Android key messages
 
     testWidgets('cursor keys follow DECCKM', (tester) async {
       final h = await InputHarness.pump(tester);

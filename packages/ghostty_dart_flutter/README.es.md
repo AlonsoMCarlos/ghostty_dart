@@ -1,4 +1,4 @@
-<!-- source: README.md@8924a981fa203d25649adb4462790191346f5ab2 -->
+<!-- source: README.md@d45b51026b28e3f485bf05c193172d6813ca1877 -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_flutter/README.md) | **Español**
 
 # ghostty_dart_flutter
@@ -23,9 +23,9 @@ teclas, el texto, el ratón y los toques del usuario.
 
 ![VtTerminalView mostrando salida ANSI y truecolor, estilos de texto, subrayados ondulados y caracteres de dibujo de cajas](https://raw.githubusercontent.com/AlonsoMCarlos/ghostty_dart/main/packages/ghostty_dart_flutter/doc/screenshot.png)
 
-Todavía no hay demo web en vivo: espera al *backend* web (wasm) de
-`ghostty_dart`. La [aplicación de demostración](https://github.com/AlonsoMCarlos/ghostty_dart/tree/main/apps/demo)
-ejecuta tu shell en Linux, macOS y Windows.
+La [aplicación de demostración](https://github.com/AlonsoMCarlos/ghostty_dart/tree/main/apps/demo)
+ejecuta tu shell en Linux, macOS y Windows, y una pequeña shell simulada en
+el navegador.
 
 - **El motor de terminal de Ghostty.** El análisis de la salida, la
   pantalla, el historial (*scrollback*), la codificación de teclas (la
@@ -53,7 +53,7 @@ ejecuta tu shell en Linux, macOS y Windows.
 | macOS | ✅ | Pruebas de *widgets* en CI (los *goldens* son solo de Linux) |
 | Windows | ✅ | Pruebas de *widgets*, y de teclas a través de una consola real (ConPTY), en CI (los *goldens* son solo de Linux) |
 | Android, iOS | ⚠️ | Aún no se ha probado en un dispositivo (se comprueba el formato de la biblioteca nativa) |
-| Web | — | Previsto: necesita un *backend* wasm en `ghostty_dart` |
+| Web (compilada a JavaScript y a WebAssembly) | ✅ | Pruebas de *widgets* en Chrome en CI (los *goldens* son solo de Linux); aún sin probar en el navegador de un móvil |
 
 La biblioteca nativa la proporciona el *build hook* de `ghostty_dart` (por
 defecto, un binario precompilado y fijado por sha256); consulta su
@@ -104,9 +104,22 @@ Widget build(BuildContext context) => VtTerminalView(
 
 Incluye una fuente monoespaciada en tu aplicación: Flutter no tiene una
 familia monoespaciada portable, y las celdas se miden con la fuente que
-indiques.
+indiques. En la web es imprescindible, porque allí Flutter no puede usar las
+fuentes instaladas en el equipo.
 
-Las imágenes enviadas con el [protocolo de gráficos de Kitty](https://sw.kovidgoyal.net/kitty/graphics-protocol/)
+**En la web**, carga libghostty-vt antes de crear un controlador. El módulo
+viaja con tu compilación web como un recurso, así que no hay nada que servir
+ni configurar, y en las plataformas nativas la llamada solo comprueba la
+biblioteca:
+
+```dart
+Future<void> main() async {
+  await ensureVtInitialized();
+  runApp(const MyApp());
+}
+```
+
+En las plataformas nativas, las imágenes enviadas con el [protocolo de gráficos de Kitty](https://sw.kovidgoyal.net/kitty/graphics-protocol/)
 (`kitten icat`, `timg`, las vistas previas de los gestores de archivos) se
 dibujan en la cuadrícula, animaciones incluidas. La mayoría de las
 herramientas envía PNG, que libghostty-vt decodifica a través de un punto
@@ -215,13 +228,13 @@ distinto y, en particular, `xterm` es hoy la opción madura y más usada.
 
 | Paquete | Motor | Web | Estrategia de repintado | API de `xterm` 4.0.0 |
 |---|---|---|---|---|
-| `ghostty_dart_flutter` | libghostty-vt 1.1.0 (ABI en C estable), FFI | No (previsto) | Solo filas modificadas, atlas de glifos con `drawRawAtlas` (párrafos por fila como opción), imágenes de fila en caché por contenido | Con [`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm) |
+| `ghostty_dart_flutter` | libghostty-vt 1.1.0 (ABI en C estable), FFI y wasm | Sí | Solo filas modificadas, atlas de glifos con `drawRawAtlas` (párrafos por fila como opción), imágenes de fila en caché por contenido | Con [`ghostty_dart_xterm`](https://pub.dev/packages/ghostty_dart_xterm) |
 | [`xterm`](https://pub.dev/packages/xterm) 4.0.0 | Dart puro | Sí | Toda la pantalla en cada cambio, un párrafo por celda | Es la API |
 | [`xterm2`](https://pub.dev/packages/xterm2) 5.6.0 | Dart puro (`xterm2_core`) | Sí | Pinta celda a celda | La misma API (es un *fork*) |
 | [`flterm`](https://pub.dev/packages/flterm) 0.0.6 (+ [`libghostty`](https://pub.dev/packages/libghostty) 0.0.13) | Un *commit* de libghostty-vt anterior a 1.0, FFI y wasm | Sí | Atlas de glifos con `drawRawAtlas` | No |
 
-Lo que `ghostty_dart_flutter` **todavía no** hace: no funciona en la web,
-no se ha probado en dispositivos Android e iOS, y su propia API no es la
+Lo que `ghostty_dart_flutter` **todavía no** hace: no dibuja imágenes en la
+web, no se ha probado en dispositivos Android e iOS, y su propia API no es la
 de xterm (para eso está el adaptador `ghostty_dart_xterm`). Si hoy
 necesitas algo de eso, los paquetes anteriores ya lo ofrecen. `flterm` no
 está en nuestro *benchmark* de fotogramas porque se basa en otra
