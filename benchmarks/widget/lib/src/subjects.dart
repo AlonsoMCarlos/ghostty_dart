@@ -1,6 +1,6 @@
 /// The terminal widgets the frame benchmarks compare, behind one
 /// interface: ghostty_dart_flutter on both text paths (ADR 0012), xterm
-/// 4.0.0 and xterm2 5.4.0.
+/// 4.0.0 and xterm2 5.6.0.
 library;
 
 import 'dart:convert';
@@ -163,7 +163,7 @@ final class XtermSubject implements BenchSubject {
   void dispose() {}
 }
 
-/// xterm2 5.4.0's `TerminalView`.
+/// xterm2 5.6.0's `TerminalView`.
 final class Xterm2Subject implements BenchSubject {
   /// Creates the 200×60 terminal.
   Xterm2Subject() {
@@ -173,7 +173,7 @@ final class Xterm2Subject implements BenchSubject {
   final _terminal = xterm2.Terminal(maxLines: 1000);
 
   @override
-  String get name => 'xterm2 5.4.0';
+  String get name => 'xterm2 5.6.0';
 
   @override
   Widget build(TextStyle style, double devicePixelRatio) => SizedBox.fromSize(

@@ -32,7 +32,7 @@ class _ViewerState extends State<_Viewer> {
       : throw ArgumentError.value(
           _subject,
           'SUBJECT',
-          '0 = ghostty_dart_flutter, 1 = xterm 4.0.0, 2 = xterm2 5.4.0',
+          '0 = ghostty_dart_flutter, 1 = xterm 4.0.0, 2 = xterm2 5.6.0',
         );
   late final _writes = frameWrites(
     Scenario.values.byName(_scenario),

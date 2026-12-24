@@ -12,4 +12,4 @@ resolution: workspace
 dependencies:
   ghostty_dart: any
   xterm: 4.0.0
-  xterm2_core: 1.0.0
+  xterm2_core: 1.1.0

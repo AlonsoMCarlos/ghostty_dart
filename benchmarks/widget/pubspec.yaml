@@ -1,5 +1,5 @@
 name: ghostty_dart_widget_benchmarks
-description: Frame-time benchmarks of the ghostty_dart_flutter view against xterm 4.0.0 and xterm2 5.4.0.
+description: Frame-time benchmarks of the ghostty_dart_flutter view against xterm 4.0.0 and xterm2 5.6.0.
 publish_to: none
 version: 0.0.1
 
@@ -10,7 +10,7 @@ environment:
 resolution: workspace
 
 # Exact pins: the benchmark compares specific releases. xterm 4.0.0 and
-# xterm2 5.4.0 ship no build hooks and no native code (audit in
+# xterm2 5.6.0 ship no build hooks and no native code (audit in
 # benchmarks/README.md). flutter_pty2 4.0.0 is the demo's pty package,
 # already locked and reviewed there (apps/demo/pubspec.yaml: its build hook
 # only compiles its own C sources); the attribution benchmark spawns a
@@ -25,7 +25,7 @@ dependencies:
   ghostty_dart: any
   ghostty_dart_flutter: any
   xterm: 4.0.0
-  xterm2: 5.4.0
+  xterm2: 5.6.0
 
 dev_dependencies:
   flutter_driver:
