@@ -56,14 +56,14 @@ image() {
     # Memory pages of 16 KB, which Google Play requires of app updates from
     # 2027-02-01, and Gboard. Revision 7, 2025-08-20.
     36)
-      tag=google_apis_ps16k page=16384 ram=4096
+      tag=google_apis_ps16k page=16384 ram=4096 patience=300
       unpack "$repository/sys-img/google_apis/x86_64-ps16k-36_r07.zip" \
         56005e428f0d30105789bde96f60bbd32c5c62e710321abd7c10f9e591889ff7 \
         "$sdk/system-images/android-36/$tag/x86_64"
       ;;
     # The oldest Android the library supports. Revision 8, 2017-07-20.
     24)
-      tag=default page=4096 ram=2048
+      tag=default page=4096 ram=2048 patience=120
       unpack "$repository/sys-img/android/x86_64-24_r08.zip" \
         c122b69f70a229186314ec9a6f7abedcc7a6ff7ed52cb6fdce0d4f1585c09f92 \
         "$sdk/system-images/android-24/$tag/x86_64"
@@ -109,14 +109,16 @@ device() {
   return 1
 }
 
+# boot <api>: within $patience seconds, or 1.
 boot() {
   # swiftshader, not swangle or lavapipe: both ended the emulator with an
   # illegal instruction on an AMD virtual machine.
   ANDROID_HOME=$sdk "$sdk/emulator/emulator" -avd "api$1" -port "$port" -gpu swiftshader \
-    -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
+    -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -show-kernel \
     -camera-back none -camera-front none >"$out/api$1/emulator.log" 2>&1 &
   emulator=$!
-  for ((i = 0; i < 150; i++)); do
+  local end=$((SECONDS + patience))
+  while ((SECONDS < end)); do
     kill -0 "$emulator" 2>/dev/null || break
     # The status bar comes after "boot completed", and resizes the app.
     if [[ "$(prop sys.boot_completed 2>/dev/null)" == 1 ]] &&
@@ -126,7 +128,7 @@ boot() {
     sleep 2
   done
   tail -n 40 "$out/api$1/emulator.log" >&2
-  die "the emulator of API $1 did not boot"
+  return 1
 }
 
 stop() {
@@ -158,7 +160,14 @@ run() {
   image "$api"
   avd "$api"
   echo "::group::API $api: boot"
-  boot "$api"
+  if ! boot "$api"; then
+    # Seen once in CI, on API 24. Nothing of ours runs before it.
+    echo "::warning::the emulator of API $api did not boot; its log is emulator-hung.txt"
+    stop
+    mv "$log/emulator.log" "$log/emulator-hung.txt"
+    avd "$api"
+    boot "$api" || die "the emulator of API $api did not boot"
+  fi
   if [[ "$page" == 16384 ]]; then
     # Without this Android would hide a library that is not aligned to 16 KB.
     # adbd can refuse it right after the boot.
