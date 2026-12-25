@@ -374,6 +374,38 @@ void main() {
       expect(end.offset, const CellOffset(0, 1));
     });
 
+    test('can be moved along their row while the other screen is shown', () {
+      final terminal = newTerminal();
+      final cols = terminal.viewWidth;
+      terminal.write('\r\n${'x' * cols}');
+      final anchor = terminal.buffer.createAnchor(2, 1);
+      terminal.useAltBuffer();
+
+      anchor.reposition(cols);
+      expect(anchor.offset, CellOffset(cols, 1));
+      anchor.reposition(1);
+      terminal.useMainBuffer();
+
+      expect(anchor.offset, const CellOffset(1, 1));
+      expect(terminal.buffer.ownsAnchor(anchor), isTrue);
+
+      terminal.resize(2, 5);
+      expect(anchor.x, inInclusiveRange(0, 2));
+    });
+
+    test('are detached by a move to a line that is gone', () {
+      final terminal = newTerminal();
+      final anchor = terminal.buffer.createAnchor(2, 1);
+      final stale = terminal.buffer.lines[1];
+      terminal.write('x');
+
+      anchor.reparent(stale, 3);
+
+      expect(stale.attached, isFalse);
+      expect(anchor.attached, isFalse);
+      expect(anchor.x, 3);
+    });
+
     test('createAnchorFromCursor and dispose', () {
       final terminal = newTerminal();
       terminal.write('ab\r\ncd');

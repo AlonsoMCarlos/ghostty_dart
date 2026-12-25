@@ -285,8 +285,9 @@ class Buffer {
   void clear() {
     final terminal = _active;
     terminal.eraseDisplay();
-    terminal.eraseScrollbackOnly();
+    // Before the last write, which tells the TerminalController.
     _lines.detachAnchors();
+    terminal.eraseScrollbackOnly();
   }
 
   /// Inserts [count] blank cells at the cursor (ICH).

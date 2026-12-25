@@ -187,14 +187,20 @@ class Terminal with Observable implements TerminalState {
   /// Answers whether the terminal looks dark or light (`CSI ? 996 n`). `null`,
   /// here or as the answer, leaves the program without one. Call
   /// [reportColorSchemeChange] when the answer changes. From xterm2.
+  ///
+  /// It runs inside [write], so it must not use this terminal.
   TerminalColorScheme? Function()? onColorSchemeQuery;
 
   /// Answers the name and version of the terminal (XTVERSION). `null` or an
   /// empty text, here or as the answer, says `libghostty`. From xterm2.
+  ///
+  /// It runs inside [write], so it must not use this terminal.
   String? Function()? onXtVersionQuery;
 
   /// Answers ENQ, the answerback message. `null` or an empty text, here or as
   /// the answer, sends nothing. From xterm2.
+  ///
+  /// It runs inside [write], so it must not use this terminal.
   String? Function()? onEnquiry;
 
   /// Called when the program copies text to the clipboard (OSC 52, and also
@@ -273,13 +279,26 @@ class Terminal with Observable implements TerminalState {
     controller
       ..onOutput = _onEngineOutput
       ..onResize = _onEngineResize
-      ..onBell = _onEngineBell
-      ..onTitleChanged = _onEngineTitle
       ..addListener(_engine.invalidate);
     // The native callables are GC roots: capture the terminal weakly so a
     // forgotten terminal can still be collected and finalized.
     final self = WeakReference(this);
+    // The controller delivers these two before `write` is over: they join the
+    // other events here, to keep the program's order.
+    final onEngineBell = controller.terminal.onBell;
+    final onEngineTitle = controller.terminal.onTitleChanged;
     controller.terminal
+      ..onBell = () {
+        onEngineBell?.call();
+        self.target?._queue((terminal) => terminal.onBell?.call());
+      }
+      ..onTitleChanged = (title) {
+        onEngineTitle?.call(title);
+        self.target?._queue((terminal) => terminal.onTitleChange?.call(title));
+      }
+      ..onReset = () {
+        self.target?._queue((terminal) => terminal._forgetSemanticPrompt());
+      }
       ..setUnknownSequenceMaxBytes(_unknownSequenceMaxBytes)
       ..onUnknownSequence = (sequence) {
         self.target?._queueUnknownSequence(sequence);
@@ -540,9 +559,13 @@ class Terminal with Observable implements TerminalState {
   /// Where the shell is, as it last reported it (see [onSemanticPrompt]). From
   /// xterm2.
   TerminalSemanticPromptState get semanticPromptState => _semanticPromptState;
-  var _semanticPromptState = const TerminalSemanticPromptState(
+  var _semanticPromptState = _noSemanticPrompt;
+
+  static const _noSemanticPrompt = TerminalSemanticPromptState(
     content: TerminalSemanticPromptContent.output,
   );
+
+  void _forgetSemanticPrompt() => _semanticPromptState = _noSemanticPrompt;
 
   /// Whether a prompt of the shell starts at [line] of [buffer] (OSC 133).
   /// From xterm2.
@@ -1445,13 +1468,25 @@ class Terminal with Observable implements TerminalState {
 
   /* Engine plumbing */
 
-  /// Writes [data] to libghostty-vt, then delivers the events it raised.
+  /// Writes [data] to libghostty-vt, then delivers the events it raised, also
+  /// if a callback throws.
   void _feed(Uint8List data) {
-    _controller.writeBytes(data);
-    _engine.invalidate();
-    _queueMouseShape();
-    _drain();
+    // A callback that writes again leaves the delivery to the first write.
+    final isFirst = !_feeding;
+    _feeding = true;
+    try {
+      _controller.writeBytes(data);
+    } finally {
+      _engine.invalidate();
+      if (isFirst) {
+        _feeding = false;
+        _queueMouseShape();
+        _drain();
+      }
+    }
   }
+
+  bool _feeding = false;
 
   /// Resets the terminal, as the program does with RIS (`ESC c`): the screen,
   /// the scrollback and every mode. From xterm2.
@@ -1459,7 +1494,10 @@ class Terminal with Observable implements TerminalState {
 
   /// Resets the modes and the text style, but not the screen (DECSTR). From
   /// xterm2.
-  void softReset() => _seq('\x1b[!p');
+  void softReset() {
+    _seq('\x1b[!p');
+    _forgetSemanticPrompt();
+  }
 
   /// Emulates an xterm handler method with [sequence]; see
   /// [TerminalEngine.writeSequence].
@@ -1548,10 +1586,6 @@ class Terminal with Observable implements TerminalState {
     onResize?.call(cols, rows, cell(pixelWidth, cols), cell(pixelHeight, rows));
   }
 
-  void _onEngineBell() => onBell?.call();
-
-  void _onEngineTitle(String title) => onTitleChange?.call(title);
-
   /// Delivers an event with [deliver] once the current write is over.
   void _queue(void Function(Terminal terminal) deliver) {
     _pending.add(() => deliver(this));
@@ -1615,7 +1649,7 @@ class Terminal with Observable implements TerminalState {
   MouseShape _mouseShape = MouseShape.text;
 
   void _queueMouseShape() {
-    if (onMouseShapeChange == null) return;
+    if (_engine.isDisposed) return;
     final shape = _vt.mouseShape;
     if (shape == _mouseShape || shape == MouseShape.unknown) return;
     _mouseShape = shape;
@@ -1636,16 +1670,23 @@ class Terminal with Observable implements TerminalState {
   }
 
   /// Delivers the events queued during writes, in order. Events raised by
-  /// a callback (one that writes again) are delivered by the same loop.
+  /// a callback (one that writes again) are delivered by the same loop. A
+  /// callback that throws does not hold back the events after its own; the
+  /// first error is thrown at the end.
   void _drain() {
     if (_draining) return;
     _draining = true;
-    try {
-      while (_pending.isNotEmpty && !_engine.isDisposed) {
+    (Object, StackTrace)? failure;
+    while (_pending.isNotEmpty && !_engine.isDisposed) {
+      try {
         _pending.removeFirst()();
+      } catch (error, stack) {
+        failure ??= (error, stack);
       }
-    } finally {
-      _draining = false;
+    }
+    _draining = false;
+    if (failure case (final error, final stack)?) {
+      Error.throwWithStackTrace(error, stack);
     }
   }
 }

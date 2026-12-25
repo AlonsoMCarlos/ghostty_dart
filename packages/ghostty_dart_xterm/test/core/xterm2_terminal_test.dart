@@ -68,6 +68,76 @@ void main() {
       expect(shapes, ['pointer', 'nesw-resize', 'default']);
     });
 
+    test('a shape from before the callback was set is not news', () {
+      final shapes = <String>[];
+      osc('22;pointer');
+      terminal
+        ..onMouseShapeChange = shapes.add
+        ..write('x');
+      expect(shapes, isEmpty);
+
+      osc('22;text');
+      expect(shapes, ['text']);
+    });
+
+    test('they keep the order of the program', () {
+      final log = <String>[];
+      terminal
+        ..onCurrentDirectoryChange = log.add
+        ..onBell = (() => log.add('bell'))
+        ..onTitleChange = log.add
+        ..onNotification = ((_, body) => log.add(body))
+        ..write(
+          '\x1b]7;pwd\x07\x07\x1b]9;one\x07\x1b]2;title\x07\x1b]9;two\x07',
+        );
+
+      expect(log, ['pwd', 'bell', 'one', 'title', 'two']);
+    });
+
+    test('one that throws does not hold back the others', () {
+      final log = <String>[];
+      terminal
+        ..onBell = (() => throw StateError('bell'))
+        ..onTitleChange = ((_) => throw ArgumentError('title'))
+        ..onNotification = ((_, body) => log.add(body))
+        ..write('old');
+      expect(terminal.lines[0].toString(), 'old');
+
+      expect(
+        () => terminal.write(
+          '\rnew\x07\x1b]2;x\x07\x1b]9;done\x07\x1b]133;A\x07',
+        ),
+        throwsStateError,
+      );
+
+      expect(terminal.lines[0].toString(), 'new');
+      expect(log, ['done']);
+      expect(
+        terminal.semanticPromptState.content,
+        TerminalSemanticPromptContent.prompt,
+      );
+    });
+
+    test('a query may not write, and spoils nothing if it tries', () {
+      final log = <String>[];
+      Object? error;
+      terminal
+        ..onBell = (() => log.add('bell'))
+        ..onEnquiry = () {
+          try {
+            terminal.write('x');
+          } on StateError catch (e) {
+            error = e;
+          }
+          log.add('enquiry');
+          return null;
+        }
+        ..write('\x07\x05');
+
+      expect(error, isNotNull);
+      expect(log, ['enquiry', 'bell']);
+    });
+
     test('they run after the write, so they can use the terminal', () {
       terminal.onCurrentDirectoryChange = (uri) => terminal.write('[$uri]');
 
@@ -161,6 +231,22 @@ void main() {
       expect(terminal.isSemanticPromptLine(-1), isFalse);
       expect(terminal.isSemanticPromptLine(100000), isFalse);
     });
+  });
+
+  test('a reset forgets the prompt', () {
+    TerminalSemanticPromptContent content() =>
+        terminal.semanticPromptState.content;
+
+    for (final reset in [
+      () => terminal.write('\x1bc'),
+      terminal.reset,
+      terminal.softReset,
+    ]) {
+      osc('133;A');
+      expect(content(), TerminalSemanticPromptContent.prompt);
+      reset();
+      expect(content(), TerminalSemanticPromptContent.output);
+    }
   });
 
   test('hyperlinkAt', () {
