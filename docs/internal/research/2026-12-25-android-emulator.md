@@ -26,7 +26,8 @@ Checked on 2026-12-25, to test touch, the soft keyboard and rotation of `ghostty
 - **A bug of ours.** `adb shell input` on API 24 sends pointers of kind `unknown`, and so does Android's Voice Access (a comment in Flutter's `scroll_configuration.dart` says so). The widget took them for a mouse, so a drag selected text instead of scrolling.
 - **What makes such a test fail now and then.** Each of these was found in the log or the screenshot of a failed run:
   - The status bar can come after "boot completed", and resizes the app: the script waits for its window.
-  - The splash screen covers the app for a while after the first layout, and takes the touches: the tests wait until its window is gone (`Splash Screen …`, or `Starting …` on API 24).
+  - The splash screen covers the app for a while after the first layout, and takes the touches: the tests wait until its window is gone (`Splash Screen …`, or `Starting …` on API 24). An app that comes back is covered by a picture of itself in the same way (`SnapshotStartingWindow …`).
+  - Going to the background took 3 seconds once, and the test gave it 2: it now waits for the app's lifecycle state, on the way out and on the way back.
   - The keyboard reports its height while it slides in: the tests wait until it stands still before they tap a letter.
   - `adb root` can be refused right after the boot: the script insists.
   - `adb shell` on API 24 can end with code 255 and no error, after the whole output or after none. It came once in CI and in 4 of 658 commands on a loaded machine here, and then not once in nearly 7,000 more. So each command of the tests prints its own exit code, a reading without one is taken again, and the expectation that follows judges a touch.

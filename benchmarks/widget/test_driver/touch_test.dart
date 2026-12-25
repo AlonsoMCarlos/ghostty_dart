@@ -21,6 +21,7 @@ extension type _State(Map<String, dynamic> json) {
   bool get atBottom => json['atBottom'] as bool;
   String? get selected => json['selected'] as String?;
   String get typed => json['typed'] as String;
+  String? get lifecycle => json['lifecycle'] as String?;
 
   List<List<double>> get handles => [
     for (final rect in json['handles'] as List<dynamic>)
@@ -59,14 +60,17 @@ Future<String?> _shell(String command) async {
   fail('$command: $output${result.stderr}');
 }
 
-/// Waits until Android's splash screen is gone. It covers the app for a while
+/// Waits until what Android shows while an app starts or comes back is gone:
+/// a splash screen, or a picture of the app. It covers the app for a while
 /// after the first layout, and takes the touches.
 Future<void> _uncovered() async {
-  final splash = RegExp(r'Window\{\S+ \S+ (Splash Screen|Starting) ');
+  final splash = RegExp(
+    r'Window\{\S+ \S+ (Splash Screen|SnapshotStartingWindow|Starting) ',
+  );
   final watch = Stopwatch()..start();
   while ((await _shell('dumpsys window windows'))?.contains(splash) ?? true) {
     if (watch.elapsed > const Duration(seconds: 20)) {
-      fail('the splash screen: not gone within 20 s');
+      fail('the starting window: not gone within 20 s');
     }
     await Future<void>.delayed(const Duration(milliseconds: 200));
   }
@@ -232,8 +236,9 @@ void main() {
     );
 
     await _shell('input keyevent KEYCODE_HOME');
-    await Future<void>.delayed(const Duration(seconds: 2));
-    await _shell('am start -n ${Platform.environment['COMPONENT']}');
+    await _until('the background', (s) => s.lifecycle == 'paused');
+    await _shell('am start -W -n ${Platform.environment['COMPONENT']}');
+    await _until('the foreground', (s) => s.lifecycle == 'resumed');
     await _uncovered();
     final row = (await _settled()).at(5, 5);
     final offset = (await _state()).offset;

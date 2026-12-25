@@ -58,6 +58,7 @@ Map<String, Object?> _state() {
     'selected': _controller.selectedText,
     'handles': [for (final rect in _handles()) pixels(rect)],
     'typed': utf8.decode(_typed, allowMalformed: true),
+    'lifecycle': WidgetsBinding.instance.lifecycleState?.name,
   };
 }
 
