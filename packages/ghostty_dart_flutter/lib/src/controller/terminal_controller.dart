@@ -776,7 +776,8 @@ class VtTerminalController extends ChangeNotifier {
     return highlight;
   }
 
-  /// The live highlights, in creation order (see [addHighlight]).
+  /// The live highlights ([addHighlight]) and underlines ([addUnderline]), in
+  /// creation order.
   /// Unmodifiable; a new list after every change.
   List<VtTerminalHighlight> get highlights {
     _checkNotDisposed();

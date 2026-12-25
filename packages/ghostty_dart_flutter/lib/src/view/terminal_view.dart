@@ -600,9 +600,14 @@ class VtTerminalViewState extends State<VtTerminalView> {
   /// over the viewport [cell], for rows that
   /// [VtTerminalView.onTerminalScroll] consumed earlier: they go to the
   /// program or to the scrollback, whichever it is now, without calling that
-  /// hook again. Does nothing before the first layout.
-  void scrollRows(int rows, {GridPoint cell = const GridPoint.viewport(0, 0)}) {
-    _pointerKey.currentState?.scrollRows(rows, cell);
+  /// hook again. [modifiers] are the keys held, as in
+  /// [VtTerminalScrollEvent.modifiers]. Does nothing before the first layout.
+  void scrollRows(
+    int rows, {
+    GridPoint cell = const GridPoint.viewport(0, 0),
+    KeyModifiers modifiers = KeyModifiers.none,
+  }) {
+    _pointerKey.currentState?.scrollRows(rows, cell, modifiers);
   }
 
   bool get _canSelectAll => !widget.controller.isDisposed;

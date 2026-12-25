@@ -252,3 +252,16 @@ With libghostty-vt 1.0.x (`source: system`) neither applies, and the behaviour i
 2. They are children of the view, over the grid and under the scrollbar, and not in an `Overlay`: the view keeps working without that ancestor, and the handles scroll, move and scale with the text in the same frame. The price is that nothing can be drawn (or touched) outside the view, so a handle that would hang below the last row or left of the first column is moved inside, over the text.
 3. The look comes from Flutter's `TextSelectionControls` (`VtTerminalView.selectionControls`), so an app passes Material's or Cupertino's; the default is a drop in the cursor's colour, because `lib/` imports neither library. The toolbar of those controls is not used: the app decides what copies.
 4. A handle claims its pointer at once (an enclosing list or page view would win a vertical drag otherwise), and its touch is not a tap on the terminal, so it does not open the keyboard. Past the top or the bottom of the grid the viewport scrolls a row every 50 ms.
+
+## Amendment (2026-12-25, what xterm2's API needs from the view)
+
+**Context.** ADR 0016 gives the adapter xterm2's API. Four of its members needed something the view did not have.
+
+**Decision.** All additive and free of xterm; nothing changes for a view that does not use them.
+
+1. **Highlights with a text colour.** `VtTerminalController.addHighlight(textColor:)` draws its text in that colour over an opaque background, so it cannot be an overlay like the other highlights: its cells are recoloured in the row picture. Any change in the set of these highlights rescans the visible rows once, and rows whose cells did not change keep their picture. The selection paints over them. Highlights without `textColor` are still an overlay, over everything.
+2. **`VtTerminalController.addUnderline`** is a highlight that fills only the underline's place in each cell, in the overlay.
+3. **Copy and paste are overridable actions** (`Action.overridable`), as `EditableText`'s are: an ancestor `Actions` replaces them for every shortcut.
+4. **`VtTerminalView.cursorBlink`** overrides what the program asks for, and **`onLongPressStart`** hands a long press to the app, which then selects nothing.
+5. **`VtTerminalScrollEvent.modifiers`** tells the keys held, and `scrollRows(modifiers:)` takes them back: without them the reports of rows given back lost Ctrl. They default to none, so a scroll the app makes by itself does not pick up the keys of the shortcut that asked for it.
+6. **Shift with a sideways wheel**, which some systems send for Shift and the wheel, scrolls the scrollback also when `mouseReportFilter` keeps the wheel from a program that asked for Shift.

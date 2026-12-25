@@ -64,6 +64,7 @@ final class VtTerminalScrollEvent {
     required this.rows,
     required this.cell,
     required this.kind,
+    this.modifiers = KeyModifiers.none,
   });
 
   /// Where the scroll is.
@@ -80,10 +81,14 @@ final class VtTerminalScrollEvent {
   /// The device that scrolls.
   final PointerDeviceKind kind;
 
+  /// The modifier keys held during the step, which go into the reports the
+  /// program gets.
+  final KeyModifiers modifiers;
+
   @override
   String toString() =>
       'VtTerminalScrollEvent(${phase.name}, rows: $rows, '
-      'cell: $cell, kind: ${kind.name})';
+      'cell: $cell, kind: ${kind.name}, modifiers: $modifiers)';
 }
 
 /// Called with every step of a scroll before it does anything (see

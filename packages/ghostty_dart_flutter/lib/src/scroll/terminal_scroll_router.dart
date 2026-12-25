@@ -120,6 +120,7 @@ final class TerminalScrollRouter {
             rows: rows,
             cell: cell,
             kind: kind,
+            modifiers: modifiers,
           ),
         );
     var routed = consumed ? 0 : rows;
@@ -137,8 +138,15 @@ final class TerminalScrollRouter {
     VtTerminalScrollPhase phase, {
     required GridPoint cell,
     required PointerDeviceKind kind,
+    required KeyModifiers modifiers,
   }) => hook?.call(
-    VtTerminalScrollEvent(phase: phase, rows: 0, cell: cell, kind: kind),
+    VtTerminalScrollEvent(
+      phase: phase,
+      rows: 0,
+      cell: cell,
+      kind: kind,
+      modifiers: modifiers,
+    ),
   );
 
   /// Sends the rows and columns where they belong and returns how many rows

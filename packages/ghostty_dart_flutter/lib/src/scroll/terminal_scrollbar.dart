@@ -310,6 +310,7 @@ class _ScrollbarBodyState extends State<_ScrollbarBody> {
       phase,
       cell: widget.geometry.viewportCellAt(local),
       kind: PointerDeviceKind.trackpad,
+      modifiers: currentKeyModifiers(),
     );
   }
 

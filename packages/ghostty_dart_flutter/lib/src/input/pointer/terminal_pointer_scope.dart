@@ -961,7 +961,12 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
 
   void _markScroll(VtTerminalScrollPhase phase) {
     if (_pointer.isDisposed) return;
-    _router.mark(phase, cell: _cellAt(_dragLocal), kind: _dragKind);
+    _router.mark(
+      phase,
+      cell: _cellAt(_dragLocal),
+      kind: _dragKind,
+      modifiers: currentKeyModifiers(),
+    );
   }
 
   ScrollResult _scrollDrag(
@@ -978,9 +983,9 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
     programLimit: programLimit,
   );
 
-  /// Scrolls by [rows] at the viewport [cell] as the wheel does, without
-  /// asking [TerminalPointerScope.onScroll].
-  void scrollRows(int rows, GridPoint cell) {
+  /// Scrolls by [rows] at the viewport [cell] as the wheel does with
+  /// [modifiers] held, without asking [TerminalPointerScope.onScroll].
+  void scrollRows(int rows, GridPoint cell, KeyModifiers modifiers) {
     if (_pointer.isDisposed) return;
     _keepingInertia(
       () =>
@@ -995,7 +1000,7 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
             surface: _geometry.toSurface(
               _geometry.cellRect(cell.x, cell.y).center,
             ),
-            modifiers: KeyModifiers.none,
+            modifiers: modifiers,
             cell: cell,
           ),
     );
@@ -1088,13 +1093,29 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
     }
   }
 
+  /// Whether the program gets a step of the wheel with [modifiers]: it tracks
+  /// the mouse, and the app does not keep the step from it.
+  bool _reportsWheel(PointerScrollEvent event, KeyModifiers modifiers) {
+    if (!_reports(modifiers)) return false;
+    final position = _geometry.toSurface(event.localPosition);
+    return widget.reports.allows(
+      VtMouseEvent(
+        action: MouseAction.press,
+        button: MouseButton.four,
+        modifiers: modifiers,
+        x: position.x,
+        y: position.y,
+      ),
+    );
+  }
+
   void _onWheel(PointerScrollEvent event) {
     if (_pointer.isDisposed) return;
     final modifiers = currentKeyModifiers();
     var delta = event.scrollDelta;
     // Some platforms turn Shift+wheel into a horizontal scroll; with Shift
     // the wheel scrolls the scrollback, unless the program wants it.
-    final shiftScrolls = modifiers.hasShift && !_pointer.tracksShiftedMouse;
+    final shiftScrolls = modifiers.hasShift && !_reportsWheel(event, modifiers);
     if (shiftScrolls && delta.dy == 0) delta = Offset(0, delta.dx);
     final rowExtent = _geometry.metrics.height;
     final rows = _wheelRows.add(

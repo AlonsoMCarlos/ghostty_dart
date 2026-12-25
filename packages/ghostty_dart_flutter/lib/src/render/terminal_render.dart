@@ -812,6 +812,10 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
 
   void _pullHighlights() {
     final highlights = _source.viewportHighlights();
+    if (highlights.isEmpty && _textHighlights.isEmpty) {
+      _highlights = const [];
+      return;
+    }
     final onText = [
       for (final h in highlights)
         if (h.textColor != null) h,
@@ -826,16 +830,18 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
     }
   }
 
-  List<RowHighlight> _rowHighlights(int y, int cols) => [
-    for (final h in _textHighlights)
-      if (_cellsOf(h, y, cols) case (final start, final end)?)
-        (
-          start: start,
-          end: end,
-          background: h.color.toARGB32(),
-          foreground: h.textColor!.toARGB32(),
-        ),
-  ];
+  List<RowHighlight> _rowHighlights(int y, int cols) => _textHighlights.isEmpty
+      ? const []
+      : [
+          for (final h in _textHighlights)
+            if (_cellsOf(h, y, cols) case (final start, final end)?)
+              (
+                start: start,
+                end: end,
+                background: h.color.toARGB32(),
+                foreground: h.textColor!.toARGB32(),
+              ),
+        ];
 
   /// The first cell of [highlight] on row [y] and the one after its last.
   static (int, int)? _cellsOf(ViewportHighlight highlight, int y, int cols) {

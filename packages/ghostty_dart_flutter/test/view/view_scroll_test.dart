@@ -3,6 +3,7 @@
 // view is 20 x 10 cells of 10 x 10 px.
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghostty_dart/ghostty_dart.dart';
@@ -19,6 +20,7 @@ Future<ViewHarness> _pump(
   ScrollPhysics? scrollPhysics,
   int? maxProgramInertiaRows,
   void Function()? onTapUp,
+  VtTerminalMouseFilter? mouseReportFilter,
 }) async {
   setWindow(tester);
   final h = createViewHarness(tester);
@@ -31,6 +33,7 @@ Future<ViewHarness> _pump(
       scrollPhysics: scrollPhysics,
       maxProgramInertiaRows: maxProgramInertiaRows,
       onTapUp: onTapUp == null ? null : (_, _) => onTapUp(),
+      mouseReportFilter: mouseReportFilter,
     ),
   );
   return h;
@@ -48,6 +51,32 @@ int _count(String output, String sequence) =>
     sequence.allMatches(output).length;
 
 void main() {
+  testWidgets('a sideways wheel with Shift scrolls if the app keeps Shift', (
+    tester,
+  ) async {
+    var keepsShift = false;
+    final h = await _pump(
+      tester,
+      mouseReportFilter: (event) => !(keepsShift && event.modifiers.hasShift),
+    );
+    writeLines(h.controller, 50);
+    h.controller.write('$_tracking\x1b[>1s');
+    final bottom = h.controller.scrollbar.offset;
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    Future<void> wheel() =>
+        sendWheel(tester, h.cell(3, 4), const Offset(-10, 0));
+
+    await wheel();
+    expect(h.takeOutput(), '\x1b[<70;4;5M');
+    expect(h.controller.scrollbar.offset, bottom);
+
+    keepsShift = true;
+    await wheel();
+    expect(h.takeOutput(), isEmpty);
+    expect(h.controller.scrollbar.offset, bottom - 1);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+  });
+
   group('inertia', () {
     testWidgets('keeps scrolling the scrollback after the finger lifts', (
       tester,
@@ -401,6 +430,31 @@ void main() {
         }
       });
     }
+
+    testWidgets('tells the modifiers, which scrollRows takes back', (
+      tester,
+    ) async {
+      final events = <VtTerminalScrollEvent>[];
+      final h = await _pump(
+        tester,
+        onTerminalScroll: (event) {
+          events.add(event);
+          return true;
+        },
+      );
+      h.controller.write(_tracking);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await sendWheel(tester, h.cell(3, 4), const Offset(0, -10));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      final VtTerminalScrollEvent(:rows, :cell, :modifiers) = events.single;
+      expect(modifiers.hasCtrl, isTrue);
+
+      final view = h.viewKey.currentState!
+        ..scrollRows(rows, cell: cell, modifiers: modifiers);
+      expect(h.takeOutput(), '\x1b[<80;4;5M');
+      view.scrollRows(rows, cell: cell);
+      expect(h.takeOutput(), '\x1b[<64;4;5M');
+    });
 
     testWidgets('rows given back during the inertia do not stop it', (
       tester,
