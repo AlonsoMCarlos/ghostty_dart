@@ -96,10 +96,10 @@ RenderBenchmarkResult _measure(
   }
   final watch = Stopwatch()..start();
   var frames = 0;
-  while (watch.elapsed < duration) {
+  do {
     frame();
     frames++;
-  }
+  } while (watch.elapsed < duration);
   watch.stop();
   final seconds = watch.elapsedMicroseconds / 1e6;
   return (name: name, frames: frames, rowsPerSecond: frames * _rows / seconds);
