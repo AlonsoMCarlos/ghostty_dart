@@ -139,3 +139,25 @@ On this GPU the atlas path rasterises **2–3× faster than paragraphs** and 10�
 **Decision.** Narrow box-drawing and block-element characters (U+2500–259F, `GlyphAtlas.stretches`) get atlas slots like grid-safe glyphs. Their glyph is laid out without the grid letter spacing (the `unspaced` face bit, as the paragraph path does) and rasterised into the slot stretched horizontally to the cell and clipped to it, so the slot margins stay empty and the sprite needs no clip when drawn. The row content is unchanged (box drawing is still an `_opCluster`, so content keys, the paragraph path and the cursor's glyph are untouched); with an atlas, `RowRecorder` draws those clusters as sprites in the row's `drawRawAtlas` and skips their paragraphs. A box glyph with no advance falls back to the paragraph path. The key space grows by at most 160 code units × 4 faces × 16 buckets.
 
 **Result** (same benchmark): build 3.0 → 1.8 ms per frame, raster-thread CPU 9.8 → 4.3 ms per frame (the ASCII stream's cost). `test:flutter` passes; the goldens changed by at most 1 level per channel except one `─` in `wide_and_emoji.png`, whose antialiased edge moved by half a pixel (8 pixels, 72 levels); the seam and row-join pixel tests (`grid_pixel_test.dart`) pass unchanged. Wide box characters (an East Asian ambiguous width set to wide) stay paragraphs.
+
+## Amendment (2026-12-25, `VtTerminalView.zoom`)
+
+**Context.** Under a scale transform the atlas glyphs were resampled with nearest (Consequences, above), so a pinch zoom in an `InteractiveViewer`, normal on a phone, showed jagged text (issue #66). `paragraphs` is sharp but lays out every new row.
+
+**Decision.**
+
+1. **The app says the scale**: `VtTerminalView.zoom` (1 by default). The view cannot see it change: it is repaint-isolated, so an ancestor's transform moves its layer without painting it, and polling the transform every frame would cost every app for the few that zoom. The app sets it when the gesture ends.
+2. The atlas rasterises at device pixel ratio × zoom. The grid, the metrics and every rectangle stay as they are. With `zoom` other than 1 the sprites are sampled with `FilterQuality.low`, because cells no longer start on whole pixels; at 1 nothing changes.
+3. When printable ASCII alone would take the atlas's half of the cache budget (a cell of about 60 × 125 pixels with the default budget), the view uses paragraphs until the zoom goes down: few cells are on screen then, and the engine draws them sharp.
+
+**Evidence** (flutter_tester, JetBrains Mono 13 px, mean difference per channel with paragraphs shown at the same scale, 0–255):
+
+| Device pixel ratio, scale | atlas before | atlas with `zoom` |
+|---|---:|---:|
+| 2, 2 | 5.17 | 0.00 |
+| 2, 2.5 | 4.18 | 0.35 |
+| 2, 1.73 | 4.84 | 1.45 |
+| 1, 1.73 | 7.50 | 2.90 |
+| 2, 0.6 | 4.81 | 1.66 |
+
+At fractional scales box drawing shows faint seams between cells, as the paragraph path does. Not measured on a phone.

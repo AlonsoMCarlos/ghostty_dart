@@ -97,6 +97,7 @@ class VtTerminalView extends StatefulWidget {
     this.shortcuts,
     this.onKeyEvent,
     this.textScaler,
+    this.zoom = 1,
     this.autoResize = true,
     this.cursorStyle,
     this.alwaysShowCursor = false,
@@ -127,6 +128,7 @@ class VtTerminalView extends StatefulWidget {
          backgroundOpacity >= 0 && backgroundOpacity <= 1,
          'backgroundOpacity must be between 0 and 1',
        ),
+       assert(zoom > 0, 'zoom must be positive'),
        assert(cacheBudget >= 0, 'cacheBudget must not be negative'),
        assert(
          maxProgramInertiaRows == null || maxProgramInertiaRows >= 0,
@@ -206,6 +208,25 @@ class VtTerminalView extends StatefulWidget {
   /// Scales the font; `null` follows the app's text scaling
   /// ([MediaQuery.textScalerOf]), as xterm's `textScaler` does.
   final TextScaler? textScaler;
+
+  /// The scale an ancestor (an [InteractiveViewer], a [Transform]) shows this
+  /// view at, so its text is drawn sharp at that size. It changes neither the
+  /// grid nor the size of the view: it only says at what size glyphs are
+  /// rasterised.
+  ///
+  /// A new value rasterises the visible glyphs again, so set it when a pinch
+  /// ends rather than while it moves:
+  ///
+  /// ```dart
+  /// InteractiveViewer(
+  ///   transformationController: transform,
+  ///   onInteractionEnd: (_) => setState(
+  ///     () => zoom = transform.value.getMaxScaleOnAxis(),
+  ///   ),
+  ///   child: VtTerminalView(controller: controller, zoom: zoom),
+  /// )
+  /// ```
+  final double zoom;
 
   /// Whether the view resizes the terminal to fit its size. When `false`
   /// the grid keeps the controller's size (set it with
@@ -500,11 +521,41 @@ class VtTerminalViewState extends State<VtTerminalView> {
   /// or while the view is not laid out.
   Rect get globalCursorRect {
     final rect = cursorRect;
+    return rect == Rect.zero ? rect : _toGlobal(rect);
+  }
+
+  /// The size of one cell in the view's logical pixels (whole device pixels);
+  /// [Size.zero] before the first layout.
+  Size get cellSize => _geometry?.metrics.size ?? Size.zero;
+
+  /// The viewport cell at [globalPosition], or the nearest one when that is
+  /// outside the grid; `null` while the view is not laid out.
+  GridPoint? cellAt(Offset globalPosition) {
+    final box = _box;
+    return box == null
+        ? null
+        : _geometry?.viewportCellAt(box.globalToLocal(globalPosition));
+  }
+
+  /// The rectangle of the viewport [cell] in global coordinates, as shown (an
+  /// ancestor's scale included); [Rect.zero] while the view is not laid out.
+  /// A cell outside the grid gives the place it would have there.
+  Rect globalCellRect(GridPoint cell) {
+    final geometry = _geometry;
+    if (geometry == null) return Rect.zero;
+    return _toGlobal(geometry.cellRect(cell.x, cell.y));
+  }
+
+  RenderBox? get _box {
     final box = context.findRenderObject();
-    if (rect == Rect.zero || box is! RenderBox || !box.hasSize) {
-      return Rect.zero;
-    }
-    return rect.shift(box.localToGlobal(Offset.zero));
+    return box is RenderBox && box.hasSize ? box : null;
+  }
+
+  Rect _toGlobal(Rect local) {
+    final box = _box;
+    return box == null
+        ? Rect.zero
+        : MatrixUtils.transformRect(box.getTransformTo(null), local);
   }
 
   /// Scrolls by [rows] (negative towards older output) as the wheel does
@@ -849,6 +900,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
               geometry: geometry,
               textStyle: style,
               textScaler: scaler,
+              zoom: widget.zoom,
               focused: _focused,
               cursorHidden: _composing,
               cursorStyle: widget.cursorStyle,

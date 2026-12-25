@@ -407,12 +407,29 @@ class VtTerminalController extends ChangeNotifier {
   /// (deferring the callback and the notification past the frame); call
   /// this only without a view, and never during build or layout.
   void resize(int cols, int rows, {int? cellWidthPx, int? cellHeightPx}) {
-    if (!_resizeTerminal(cols, rows, cellWidthPx, cellHeightPx)) return;
+    final shift = _resizeTerminal(cols, rows, cellWidthPx, cellHeightPx);
+    if (shift == null) return;
+    _resizeShift = shift;
     _deliverResize();
   }
 
-  /// Resizes the terminal at once and returns whether anything changed.
-  bool _resizeTerminal(
+  /// How many rows the last resize moved the text on screen: negative is up,
+  /// 0 when it stayed. A terminal that gets shorter pushes its top rows into
+  /// the scrollback, so the text jumps up unless there was room below it.
+  ///
+  /// It follows the cursor's line, or the first visible line while the user
+  /// is scrolled back. Read it in [onResize], or right after [resize]; an app
+  /// can then slide the view instead of letting the text jump, for example
+  /// while the soft keyboard opens. A view with
+  /// `VtTerminalView.autoResize` has already painted the new size when
+  /// [onResize] comes; to compensate in the same frame, turn that off and call
+  /// [resize] yourself.
+  int get resizeShift => _resizeShift;
+  int _resizeShift = 0;
+
+  /// Resizes the terminal at once and returns how far the text moved (see
+  /// [resizeShift]), or `null` if the size is already that.
+  int? _resizeTerminal(
     int cols,
     int rows,
     int? cellWidthPx,
@@ -425,8 +442,19 @@ class VtTerminalController extends ChangeNotifier {
         rows == vt.rows &&
         (widthPx == null || widthPx == vt.widthPx) &&
         (heightPx == null || heightPx == vt.heightPx)) {
-      return false;
+      return null;
     }
+    final anchor = vt.trackGridRef(
+      vt.scrollbar.isAtBottom
+          ? GridPoint.active(vt.cursorX, vt.cursorY)
+          : const GridPoint.viewport(0, 0),
+    );
+    int? anchorRow() {
+      final point = anchor?.pointIn(PointSpace.screen);
+      return point == null ? null : point.y - vt.scrollbar.offset;
+    }
+
+    final before = anchorRow();
     _guard(
       () => vt.resize(
         cols,
@@ -435,7 +463,9 @@ class VtTerminalController extends ChangeNotifier {
         cellHeightPx: cellHeightPx,
       ),
     );
-    return true;
+    final after = anchorRow();
+    anchor?.dispose();
+    return before == null || after == null ? 0 : after - before;
   }
 
   void _deliverResize() {
@@ -458,7 +488,10 @@ class VtTerminalController extends ChangeNotifier {
     int cellWidthPx,
     int cellHeightPx,
   ) {
-    if (!_resizeTerminal(cols, rows, cellWidthPx, cellHeightPx)) return;
+    final shift = _resizeTerminal(cols, rows, cellWidthPx, cellHeightPx);
+    if (shift == null) return;
+    // One onResize reports every resize of the frame.
+    _resizeShift = _resizeDeliveryScheduled ? _resizeShift + shift : shift;
     if (_resizeDeliveryScheduled) return;
     _resizeDeliveryScheduled = true;
     SchedulerBinding.instance

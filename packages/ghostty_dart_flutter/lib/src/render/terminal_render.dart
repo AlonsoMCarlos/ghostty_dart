@@ -37,6 +37,7 @@ class TerminalRenderWidget extends LeafRenderObjectWidget {
     required this.focused,
     this.hideCursor = false,
     this.textScaler = TextScaler.noScaling,
+    this.zoom = 1,
     this.cursorStyle,
     this.alwaysShowCursor = false,
     this.backgroundOpacity = 1.0,
@@ -69,6 +70,9 @@ class TerminalRenderWidget extends LeafRenderObjectWidget {
   /// The text scaling [geometry]'s metrics were measured with
   /// (`VtCellMetrics.measure`); applied to [textStyle]'s font size.
   final TextScaler textScaler;
+
+  /// The scale an ancestor shows the view at (`VtTerminalView.zoom`).
+  final double zoom;
 
   /// Draws the cursor in this shape instead of the one the program asked
   /// for (DECSCUSR); `null` follows the program. For xterm's `cursorType`.
@@ -104,6 +108,7 @@ class TerminalRenderWidget extends LeafRenderObjectWidget {
     focused: focused,
     hideCursor: hideCursor,
     textScaler: textScaler,
+    zoom: zoom,
     cursorStyle: cursorStyle,
     alwaysShowCursor: alwaysShowCursor,
     backgroundOpacity: backgroundOpacity,
@@ -122,6 +127,7 @@ class TerminalRenderWidget extends LeafRenderObjectWidget {
       ..focused = focused
       ..hideCursor = hideCursor
       ..textScaler = textScaler
+      ..zoom = zoom
       ..cursorStyle = cursorStyle
       ..alwaysShowCursor = alwaysShowCursor
       ..backgroundOpacity = backgroundOpacity
@@ -218,6 +224,7 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
     required bool focused,
     bool hideCursor = false,
     TextScaler textScaler = TextScaler.noScaling,
+    double zoom = 1,
     VtCursorStyle? cursorStyle,
     bool alwaysShowCursor = false,
     double backgroundOpacity = 1.0,
@@ -232,6 +239,7 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
        _focused = focused,
        _hideCursor = hideCursor,
        _textScaler = textScaler,
+       _zoom = zoom,
        _cursorStyle = cursorStyle,
        _alwaysShowCursor = alwaysShowCursor,
        _backgroundOpacity = backgroundOpacity,
@@ -269,6 +277,7 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
   bool _hideCursor;
   ValueListenable<bool>? _cursorHidden;
   TextScaler _textScaler;
+  double _zoom;
   VtCursorStyle? _cursorStyle;
   bool _alwaysShowCursor;
   double _backgroundOpacity;
@@ -351,6 +360,14 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
   set textScaler(TextScaler value) {
     if (value == _textScaler) return;
     _textScaler = value;
+    markNeedsPaint();
+  }
+
+  /// See [TerminalRenderWidget.zoom].
+  double get zoom => _zoom;
+  set zoom(double value) {
+    if (value == _zoom) return;
+    _zoom = value;
     markNeedsPaint();
   }
 
@@ -728,11 +745,16 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
       _rescanAll = true;
     }
     final current = _recorder;
-    final useAtlas = _textRendering == VtTextRendering.atlas;
+    // Zoomed in so far that ASCII alone would fill the atlas's share of the
+    // budget, few cells are left on screen, and paragraphs draw them sharp.
+    final useAtlas =
+        _textRendering == VtTextRendering.atlas &&
+        (_zoom == 1 || GlyphAtlas.prefillBytes(metrics, _zoom) <= _atlasBudget);
     if (current != null &&
         current.metrics == metrics &&
         current.textStyle == _textStyle &&
         current.textScaler == _textScaler &&
+        current.zoom == _zoom &&
         (current.atlas != null) == useAtlas &&
         !_atlasOverBudget(current.atlas)) {
       return current;
@@ -745,6 +767,7 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
       metrics: metrics,
       textStyle: _textStyle,
       textScaler: _textScaler,
+      zoom: _zoom,
       paragraphs: _paragraphs,
       atlasLedger: useAtlas ? _ledger : null,
       // 2 MiB pages for the default budget, smaller ones for small budgets.

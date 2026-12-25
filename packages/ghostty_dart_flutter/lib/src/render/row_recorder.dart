@@ -218,6 +218,7 @@ final class RowRecorder {
     required this.textStyle,
     required this.paragraphs,
     this.textScaler = TextScaler.noScaling,
+    this.zoom = 1,
     this.atlasLedger,
     this.atlasPageBytes = GlyphAtlas.defaultMaxPageBytes,
   }) : _fontSize = textScaler.scale(textStyle.fontSize ?? kDefaultFontSize) {
@@ -231,6 +232,9 @@ final class RowRecorder {
     _underlineTop = math.min(underlineTop, metrics.height - 3 * _thickness);
     _strikeTop = _snap(metrics.baseline - _fontSize * strikethroughOffsetEm);
   }
+
+  /// The scale an ancestor shows the view at; [atlas] is rasterised for it.
+  final double zoom;
 
   /// Where [atlas] counts its images; `null` for no atlas.
   final AtlasLedger? atlasLedger;
@@ -247,6 +251,7 @@ final class RowRecorder {
           metrics: metrics,
           styleOf: _uiStyle,
           ledger: atlasLedger!,
+          zoom: zoom,
           maxPageBytes: atlasPageBytes,
         );
 
@@ -274,7 +279,9 @@ final class RowRecorder {
   Int32List _spriteColors = Int32List(0);
   // Nearest sampling: sprites map one texel to one device pixel, and it
   // measured ~4 % less raster time than bilinear (ADR 0012).
-  final _atlasPaint = Paint();
+  // Texels land on device pixels only at zoom 1.
+  late final _atlasPaint = Paint()
+    ..filterQuality = zoom == 1 ? FilterQuality.none : FilterQuality.low;
   final _fallback = <int>[];
 
   // Draws every run glyph of the row from the atlas, one drawRawAtlas per
@@ -387,7 +394,7 @@ final class RowRecorder {
     int count,
     bool only,
   ) {
-    final scale = 1 / metrics.devicePixelRatio;
+    final scale = 1 / atlas.scale;
     final left = -atlas.padX * scale;
     final top = -atlas.padTop * scale;
     final cell = metrics.width;

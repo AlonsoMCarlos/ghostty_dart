@@ -458,6 +458,40 @@ void main() {
       expect(find.text('${controller.cols}'), findsOneWidget);
     });
 
+    test('resizeShift tells how far a resize moved the text', () {
+      final shifts = <int>[];
+      late final VtTerminalController controller;
+      controller = VtTerminalController(
+        cols: 20,
+        rows: 10,
+        onResize: (_, _, _, _) => shifts.add(controller.resizeShift),
+      );
+      addTearDown(controller.dispose);
+
+      // Three lines and room below them: they stay.
+      controller
+        ..write('a\r\nb\r\nc')
+        ..resize(20, 6);
+      expect(controller.resizeShift, 0);
+
+      // The cursor is on the last row: losing two rows moves it up by two,
+      // and getting them back brings the scrollback down again.
+      controller
+        ..write('\r\nd\r\ne\r\nf')
+        ..resize(20, 4)
+        ..resize(20, 6);
+      expect(shifts, [0, -2, 2]);
+
+      // Scrolled back, the lines the user is reading stay where they are.
+      for (var i = 0; i < 30; i++) {
+        controller.write('line $i\r\n');
+      }
+      controller
+        ..scrollViewport(const ViewportScroll.top())
+        ..resize(20, 4);
+      expect(controller.resizeShift, 0);
+    });
+
     test('resize propagates to the terminal and onResize', () {
       final (:controller, output: _) = _recording();
       final calls = <List<int>>[];

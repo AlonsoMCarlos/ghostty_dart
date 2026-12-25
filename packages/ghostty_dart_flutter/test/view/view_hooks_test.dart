@@ -716,6 +716,54 @@ void main() {
       expect(state.globalCursorRect, Rect.zero);
     });
 
+    testWidgets('cells convert to and from global coordinates, under a scale '
+        'too', (tester) async {
+      setWindow(tester, width: 600, height: 400);
+      final h = createViewHarness(tester);
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: Transform.scale(
+              scale: 2,
+              alignment: Alignment.topLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 40, top: 30),
+                child: SizedBox(
+                  width: 200,
+                  height: 100,
+                  child: VtTerminalView(
+                    key: h.viewKey,
+                    controller: h.controller,
+                    textStyle: viewStyle,
+                    padding: const EdgeInsets.all(5),
+                    zoom: 2,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final state = h.viewKey.currentState!;
+      expect(state.cellSize, const Size(10, 10));
+      const cell = GridPoint.viewport(3, 2);
+      final rect = state.globalCellRect(cell);
+      expect(rect, const Rect.fromLTWH(150, 110, 20, 20));
+      expect(state.cellAt(rect.center), cell);
+      // The nearest cell of a 19 x 9 grid.
+      expect(state.cellAt(Offset.zero), const GridPoint.viewport(0, 0));
+      expect(
+        state.cellAt(const Offset(599, 399)),
+        const GridPoint.viewport(18, 8),
+      );
+      expect(
+        state.globalCursorRect,
+        state.globalCellRect(const GridPoint.viewport(0, 0)),
+      );
+    });
+
     testWidgets('hasInputConnection follows the keyboard', (tester) async {
       final h = await pumpHooked(tester);
       final state = h.viewKey.currentState!;
