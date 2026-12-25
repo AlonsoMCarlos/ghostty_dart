@@ -3,6 +3,7 @@
 // the geometry, the scroll controller and the selection per buffer.
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghostty_dart_xterm/xterm.dart';
@@ -48,6 +49,27 @@ Future<void> _ctrl(
   if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
   await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
   await tester.pump();
+}
+
+/// Jumps to the start as soon as it has a position with an extent.
+class _JumpingController extends ScrollController {
+  double? pixelRatio;
+
+  @override
+  ScrollPosition createScrollPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) {
+    pixelRatio = context.devicePixelRatio;
+    return super.createScrollPosition(physics, context, oldPosition);
+  }
+
+  @override
+  void attach(ScrollPosition position) {
+    super.attach(position);
+    if (position.hasContentDimensions) position.jumpTo(0);
+  }
 }
 
 void main() {
@@ -96,6 +118,24 @@ void main() {
       expect(controller.selection, isNull);
     });
 
+    testWidgets('a read-only view does not paste', (tester) async {
+      var pastes = 0;
+      await _pump(
+        tester,
+        TerminalView(
+          _terminal(),
+          textStyle: _style,
+          autofocus: true,
+          readOnly: true,
+          onPaste: () async => pastes++,
+        ),
+      );
+
+      await _ctrl(tester, LogicalKeyboardKey.keyV);
+
+      expect(pastes, 0);
+    });
+
     testWidgets('onCopy gets the selected text, not the clipboard', (
       tester,
     ) async {
@@ -128,6 +168,34 @@ void main() {
   });
 
   group('renderTerminal', () {
+    testWidgets('is right in a view that is turned', (tester) async {
+      final terminal = _terminal(30);
+      final key = GlobalKey<TerminalViewState>();
+      await _pump(
+        tester,
+        RotatedBox(
+          quarterTurns: 2,
+          child: TerminalView(
+            terminal,
+            key: key,
+            textStyle: _style,
+            padding: const EdgeInsets.only(left: 30, top: 10),
+          ),
+        ),
+      );
+      final geometry = key.currentState!.renderTerminal;
+      final top = terminal.buffer.scrollBack;
+
+      expect(
+        geometry.getOffset(CellOffset(2, top + 1)),
+        offsetMoreOrLessEquals(const Offset(50, 20)),
+      );
+      expect(
+        geometry.getCellOffset(const Offset(55, 25)),
+        CellOffset(2, top + 1),
+      );
+    });
+
     testWidgets('converts between cells and positions', (tester) async {
       final terminal = _terminal(30);
       final key = GlobalKey<TerminalViewState>();
@@ -287,13 +355,66 @@ void main() {
     ) async {
       final terminal = await pumpScrolled(tester);
 
+      scroll.jumpTo(100);
       terminal.write('\x1b[?1049h');
       await tester.pump();
       expect(scroll.position.maxScrollExtent, 0);
+      expect(scroll.offset, 0);
 
       terminal.write('\x1b[?1049l');
       await tester.pump();
-      expect(scroll.offset, 410);
+      expect(scroll.offset, 100, reason: 'back where the reader was');
+    });
+
+    testWidgets('follows a change of the text scale', (tester) async {
+      final terminal = await pumpScrolled(tester);
+      final view = TerminalView(
+        terminal,
+        textStyle: _style,
+        autoResize: false,
+        scrollController: scroll,
+      );
+      Future<void> scaled(double scale) => _pump(
+        tester,
+        MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+          child: view,
+        ),
+      );
+      await scaled(1);
+      final extent = scroll.position.maxScrollExtent;
+
+      await scaled(2);
+
+      expect(scroll.position.maxScrollExtent, 2 * extent);
+    });
+
+    testWidgets('a controller may read the display and scroll at once', (
+      tester,
+    ) async {
+      final terminal = await pumpScrolled(tester);
+      final other = _JumpingController();
+      addTearDown(other.dispose);
+      TerminalView view(ScrollController controller) => TerminalView(
+        terminal,
+        textStyle: _style,
+        scrollController: controller,
+      );
+
+      await _pump(tester, view(scroll));
+      await _pump(tester, view(other));
+      await tester.pump();
+
+      expect(other.pixelRatio, 1);
+      expect(other.offset, 0);
+      expect(topRow(tester), 0);
+
+      final first = _JumpingController();
+      addTearDown(first.dispose);
+      await _pump(tester, const SizedBox());
+      await _pump(tester, view(first));
+      expect(tester.takeException(), isNull);
+      expect(first.pixelRatio, 1);
     });
 
     testWidgets('can be replaced and removed', (tester) async {
@@ -355,5 +476,460 @@ void main() {
       expect(controller.selectionFor(terminal.altBuffer), isNull);
       expect(controller.selectionFor(_terminal(3).buffer), isNull);
     });
+  });
+
+  group('search highlights and underlines', () {
+    const red = Color(0xFFFF0000);
+
+    /// The colours of the middle of the cells of row 0.
+    Future<List<Color>> colors(WidgetTester tester, int cells) async {
+      await tester.pump();
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(const ValueKey('pixels')),
+      );
+      final data = await tester.runAsync(() async {
+        final image = await boundary.toImage();
+        final data = await image.toByteData();
+        image.dispose();
+        return data;
+      });
+      return [
+        for (var x = 0; x < cells; x++)
+          Color(0xFF000000 | data!.getUint32((5 * 200 + x * 10 + 5) * 4) >>> 8),
+      ];
+    }
+
+    Future<void> pump(
+      WidgetTester tester,
+      Terminal terminal,
+      TerminalController controller, {
+      TerminalTheme theme = TerminalThemes.defaultTheme,
+    }) => _pump(
+      tester,
+      RepaintBoundary(
+        key: const ValueKey('pixels'),
+        child: TerminalView(
+          terminal,
+          textStyle: _style,
+          controller: controller,
+          theme: theme,
+        ),
+      ),
+    );
+
+    testWidgets('the matches of a search are shown and follow the text', (
+      tester,
+    ) async {
+      // In the test font every character is a full block.
+      final terminal = _terminal()..write('\x1b[?25lab ab ab');
+      final controller = TerminalController();
+      addTearDown(controller.dispose);
+      var changes = 0;
+      controller.addListener(() => changes++);
+      await pump(tester, terminal, controller);
+      const theme = TerminalThemes.defaultTheme;
+      final plain = await colors(tester, 8);
+
+      controller.setSearchHighlights(terminal.buffer, [
+        for (final match in terminal.search('b a')) match.range,
+      ], currentIndex: 1);
+
+      expect(controller.searchHighlights, hasLength(2));
+      expect(controller.currentSearchHighlight, 1);
+      expect(changes, 1);
+      // The blanks show the background, the letters the text colour.
+      final shown = await colors(tester, 8);
+      expect(shown[0], plain[0]);
+      expect(shown[1], theme.searchHitForeground);
+      expect(shown[2], theme.searchHitBackground);
+      expect(shown[3], theme.searchHitForeground);
+      expect(shown[5], theme.searchHitBackgroundCurrent);
+
+      controller.setCurrentSearchHighlight(0);
+      expect(controller.currentSearchHighlight, 0);
+      final moved = await colors(tester, 8);
+      expect(moved[2], theme.searchHitBackgroundCurrent);
+      expect(moved[5], theme.searchHitBackground);
+
+      _writeLines(terminal, 0, 3);
+      final buffer = terminal.buffer;
+      expect(
+        controller.searchHighlights.first.rangeFor(buffer)!.begin,
+        const CellOffset(1, 0),
+      );
+      terminal.useAltBuffer();
+      expect(
+        controller.searchHighlights.first.rangeFor(terminal.buffer),
+        isNull,
+      );
+      terminal.useMainBuffer();
+
+      controller.clearSearchHighlights();
+      expect(controller.searchHighlights, isEmpty);
+      expect(controller.currentSearchHighlight, -1);
+      expect((await colors(tester, 3))[2], plain[2]);
+    });
+
+    testWidgets('they take the colours of a new theme', (tester) async {
+      final terminal = _terminal()..write('\x1b[?25l a');
+      final controller = TerminalController();
+      addTearDown(controller.dispose);
+      controller.setSearchHighlights(terminal.buffer, [
+        BufferRangeLine(const CellOffset(0, 0), const CellOffset(1, 0)),
+      ]);
+      await pump(tester, terminal, controller);
+      expect(
+        (await colors(tester, 1)).single,
+        TerminalThemes.defaultTheme.searchHitBackgroundCurrent,
+      );
+
+      const base = TerminalThemes.whiteOnBlack;
+      await pump(
+        tester,
+        terminal,
+        controller,
+        theme: TerminalTheme(
+          cursor: base.cursor,
+          selection: base.selection,
+          foreground: base.foreground,
+          background: base.background,
+          black: base.black,
+          white: base.white,
+          red: base.red,
+          green: base.green,
+          yellow: base.yellow,
+          blue: base.blue,
+          magenta: base.magenta,
+          cyan: base.cyan,
+          brightBlack: base.brightBlack,
+          brightRed: base.brightRed,
+          brightGreen: base.brightGreen,
+          brightYellow: base.brightYellow,
+          brightBlue: base.brightBlue,
+          brightMagenta: base.brightMagenta,
+          brightCyan: base.brightCyan,
+          brightWhite: base.brightWhite,
+          searchHitBackground: base.searchHitBackground,
+          searchHitBackgroundCurrent: red,
+          searchHitForeground: base.searchHitForeground,
+        ),
+      );
+      expect((await colors(tester, 1)).single, red);
+    });
+
+    test('ranges outside the buffer are left out', () {
+      final terminal = _terminal()..write('ab');
+      final controller = TerminalController();
+      addTearDown(controller.dispose);
+
+      controller.setSearchHighlights(terminal.buffer, [
+        BufferRangeLine(const CellOffset(0, 0), const CellOffset(1, 0)),
+        BufferRangeLine(const CellOffset(0, 0), const CellOffset(1, 9999)),
+      ], currentIndex: 7);
+
+      expect(controller.searchHighlights, hasLength(1));
+      expect(controller.currentSearchHighlight, 0);
+    });
+
+    testWidgets('an underline lasts until it is disposed', (tester) async {
+      final terminal = _terminal()..write('link');
+      final controller = TerminalController();
+      addTearDown(controller.dispose);
+      await pump(tester, terminal, controller);
+      final p2 = terminal.buffer.createAnchor(4, 0);
+
+      final underline = controller.underline(
+        p1: terminal.buffer.createAnchor(0, 0),
+        p2: p2,
+        color: red,
+      );
+
+      expect(controller.underlines, [underline]);
+      expect(
+        underline.rangeFor(terminal.buffer),
+        BufferRangeLine(const CellOffset(0, 0), const CellOffset(4, 0)),
+      );
+      underline.dispose();
+      expect(controller.underlines, isEmpty);
+      expect(p2.attached, isFalse);
+    });
+  });
+
+  group('pointer', () {
+    const clicks = '\x1b[?1000h\x1b[?1006h';
+
+    /// The middle of cell ([x], [y]).
+    Offset cell(int x, int y) => Offset(x * 10 + 5, y * 10 + 5);
+
+    /// What the program gets from now on.
+    List<String> outputOf(Terminal terminal) {
+      final output = <String>[];
+      terminal.onOutput = output.add;
+      return output;
+    }
+
+    testWidgets('onHover and onExit', (tester) async {
+      final terminal = _terminal(30);
+      final hovers = <CellOffset>[];
+      var exits = 0;
+      await _pump(
+        tester,
+        Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 100,
+            child: TerminalView(
+              terminal,
+              textStyle: _style,
+              onHover: (_, offset) => hovers.add(offset),
+              onExit: (_) => exits++,
+            ),
+          ),
+        ),
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: const Offset(150, 5));
+      await mouse.moveTo(cell(2, 1));
+      await mouse.moveTo(const Offset(150, 5));
+
+      expect(hovers, [CellOffset(2, terminal.buffer.scrollBack + 1)]);
+      expect(exits, 1);
+    });
+
+    testWidgets('a link opens with Ctrl and a click, which no program gets', (
+      tester,
+    ) async {
+      final terminal = _terminal()
+        ..write('$clicks\x1b]8;;https://a.example/\x07link\x1b]8;;\x07 text');
+      final links = <String>[];
+      final taps = <CellOffset>[];
+      await _pump(
+        tester,
+        TerminalView(
+          terminal,
+          textStyle: _style,
+          onHyperlinkTap: links.add,
+          onTapUp: (_, offset) => taps.add(offset),
+        ),
+      );
+      final output = outputOf(terminal);
+      Future<void> click(int x) =>
+          tester.tapAt(cell(x, 0), kind: PointerDeviceKind.mouse);
+
+      await click(1);
+      expect(links, isEmpty);
+      expect(output.join(), '\x1b[<0;2;1M\x1b[<0;2;1m');
+      output.clear();
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await click(1);
+      expect(links, ['https://a.example/']);
+      expect(taps, [const CellOffset(1, 0)]);
+      expect(output, isEmpty);
+
+      await click(6);
+      expect(links, hasLength(1));
+      expect(output.join(), '\x1b[<16;7;1M\x1b[<16;7;1m');
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    });
+
+    testWidgets('the mouse shows that a link would open', (tester) async {
+      final terminal = _terminal()
+        ..write('\x1b]8;;https://a.example/\x07link\x1b]8;;\x07 text');
+      await _pump(
+        tester,
+        TerminalView(terminal, textStyle: _style, onHyperlinkTap: (_) {}),
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: cell(1, 0));
+      Future<MouseCursor?> cursor() async {
+        await tester.pump();
+        return RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
+      }
+
+      await mouse.moveTo(cell(2, 0));
+      expect(await cursor(), SystemMouseCursors.text);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      expect(await cursor(), SystemMouseCursors.click);
+      await mouse.moveTo(cell(7, 0));
+      expect(await cursor(), SystemMouseCursors.text);
+      await mouse.moveTo(cell(2, 0));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      expect(await cursor(), SystemMouseCursors.text);
+    });
+
+    testWidgets('onLongPressStart instead of selecting', (tester) async {
+      final terminal = _terminal(30);
+      final controller = TerminalController();
+      addTearDown(controller.dispose);
+      final presses = <CellOffset>[];
+      await _pump(
+        tester,
+        TerminalView(
+          terminal,
+          textStyle: _style,
+          controller: controller,
+          onLongPressStart: (_, offset) => presses.add(offset),
+        ),
+      );
+      await tester.longPressAt(cell(0, 1));
+
+      expect(presses, [CellOffset(0, terminal.buffer.scrollBack + 1)]);
+      expect(controller.selection, isNull);
+    });
+
+    testWidgets(
+      'dragOverridesMouseReporting selects and still reports clicks',
+      (tester) async {
+        final terminal = _terminal()..write('hello world$clicks');
+        final controller = TerminalController();
+        addTearDown(controller.dispose);
+        await _pump(
+          tester,
+          TerminalView(
+            terminal,
+            textStyle: _style,
+            controller: controller,
+            dragOverridesMouseReporting: true,
+          ),
+        );
+        final output = outputOf(terminal);
+
+        final mouse = await tester.startGesture(
+          cell(0, 0) - const Offset(4, 0),
+          kind: PointerDeviceKind.mouse,
+        );
+        expect(output, isEmpty);
+        await mouse.moveTo(cell(4, 0) + const Offset(4, 0));
+        await mouse.up();
+        expect(output, isEmpty);
+        expect(terminal.buffer.getText(controller.selection), 'hello');
+
+        await tester.pump(const Duration(seconds: 1));
+        await tester.tapAt(cell(8, 0), kind: PointerDeviceKind.mouse);
+        expect(output.join(), '\x1b[<0;9;1M\x1b[<0;9;1m');
+      },
+    );
+
+    testWidgets('a click after a drag is not the click the drag kept back', (
+      tester,
+    ) async {
+      final terminal = _terminal()..write('hello world$clicks');
+      final taps = <CellOffset>[];
+      await _pump(
+        tester,
+        TerminalView(
+          terminal,
+          textStyle: _style,
+          dragOverridesMouseReporting: true,
+          onTapUp: (_, cell) => taps.add(cell),
+        ),
+      );
+      final output = outputOf(terminal);
+      final mouse = await tester.startGesture(
+        cell(0, 0),
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.moveTo(cell(4, 0));
+      await mouse.up();
+
+      terminal.write('\x1b[?1000l');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tapAt(cell(8, 0), kind: PointerDeviceKind.mouse);
+
+      expect(output, isEmpty);
+      expect(taps, [const CellOffset(8, 0)]);
+    });
+
+    testWidgets('shiftOverridesMouseReporting keeps Shift for the view', (
+      tester,
+    ) async {
+      // XTSHIFTESCAPE: the program wants the mouse with Shift too.
+      final terminal = _terminal()..write('hello$clicks\x1b[>1s');
+      Future<void> pump({required bool overrides}) => _pump(
+        tester,
+        TerminalView(
+          terminal,
+          textStyle: _style,
+          shiftOverridesMouseReporting: overrides,
+        ),
+      );
+      final output = outputOf(terminal);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+
+      await pump(overrides: false);
+      await tester.tapAt(cell(1, 0), kind: PointerDeviceKind.mouse);
+      expect(output, isNotEmpty);
+      output.clear();
+
+      await pump(overrides: true);
+      await tester.tapAt(cell(1, 0), kind: PointerDeviceKind.mouse);
+      expect(output, isEmpty);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    });
+
+    testWidgets('mouseWheelSensitivity repeats the reports, not the scroll', (
+      tester,
+    ) async {
+      final terminal = _terminal(50);
+      await _pump(
+        tester,
+        TerminalView(terminal, textStyle: _style, mouseWheelSensitivity: 3),
+      );
+      final output = outputOf(terminal);
+      Future<void> wheelUp() => tester.sendEventToBinding(
+        PointerScrollEvent(
+          position: cell(1, 1),
+          scrollDelta: const Offset(0, -10),
+        ),
+      );
+      int firstRow() => tester
+          .state<TerminalViewState>(find.byType(TerminalView))
+          .renderTerminal
+          .getCellOffset(Offset.zero)
+          .y;
+      final bottom = firstRow();
+
+      await wheelUp();
+      expect(firstRow(), bottom - 1);
+
+      terminal.write(clicks);
+      await wheelUp();
+      expect(output.join(), '\x1b[<64;2;2M' * 3);
+    });
+
+    testWidgets('touchScrollLinesPerWheelEvent groups the rows of a finger', (
+      tester,
+    ) async {
+      final terminal = _terminal()..write(clicks);
+      await _pump(
+        tester,
+        TerminalView(
+          terminal,
+          textStyle: _style,
+          touchScrollLinesPerWheelEvent: 3,
+        ),
+      );
+      final output = outputOf(terminal);
+      final finger = await tester.startGesture(cell(1, 1));
+      await finger.moveBy(const Offset(0, 50));
+      await finger.moveBy(const Offset(0, 20));
+      expect(output.join(), startsWith('\x1b[<64;'));
+      expect('M'.allMatches(output.join()), hasLength(2));
+      await finger.cancel();
+    });
+  });
+
+  test('clipboardTerminalShortcuts and isFingerPointer', () {
+    expect(clipboardTerminalShortcuts.values, [
+      isA<CopySelectionTextIntent>(),
+      isA<PasteTextIntent>(),
+      isA<SelectAllTextIntent>(),
+    ]);
+    expect(isFingerPointer(PointerDeviceKind.stylus), isTrue);
+    expect(isFingerPointer(PointerDeviceKind.mouse), isFalse);
+    expect(isFingerPointer(null), isFalse);
   });
 }

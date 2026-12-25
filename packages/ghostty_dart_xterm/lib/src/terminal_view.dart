@@ -8,6 +8,9 @@
 // scrollController follows and moves libghostty-vt's viewport. Adds members
 // of xterm2 5.6.0 with that package's names and types (ADR 0016).
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:ghostty_dart/ghostty_dart.dart'
     show
@@ -99,6 +102,15 @@ class TerminalView extends StatefulWidget {
     this.simulateScroll = true,
     this.onPaste,
     this.onCopy,
+    this.onHover,
+    this.onExit,
+    this.onHyperlinkTap,
+    this.onLongPressStart,
+    this.cursorBlink,
+    this.mouseWheelSensitivity = 1,
+    this.touchScrollLinesPerWheelEvent = 1,
+    this.shiftOverridesMouseReporting = false,
+    this.dragOverridesMouseReporting = false,
   });
 
   /// The underlying terminal that this widget renders.
@@ -221,6 +233,43 @@ class TerminalView extends StatefulWidget {
   /// clipboard. From xterm2.
   final Future<void> Function(String text)? onCopy;
 
+  /// Called when a mouse moves over the terminal with no button pressed, with
+  /// the cell under it. From xterm2.
+  final void Function(PointerHoverEvent, CellOffset)? onHover;
+
+  /// Called when a mouse leaves the terminal. From xterm2.
+  final void Function(PointerExitEvent)? onExit;
+
+  /// Called with the address of a link (OSC 8) when it is clicked with Ctrl
+  /// (Command on iOS and macOS) held. The program does not get that click. The
+  /// terminal opens nothing by itself. From xterm2.
+  final void Function(String uri)? onHyperlinkTap;
+
+  /// Called for a long press of a finger, to open a menu, for example, instead
+  /// of selecting the word under it. From xterm2.
+  final void Function(LongPressStartDetails, CellOffset)? onLongPressStart;
+
+  /// Whether the cursor blinks while the view has the focus; `null`, the
+  /// default, follows the program. From xterm2.
+  final bool? cursorBlink;
+
+  /// How many times each step of the mouse wheel is reported to a program that
+  /// tracks the mouse, from 1 to 10. From xterm2.
+  final int mouseWheelSensitivity;
+
+  /// How many rows a finger moves for each step of the wheel that a program
+  /// gets when it does its own scrolling, from 1 to 10. From xterm2.
+  final int touchScrollLinesPerWheelEvent;
+
+  /// Whether Shift selects and scrolls here even if the program asked for the
+  /// events of the mouse with Shift held (XTSHIFTESCAPE). From xterm2.
+  final bool shiftOverridesMouseReporting;
+
+  /// Whether a drag of the primary button selects here even while the program
+  /// tracks the mouse. The program still gets the clicks, when the button is
+  /// released. From xterm2.
+  final bool dragOverridesMouseReporting;
+
   @override
   State<TerminalView> createState() => TerminalViewState();
 }
@@ -241,12 +290,21 @@ class TerminalViewState extends State<TerminalView> {
 
   SelectionMode? _builtSelectionMode;
 
-  late final _pasteAction = CallbackAction<PasteTextIntent>(
-    onInvoke: (_) => _paste(),
-  );
-  late final _copyAction = CallbackAction<CopySelectionTextIntent>(
-    onInvoke: (_) => _copy(),
-  );
+  /// The press that the program did not get, for its click
+  /// ([TerminalView.dragOverridesMouseReporting]).
+  VtMouseEvent? _withheldPress;
+
+  /// The rows that a finger moved and that no step of the wheel has yet.
+  int _touchRows = 0;
+
+  /// Where the mouse is, while the view opens links.
+  Offset? _hovered;
+
+  /// Whether a click there would open a link.
+  bool _isOverLink = false;
+
+  late final _pasteAction = _ReplacingAction<PasteTextIntent>(_paste);
+  late final _copyAction = _ReplacingAction<CopySelectionTextIntent>(_copy);
 
   /// Which state shows each terminal, to clear its device pixel ratio only
   /// while it is still this view's.
@@ -255,6 +313,7 @@ class TerminalViewState extends State<TerminalView> {
   @override
   void initState() {
     super.initState();
+    HardwareKeyboard.instance.addHandler(_onKeyboardKey);
     _controller = widget.controller ?? TerminalController();
     _controller.addListener(_onControllerChanged);
     _bindTerminal();
@@ -294,6 +353,7 @@ class TerminalViewState extends State<TerminalView> {
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKeyboardKey);
     _controller.removeListener(_onControllerChanged);
     terminalControllerBinding(_controller).detach(_vt);
     if (widget.controller == null) {
@@ -374,23 +434,30 @@ class TerminalViewState extends State<TerminalView> {
       cursorStyle: _cursorStyle(widget.cursorType),
       alwaysShowCursor: widget.alwaysShowCursor,
       backgroundOpacity: widget.backgroundOpacity,
-      mouseCursor: widget.mouseCursor,
+      cursorBlink: widget.cursorBlink,
+      mouseCursor: _isOverLink ? SystemMouseCursors.click : widget.mouseCursor,
       keyboardType: widget.keyboardType,
       keyboardAppearance: widget.keyboardAppearance,
       deleteDetection: widget.deleteDetection,
       // xterm pastes without asking.
       onUnsafePaste: _pasteAnyway,
-      onTapUp: widget.onTapUp == null ? null : _onTapUp,
+      onTapUp: _onTapUp,
       onSecondaryTapDown: widget.onSecondaryTapDown == null
           ? null
           : _onSecondaryTapDown,
       onSecondaryTapUp: widget.onSecondaryTapUp == null
           ? null
           : _onSecondaryTapUp,
+      onLongPressStart: widget.onLongPressStart == null
+          ? null
+          : _onLongPressStart,
       onTerminalKey: _onTerminalKey,
       onTerminalText: _onTerminalText,
       mouseReportFilter: _mouseReportFilter,
       onTerminalMouse: _onTerminalMouse,
+      onTerminalScroll: _wheelSteps == 1 && _touchRowsPerStep == 1
+          ? null
+          : _onTerminalScroll,
       wordBoundaryCodepoints: widget.terminal.wordSeparators?.toList(),
       rectangleSelection: _controller.selectionMode == SelectionMode.block,
     );
@@ -400,14 +467,24 @@ class TerminalViewState extends State<TerminalView> {
         if (widget.onPaste != null) PasteTextIntent: _pasteAction,
         if (widget.onCopy != null) CopySelectionTextIntent: _copyAction,
       },
-      child: scrollController == null
-          ? view
-          : ScrollBridge(
-              controller: scrollController,
-              vt: _vt,
-              rowHeight: () => renderTerminal.cellSize.height,
-              child: view,
-            ),
+      child: MouseRegion(
+        opaque: false,
+        onHover: _onHover,
+        onExit: _onExit,
+        child: Listener(
+          // The view has seen the button go up already.
+          onPointerUp: (_) => _withheldPress = null,
+          onPointerCancel: (_) => _withheldPress = null,
+          child: scrollController == null
+              ? view
+              : ScrollBridge(
+                  controller: scrollController,
+                  vt: _vt,
+                  rowHeight: () => renderTerminal.cellSize.height,
+                  child: view,
+                ),
+        ),
+      ),
     );
   }
 
@@ -468,7 +545,20 @@ class TerminalViewState extends State<TerminalView> {
   }
 
   void _onTapUp(TapUpDetails details, GridPoint cell) {
-    widget.onTapUp?.call(details, _bufferOffset(cell));
+    final press = _withheldPress;
+    _withheldPress = null;
+    if (press != null) {
+      _reportMouse(press, cell);
+      _reportMouse(press.copyWith(action: MouseAction.release), cell);
+      return;
+    }
+    final offset = _bufferOffset(cell);
+    if (_linkAt(offset) case final link?) widget.onHyperlinkTap?.call(link);
+    widget.onTapUp?.call(details, offset);
+  }
+
+  void _onLongPressStart(LongPressStartDetails details, GridPoint cell) {
+    widget.onLongPressStart?.call(details, _bufferOffset(cell));
   }
 
   void _onSecondaryTapDown(TapDownDetails details, GridPoint cell) {
@@ -477,6 +567,48 @@ class TerminalViewState extends State<TerminalView> {
 
   void _onSecondaryTapUp(TapUpDetails details, GridPoint cell) {
     widget.onSecondaryTapUp?.call(details, _bufferOffset(cell));
+  }
+
+  /* Links and hover */
+
+  /// The link at [offset] if a click there now would open it.
+  String? _linkAt(CellOffset offset) {
+    if (widget.onHyperlinkTap == null || _vt.isDisposed) return null;
+    final keyboard = HardwareKeyboard.instance;
+    final isApple = switch (defaultTargetPlatform) {
+      TargetPlatform.iOS || TargetPlatform.macOS => true,
+      _ => false,
+    };
+    final isHeld = isApple ? keyboard.isMetaPressed : keyboard.isControlPressed;
+    return isHeld ? widget.terminal.hyperlinkAt(offset) : null;
+  }
+
+  void _onHover(PointerHoverEvent event) {
+    _hovered = event.localPosition;
+    _updateLinkCursor();
+    widget.onHover?.call(
+      event,
+      renderTerminal.getCellOffset(event.localPosition),
+    );
+  }
+
+  void _onExit(PointerExitEvent event) {
+    _hovered = null;
+    _updateLinkCursor();
+    widget.onExit?.call(event);
+  }
+
+  bool _onKeyboardKey(KeyEvent event) {
+    _updateLinkCursor();
+    return false;
+  }
+
+  void _updateLinkCursor() {
+    final position = _hovered;
+    final isOverLink =
+        position != null &&
+        _linkAt(renderTerminal.getCellOffset(position)) != null;
+    if (isOverLink != _isOverLink) setState(() => _isOverLink = isOverLink);
   }
 
   /* Keys and text (custom input handlers) */
@@ -554,7 +686,22 @@ class TerminalViewState extends State<TerminalView> {
   bool _mouseReportFilter(VtMouseEvent event) {
     final controller = _controller;
     if (controller.suspendedPointerInputs) return false;
+    if (widget.shiftOverridesMouseReporting && event.modifiers.hasShift) {
+      return false;
+    }
     final button = event.button;
+    if (event.action == MouseAction.press && button == MouseButton.left) {
+      final ratio = View.of(context).devicePixelRatio;
+      final cell = renderTerminal.getCellOffset(
+        Offset(event.x, event.y) / ratio,
+      );
+      if (_linkAt(cell) != null) return false;
+      if (widget.dragOverridesMouseReporting &&
+          controller.shouldSendPointerInput(PointerInput.tap)) {
+        _withheldPress = event;
+        return false;
+      }
+    }
     // xterm 4.0.0 reports the wheel whatever pointerInputs say.
     if (button != null && _wheelButtons.containsKey(button)) return true;
     return switch (event.action) {
@@ -565,6 +712,42 @@ class TerminalViewState extends State<TerminalView> {
       ),
       MouseAction.unknown => false,
     };
+  }
+
+  /// Reports [event] as the view would.
+  void _reportMouse(VtMouseEvent event, GridPoint cell) {
+    if (_vt.isDisposed) return;
+    if (_onTerminalMouse(event, cell) == null) _vt.sendMouse(event);
+  }
+
+  int get _wheelSteps => widget.mouseWheelSensitivity.clamp(1, 10);
+
+  int get _touchRowsPerStep =>
+      widget.touchScrollLinesPerWheelEvent.clamp(1, 10);
+
+  /// Scrolls by other than one step of the wheel for each row, if the program
+  /// gets them.
+  bool _onTerminalScroll(VtTerminalScrollEvent event) {
+    if (widget.readOnly) return false;
+    final terminal = widget.terminal;
+    final reports =
+        terminal.mouseMode.reportScroll &&
+        (!HardwareKeyboard.instance.isShiftPressed ||
+            terminal.mouseShiftCaptureMode &&
+                !widget.shiftOverridesMouseReporting);
+    var rows = event.rows;
+    if (isFingerPointer(event.kind)) {
+      if (event.phase == VtTerminalScrollPhase.start) _touchRows = 0;
+      if (!reports && !terminal.isUsingAltBuffer) return false;
+      _touchRows += rows;
+      rows = _touchRows ~/ _touchRowsPerStep;
+      _touchRows = _touchRows.remainder(_touchRowsPerStep);
+    } else {
+      if (!reports) return false;
+      rows *= _wheelSteps;
+    }
+    _viewKey.currentState?.scrollRows(rows, cell: event.cell);
+    return true;
   }
 
   /// A mouse report for a custom mouse handler, through
@@ -631,3 +814,17 @@ VtTerminalTheme _vtTheme(TerminalTheme theme) => VtTerminalTheme(
   searchHitBackgroundCurrent: theme.searchHitBackgroundCurrent,
   searchHitForeground: theme.searchHitForeground,
 );
+
+/// Does [_run] in place of the view's own action, whenever that one is
+/// enabled: a read-only view pastes nothing.
+class _ReplacingAction<T extends Intent> extends Action<T> {
+  _ReplacingAction(this._run);
+
+  final Future<void> Function() _run;
+
+  @override
+  bool isEnabled(T intent) => callingAction?.isEnabled(intent) ?? false;
+
+  @override
+  Future<void> invoke(T intent) => _run();
+}
