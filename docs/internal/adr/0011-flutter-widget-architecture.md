@@ -239,3 +239,12 @@ With libghostty-vt 1.0.x (`source: system`) neither applies, and the behaviour i
 3. **A program gets one screen of rows per fling at most** (`maxProgramInertiaRows`): every row is an arrow key or a wheel report, and a program works through hundreds of them long after the finger stopped. The scrollback has no limit.
 4. **`onTerminalScroll` sees rows before the router does**, whatever their route or device, and may consume them. An app that decides late gives them back with `VtTerminalViewState.scrollRows`, on the view and not on the controller, because a wheel report needs the view's geometry. Dragging the scrollbar's thumb is not a scroll of rows and stays out. With a hook the view claims every vertical drag.
 5. **`VtTerminalController.onReply`** gets the replies to queries, size reports and focus reports; without it they go to `onOutput`, as before.
+
+## Amendment (2026-12-25, selection handles)
+
+**Decision.** This takes "mobile selection handles" off the Deferred list.
+
+1. A touch or stylus long press that selects a word shows a handle at each end. A mouse press, or an empty selection, takes them away: a selection made by the mouse or by the app has none.
+2. They are children of the view, over the grid and under the scrollbar, and not in an `Overlay`: the view keeps working without that ancestor, and the handles scroll, move and scale with the text in the same frame. The price is that nothing can be drawn (or touched) outside the view, so a handle that would hang below the last row or left of the first column is moved inside, over the text.
+3. The look comes from Flutter's `TextSelectionControls` (`VtTerminalView.selectionControls`), so an app passes Material's or Cupertino's; the default is a drop in the cursor's colour, because `lib/` imports neither library. The toolbar of those controls is not used: the app decides what copies.
+4. A handle claims its pointer at once (an enclosing list or page view would win a vertical drag otherwise), and its touch is not a tap on the terminal, so it does not open the keyboard. Past the top or the bottom of the grid the viewport scrolls a row every 50 ms.

@@ -91,7 +91,7 @@ class _TerminalPageState extends State<TerminalPage> {
   and rows are drawn with `drawRawAtlas`, which makes screens full of new
   text cheap. Pass `textRendering: VtTextRendering.paragraphs` for exact
   paragraph shaping and coverage (fonts that change glyphs by context, a
-  view shown under a scale transform, or to rule the atlas out while
+  view whose scale animates, or to rule the atlas out while
   debugging a rendering difference). Wide characters, emoji, grapheme
   clusters and box drawing are paragraphs on both paths.
 - **Rendering caches are bounded per view** by `cacheBudget` (default
@@ -114,7 +114,17 @@ class _TerminalPageState extends State<TerminalPage> {
 - `readOnly: true` sends nothing to the program; selection and scrolling
   still work.
 - Touch screens: add `VtTerminalKeyToolbar(controller: ...)` for Esc, Ctrl,
-  Alt, Tab and arrows.
+  Alt, Tab and arrows. A long press selects a word and shows handles; pass
+  `selectionControls: materialTextSelectionControls` for your app's look.
+- A drag goes on with inertia, which sends a program one screen of rows at
+  most (`maxProgramInertiaRows`). `onTerminalScroll` sees every scroll by
+  rows first: return `true` to consume it, and give rows back later with
+  `VtTerminalViewState.scrollRows`.
+- Inside an `InteractiveViewer`, set `zoom:` to its scale when the gesture
+  ends, not on every update: each value rasterises the glyphs again.
+- `VtTerminalViewState` has `cellSize`, `cellAt(globalPosition)` and
+  `globalCellRect(cell)` for popups and overlays, and
+  `controller.resizeShift` tells how many rows a resize moved the text.
 
 ## Connecting a real shell
 

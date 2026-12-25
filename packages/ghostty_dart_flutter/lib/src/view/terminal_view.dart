@@ -16,6 +16,7 @@ import '../seams/controller_seams.dart';
 import '../seams/read_only_seams.dart';
 import '../seams/terminal_geometry.dart';
 import '../seams/terminal_seams.dart';
+import '../selection/selection_handles.dart';
 import 'flood_pacing.dart';
 import 'terminal_semantics.dart';
 
@@ -122,6 +123,7 @@ class VtTerminalView extends StatefulWidget {
     this.onTerminalScroll,
     this.scrollPhysics,
     this.maxProgramInertiaRows,
+    this.selectionControls,
     this.wordBoundaryCodepoints,
     this.rectangleSelection = false,
   }) : assert(
@@ -424,6 +426,13 @@ class VtTerminalView extends StatefulWidget {
   /// rows), and 0 stops with the finger. The scrollback has no limit.
   final int? maxProgramInertiaRows;
 
+  /// The look of the handles that a long press shows at both ends of the
+  /// selection, for example `materialTextSelectionControls` or
+  /// `cupertinoTextSelectionControls`; `null` draws drops in the cursor's
+  /// colour. [emptyTextSelectionControls] shows none. Only the handles are
+  /// used, not the toolbar.
+  final TextSelectionControls? selectionControls;
+
   /// The codepoints that end a word when a double click or a long press
   /// selects one; `null` uses libghostty's default set (whitespace and
   /// common punctuation). For example `' ()[]{}'.runes.toList()`.
@@ -476,6 +485,12 @@ class VtTerminalViewState extends State<VtTerminalView> {
   TerminalGeometry? _geometry;
 
   late final _selectAllAction = _SelectAllAction(this);
+
+  /// Whether the selection was made by touch, and gets handles.
+  final _touchSelection = ValueNotifier<bool>(false);
+
+  /// The last pointer that pressed a selection handle.
+  int? _handlePointer;
 
   // A touch press that may become a tap (shows the soft keyboard).
   int? _tapPointer;
@@ -595,6 +610,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
       _seams = ControllerSeams(widget.controller)
         ..addListener(_onControllerChanged);
       _readOnlySeams = null;
+      _touchSelection.value = false;
       // The focus moves from one program to the other (DEC 1004); the
       // seams ignore a disposed controller.
       if (_focusNode.hasFocus && !widget.readOnly) {
@@ -646,6 +662,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
     // Children unmount first, so the Focus widget has let go of it.
     _ownFocusNode?.dispose();
     _composing.dispose();
+    _touchSelection.dispose();
     super.dispose();
   }
 
@@ -715,7 +732,9 @@ class VtTerminalViewState extends State<VtTerminalView> {
         event.timeStamp - _tapDownTime < kLongPressTimeout;
     _tapPointer = null;
     _tapDown = null;
-    if (isTap && !(_pointerKey.currentState?.pressStoppedInertia ?? false)) {
+    if (isTap &&
+        event.pointer != _handlePointer &&
+        !(_pointerKey.currentState?.pressStoppedInertia ?? false)) {
       requestKeyboard();
     }
   }
@@ -870,6 +889,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
           onScroll: widget.onTerminalScroll,
           physics: widget.scrollPhysics,
           maxProgramInertiaRows: widget.maxProgramInertiaRows,
+          touchSelection: _touchSelection,
           wordBoundaryCodepoints: widget.wordBoundaryCodepoints,
           rectangleSelection: widget.rectangleSelection,
           child: TerminalInputScope(
@@ -910,6 +930,15 @@ class VtTerminalViewState extends State<VtTerminalView> {
               cacheBudget: widget.cacheBudget,
             ),
           ),
+        ),
+        TerminalSelectionHandles(
+          source: _seams,
+          pointer: pointer,
+          viewport: _seams,
+          geometry: geometry,
+          active: _touchSelection,
+          controls: widget.selectionControls,
+          onPointerDown: (event) => _handlePointer = event.pointer,
         ),
         TerminalScrollbar(
           viewport: _seams,

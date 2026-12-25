@@ -109,6 +109,7 @@ class TerminalPointerScope extends StatefulWidget {
     this.onScroll,
     this.physics,
     this.maxProgramInertiaRows,
+    this.touchSelection,
     this.wordBoundaryCodepoints,
     this.rectangleSelection = false,
   });
@@ -166,6 +167,10 @@ class TerminalPointerScope extends StatefulWidget {
   /// The most rows one drag's inertia sends to the program; `null` for as
   /// many as the grid has.
   final int? maxProgramInertiaRows;
+
+  /// Set to whether the last selection gesture was a touch (or stylus) long
+  /// press rather than a mouse.
+  final ValueNotifier<bool>? touchSelection;
 
   /// The codepoints that end a word for double-click and long-press word
   /// selection; `null` uses libghostty's default set. Changing it creates
@@ -511,6 +516,7 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
     widget.onPointerDown?.call(event);
     if (_pointer.isDisposed || !_isMouse(event)) return;
     if (_activePointer != null && _activePointer != event.pointer) return;
+    widget.touchSelection?.value = false;
     _activePointer = event.pointer;
     _lastLocal = event.localPosition;
     final modifiers = currentKeyModifiers();
@@ -971,7 +977,9 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
     );
     _wordStart = word?.start.pointIn(PointSpace.screen);
     _wordEnd = word?.end.pointIn(PointSpace.screen);
-    if (word != null) _pointer.selection = word;
+    if (word == null) return;
+    _pointer.selection = word;
+    widget.touchSelection?.value = true;
   }
 
   /// Extends the long-pressed word to the pointer, from the word's far end

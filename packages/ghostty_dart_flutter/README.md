@@ -111,6 +111,13 @@ Future<void> main() async {
 }
 ```
 
+**On touch screens** a drag scrolls with the platform's inertia, and a long
+press selects a word, with handles to adjust the selection
+(`selectionControls:` takes your app's own). Inside an `InteractiveViewer`,
+pass its scale as `zoom:` when a pinch ends and the text stays sharp.
+`onTerminalScroll:` lets the app take a scroll over, for example to page
+through a remote history.
+
 On native platforms, images sent with the [Kitty graphics protocol](https://sw.kovidgoyal.net/kitty/graphics-protocol/)
 (`kitten icat`, `timg`, file manager previews) are drawn in the grid,
 animations included. Most tools send PNG, which libghostty-vt decodes

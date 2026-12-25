@@ -1,4 +1,4 @@
-<!-- source: README.md@a90668ec552403f7d47c9981f06198fa7ea2d5ff -->
+<!-- source: README.md@d7db90c57a39139b5ca61336ac7a8888d719d3b9 -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_flutter/README.md) | **Español**
 
 # ghostty_dart_flutter
@@ -118,6 +118,14 @@ Future<void> main() async {
   runApp(const MyApp());
 }
 ```
+
+**En pantallas táctiles**, arrastrar desplaza el texto con la inercia de la
+plataforma, y una pulsación larga selecciona una palabra, con tiradores para
+ajustar la selección (`selectionControls:` acepta los de tu aplicación).
+Dentro de un `InteractiveViewer`, pasa su escala en `zoom:` al terminar el
+pellizco y el texto se mantiene nítido. Con `onTerminalScroll:` la aplicación
+puede hacerse cargo de un desplazamiento, por ejemplo para paginar un
+historial remoto.
 
 En las plataformas nativas, las imágenes enviadas con el [protocolo de gráficos de Kitty](https://sw.kovidgoyal.net/kitty/graphics-protocol/)
 (`kitten icat`, `timg`, las vistas previas de los gestores de archivos) se
