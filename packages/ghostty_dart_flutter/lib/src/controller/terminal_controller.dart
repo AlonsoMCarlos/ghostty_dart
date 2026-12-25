@@ -45,10 +45,10 @@ typedef VtTerminalResizeCallback =
 ///
 /// ## Callbacks
 ///
-/// [onOutput], [onBell] and [onTitleChanged] are never called while the
-/// terminal is parsing: events raised during [writeBytes] are queued and
-/// delivered, in order, after the terminal returns. A callback may
-/// therefore call [write] again (a local echo, for example); what that
+/// [onOutput], [onReply], [onBell] and [onTitleChanged] are never called
+/// while the terminal is parsing: events raised during [writeBytes] are
+/// queued and delivered, in order, after the terminal returns. A callback
+/// may therefore call [write] again (a local echo, for example); what that
 /// raises is delivered after the events already queued.
 ///
 /// ## Notifications
@@ -105,6 +105,7 @@ class VtTerminalController extends ChangeNotifier {
     int? imageStorageLimit,
     VtTerminalTheme theme = VtTerminalTheme.defaultTheme,
     this.onOutput,
+    this.onReply,
     this.onResize,
     this.onBell,
     this.onTitleChanged,
@@ -173,6 +174,17 @@ class VtTerminalController extends ChangeNotifier {
   /// [VtTerminalOutputCallback]. Without it, output is discarded.
   VtTerminalOutputCallback? onOutput;
 
+  /// Receives, instead of [onOutput], the bytes the user did not cause:
+  /// replies to the program's queries (cursor position, device attributes,
+  /// colours...), the size reports of DEC mode 2048 and the focus reports of
+  /// [sendFocus].
+  ///
+  /// The program expects them as much as the user's input, so forward them
+  /// to the same place. Set this when several terminals show one program, as
+  /// clients of a shared session do: only one of them may answer, and the
+  /// others drop these bytes. `null`, the default, sends them to [onOutput].
+  VtTerminalOutputCallback? onReply;
+
   /// Called after [resize] changed the grid; see [VtTerminalResizeCallback].
   VtTerminalResizeCallback? onResize;
 
@@ -221,6 +233,10 @@ class VtTerminalController extends ChangeNotifier {
   int _depth = 0;
   bool _flushing = false;
   final _pending = ListQueue<void Function()>();
+
+  /// Whether the terminal is writing a paste, which leaves through the same
+  /// callback as its replies.
+  bool _pasting = false;
 
   /// Whether [dispose] has been called.
   bool get isDisposed => _disposed;
@@ -551,7 +567,13 @@ class VtTerminalController extends ChangeNotifier {
   PasteResult paste(String text, {bool allowUnsafe = false}) {
     final vt = _checked;
     final result = _guard(() {
-      final result = vt.pasteText(text, allowUnsafe: allowUnsafe);
+      _pasting = true;
+      final PasteResult result;
+      try {
+        result = vt.pasteText(text, allowUnsafe: allowUnsafe);
+      } finally {
+        _pasting = false;
+      }
       if (result == PasteResult.pasted) _scrollToBottomForInput();
       return result;
     });
@@ -580,7 +602,9 @@ class VtTerminalController extends ChangeNotifier {
   void sendFocus({required bool focused}) {
     final vt = _checked;
     if (!vt.isModeEnabled(TerminalMode.focusEvent)) return;
-    _emit(encodeFocusEvent(focused ? VtFocusEvent.gained : VtFocusEvent.lost));
+    _emitReply(
+      encodeFocusEvent(focused ? VtFocusEvent.gained : VtFocusEvent.lost),
+    );
   }
 
   // ---------------------------------------------------------------------
@@ -824,6 +848,9 @@ class VtTerminalController extends ChangeNotifier {
 
   void _emit(Uint8List bytes) => _deliver(() => onOutput?.call(bytes));
 
+  void _emitReply(Uint8List bytes) =>
+      _deliver(() => (onReply ?? onOutput)?.call(bytes));
+
   void _sendUserInput(Uint8List bytes, {required bool scroll}) {
     final scrolled = scroll && _scrollToBottomForInput();
     _emit(bytes);
@@ -846,7 +873,11 @@ class VtTerminalController extends ChangeNotifier {
       ..onWritePty = (data) {
         // The library reuses its buffer after the callback returns.
         final copy = Uint8List.fromList(data);
-        self.target?._emit(copy);
+        final controller = self.target;
+        if (controller == null) return;
+        controller._pasting
+            ? controller._emit(copy)
+            : controller._emitReply(copy);
       }
       ..onBell = () {
         self.target?._deliver(() => self.target?.onBell?.call());

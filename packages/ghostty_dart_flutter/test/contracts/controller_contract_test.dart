@@ -118,6 +118,62 @@ void main() {
       expect(output, ['\x1b[I', '\x1b[O']);
     });
 
+    group('onReply', () {
+      ({VtTerminalController controller, List<String> log}) recordingBoth() {
+        final log = <String>[];
+        final controller = _recording().controller
+          ..onOutput = ((data) => log.add('input ${latin1.decode(data)}'))
+          ..onReply = ((data) => log.add('reply ${latin1.decode(data)}'));
+        return (controller: controller, log: log);
+      }
+
+      test('takes what the terminal sends by itself', () {
+        final (:controller, :log) = recordingBoth();
+        controller
+          ..write('\x1b[6n\x1b[?1004h\x1b[?2048h')
+          ..sendFocus(focused: true)
+          ..resize(30, 6, cellWidthPx: 8, cellHeightPx: 16);
+        expect(log, [
+          'reply \x1b[1;1R',
+          'reply \x1b[I',
+          'reply \x1b[48;6;30;96;240t',
+        ]);
+      });
+
+      test('leaves what the user does to onOutput', () {
+        final (:controller, :log) = recordingBoth();
+        controller
+          ..write('\x1b[?1000h\x1b[?1006h')
+          ..sendText('a')
+          ..sendKey(const VtKeyEvent(key: VtKey.enter))
+          ..paste('b')
+          ..sendMouse(
+            const VtMouseEvent(
+              action: MouseAction.press,
+              button: MouseButton.left,
+              x: 0,
+              y: 0,
+            ),
+          );
+        expect(log, [
+          'input a',
+          'input \r',
+          'input b',
+          startsWith('input \x1b[<0;'),
+        ]);
+      });
+
+      test('keeps the order of a reply raised while a paste is sent', () {
+        final (:controller, :log) = recordingBoth();
+        controller.onOutput = (data) {
+          log.add('input ${latin1.decode(data)}');
+          controller.write('\x1b[6n');
+        };
+        controller.paste('b');
+        expect(log, ['input b', 'reply \x1b[1;1R']);
+      });
+    });
+
     test('events raised from a callback come after the queued ones', () {
       final (:controller, :output) = _recording();
       controller.onOutput = (data) {

@@ -68,6 +68,9 @@ class _TerminalPageState extends State<TerminalPage> {
 - **Never call `controller.terminal.write`** or dispose
   `controller.terminal`; go through the controller so the view is notified
   and the output callbacks are delivered.
+- **Several terminals on one program** (clients of a shared session): give
+  all but one an `onReply` that drops the bytes, so that only one answers
+  the program's queries. Without `onReply`, replies go to `onOutput`.
 - **Callbacks are never re-entrant.** `onOutput`, `onBell` and
   `onTitleChanged` are delivered after the terminal finishes parsing, so a
   callback may call `write` again (a local echo).
