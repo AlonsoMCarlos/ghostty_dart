@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.12](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.11...ghostty_dart_flutter-v0.1.12) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ghostty_dart_flutter:** send Return once on iOS ([7afc8a2](https://github.com/AlonsoMCarlos/ghostty_dart/commit/7afc8a2bf5501cb748b756d9dd0ae7e9237c6861))
+
 ## [0.1.11](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.10...ghostty_dart_flutter-v0.1.11) (2026-12-25)
 
 
