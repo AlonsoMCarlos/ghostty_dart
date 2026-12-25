@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.10](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.9...ghostty_dart_flutter-v0.1.10) (2026-12-25)
+
+
+### Bug Fixes
+
+* **flutter:** accept ohos in the default shortcut switch ([#36](https://github.com/AlonsoMCarlos/ghostty_dart/issues/36)) ([6c4a659](https://github.com/AlonsoMCarlos/ghostty_dart/commit/6c4a659b3c6901e21f749184caff5d8a9a869190))
+* **ghostty_dart_flutter:** scroll with pointers of unknown kind ([398a1f7](https://github.com/AlonsoMCarlos/ghostty_dart/commit/398a1f71db9dbad4968082a3da970ec0b52f15f4))
+* **input:** do not reset the editing state while the IME composes ([#39](https://github.com/AlonsoMCarlos/ghostty_dart/issues/39)) ([5536e3b](https://github.com/AlonsoMCarlos/ghostty_dart/commit/5536e3bc1e30a5eca0accaefd02da46b41349321))
+
 ## [0.1.9](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.8...ghostty_dart_flutter-v0.1.9) (2026-12-25)
 
 
