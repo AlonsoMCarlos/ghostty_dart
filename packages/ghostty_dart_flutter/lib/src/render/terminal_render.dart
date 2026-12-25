@@ -52,7 +52,7 @@ class TerminalRenderWidget extends LeafRenderObjectWidget {
     this.zoom = 1,
     this.cursorStyle,
     this.alwaysShowCursor = false,
-    this.cursorGlide = true,
+    this.cursorGlide = false,
     this.cursorGlideDuration = defaultCursorGlideDuration,
     this.barCursorThicknessFraction = defaultBarCursorThicknessFraction,
     this.cursorBlink,
@@ -103,7 +103,7 @@ class TerminalRenderWidget extends LeafRenderObjectWidget {
   final bool alwaysShowCursor;
 
   /// Whether the cursor glides between cells when it moves instead of
-  /// jumping: eased with a smoothstep over [cursorGlideDuration], on by
+  /// jumping: eased with a smoothstep over [cursorGlideDuration], off by
   /// default. The glide starts from the cursor's currently drawn position,
   /// so a move in the middle of a glide carries on from there. It follows
   /// the cursor's cell even while the cursor is hidden (scrolled out, or in
@@ -278,7 +278,7 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
     double zoom = 1,
     VtCursorStyle? cursorStyle,
     bool alwaysShowCursor = false,
-    bool cursorGlide = true,
+    bool cursorGlide = false,
     Duration cursorGlideDuration = defaultCursorGlideDuration,
     double barCursorThicknessFraction = defaultBarCursorThicknessFraction,
     bool? cursorBlink,

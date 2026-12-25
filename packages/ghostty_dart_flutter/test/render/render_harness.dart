@@ -105,7 +105,7 @@ final class RenderHarness {
     bool hideCursor = false,
     VtCursorStyle? cursorStyle,
     bool alwaysShowCursor = false,
-    bool cursorGlide = true,
+    bool cursorGlide = false,
     Duration cursorGlideDuration = defaultCursorGlideDuration,
     double backgroundOpacity = 1,
     TerminalGeometry? geometry,
@@ -189,6 +189,7 @@ Future<RenderHarness> pumpRenderer(
   VtTerminalTheme theme = VtTerminalTheme.defaultTheme,
   int cacheBudget = RenderTerminal.defaultCacheBudget,
   VtTextRendering textRendering = VtTextRendering.atlas,
+  bool cursorGlide = false,
 }) async {
   tester.view.devicePixelRatio = devicePixelRatio;
   tester.view.physicalSize = const Size(8000, 4000);
@@ -215,6 +216,10 @@ Future<RenderHarness> pumpRenderer(
     cacheBudget,
     textRendering,
   );
-  await harness.rebuild(textStyle: textStyle, focused: focused);
+  await harness.rebuild(
+    textStyle: textStyle,
+    focused: focused,
+    cursorGlide: cursorGlide,
+  );
   return harness;
 }

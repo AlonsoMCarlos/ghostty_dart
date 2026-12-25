@@ -687,7 +687,7 @@ void main() {
     testWidgets('glides between cells with smoothstep and carries on', (
       tester,
     ) async {
-      final h = await pumpRenderer(tester, initial: 'ab');
+      final h = await pumpRenderer(tester, initial: 'ab', cursorGlide: true);
       expect(h.render.debugCursorCell, const Offset(2, 0));
 
       await h.write('\x1b[1;5H'); // cell x = 4
@@ -709,8 +709,8 @@ void main() {
     });
 
     testWidgets('glides while the cursor is hidden', (tester) async {
-      final h = await pumpRenderer(tester, initial: 'ab');
-      await h.rebuild(hideCursor: true);
+      final h = await pumpRenderer(tester, initial: 'ab', cursorGlide: true);
+      await h.rebuild(hideCursor: true, cursorGlide: true);
       expect(h.render.debugPaintedCursor, isNull);
 
       h.controller.write('\x1b[1;9H'); // cell x = 8
@@ -721,15 +721,17 @@ void main() {
       expect(h.render.debugCursorCell, const Offset(8, 0));
 
       // Shown again, it is already at the new cell: no jump animation.
-      await h.rebuild(hideCursor: false);
+      await h.rebuild(hideCursor: false, cursorGlide: true);
       expect(h.render.debugPaintedCursor, VtCursorStyle.block);
       expect(h.render.debugCursorCell, const Offset(8, 0));
       expect(h.render.debugGliding, isFalse);
     });
 
-    testWidgets('cursorGlide false snaps to the cell', (tester) async {
+    testWidgets('cursorGlide is off by default and snaps to the cell', (
+      tester,
+    ) async {
       final h = await pumpRenderer(tester, initial: 'ab');
-      await h.rebuild(cursorGlide: false);
+      expect(h.render.cursorGlide, isFalse);
       h.controller.write('\x1b[1;9H'); // cell x = 8
       await tester.pump();
       expect(h.render.debugCursorCell, const Offset(8, 0));
