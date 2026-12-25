@@ -1,4 +1,4 @@
-<!-- source: README.md@5aa86718a100f331b032c028ee5367a9a9d935a7 -->
+<!-- source: README.md@1298a8354a1dac76a92ebd59302cd6cebc777186 -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/README.md) | **Español**
 
 # ghostty_dart_xterm
@@ -50,7 +50,8 @@ pasan de `xterm` a este paquete cambiando el *import*.
 | Plataforma | Estado | Probado |
 |---|---|---|
 | Linux, macOS, Windows | ✅ | Tests en CI en las tres |
-| Android, iOS | ⚠️ | Aún no probado en un dispositivo |
+| Android | ✅ | A mano en un móvil arm64 con Android 16: Gboard, desplazamiento y selección táctiles; no en CI |
+| iOS | ⚠️ | Aún no probado en un dispositivo |
 | Web (compilada a JavaScript y a WebAssembly) | ✅ | Pruebas en Chrome en CI |
 
 ## Inicio rápido

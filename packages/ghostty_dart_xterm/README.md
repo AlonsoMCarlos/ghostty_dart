@@ -48,7 +48,8 @@ changing their import.
 | Platform | Status | Tested |
 |---|---|---|
 | Linux, macOS, Windows | ✅ | Tests in CI on all three |
-| Android, iOS | ⚠️ | Not yet tried on a device |
+| Android | ✅ | By hand on an arm64 phone with Android 16: Gboard, touch scrolling and selection; not in CI |
+| iOS | ⚠️ | Not yet tried on a device |
 | Web (JavaScript and WebAssembly builds) | ✅ | Tests in Chrome in CI |
 
 ## Quick start
