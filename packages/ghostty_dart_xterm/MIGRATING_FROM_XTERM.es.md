@@ -1,4 +1,4 @@
-<!-- source: MIGRATING_FROM_XTERM.md@d85d8c26941a4d07a1e3c6296d6aa78c901a62fc -->
+<!-- source: MIGRATING_FROM_XTERM.md@803b387e656c90460208e207234b528b682ee5a6 -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/MIGRATING_FROM_XTERM.md) | **Español**
 
 # Migrar desde xterm 4.0.0
@@ -277,6 +277,12 @@ Lo que ya puedes usar, además de todo lo que tiene xterm:
 | `Terminal.isPasteSafe` | La misma regla |
 | `TerminalView.onPaste`, `onCopy` | Se aplican también a un atajo tuyo que envíe `PasteTextIntent` o `CopySelectionTextIntent` |
 | `TerminalController.selectionFor`, `Buffer.ownsAnchor` | Igual |
+| `terminal.search(...)` | Busca en el búfer activo, historial incluido; como mucho 1000 coincidencias si no pasas `maxResults` |
+| `TerminalController.setSearchHighlights`, `setCurrentSearchHighlight`, `underline` | Igual |
+| `TerminalView.onHyperlinkTap`, `Terminal.hyperlinkAt` | Ctrl+clic (Cmd en las plataformas de Apple) en un enlace OSC 8. Lo abre tu aplicación: comprueba antes la dirección, porque la elige el programa |
+| `TerminalView.onHover`, `onExit`, `onLongPressStart`, `cursorBlink`, `mouseWheelSensitivity`, `touchScrollLinesPerWheelEvent` | Igual |
+| `TerminalView.shiftOverridesMouseReporting`, `dragOverridesMouseReporting` | Igual |
+| `Terminal.onCurrentDirectoryChange`, `onNotification`, `onProgressReport`, `onSemanticPrompt` | Se llaman cuando la salida escrita ya se ha interpretado, como las demás *callbacks* |
 
 Lo que conviene revisar en tu código:
 
@@ -294,15 +300,26 @@ Lo que conviene revisar en tu código:
   sustituye los caracteres de control y envía los saltos de línea como
   retornos de carro. Pegar con el atajo de la propia vista sí limpia el
   texto.
+- **Los atajos por defecto son los de xterm 4.0.0**: Ctrl+V pega y Ctrl+A
+  lo selecciona todo, mientras que xterm2 pide además Mayús, y ninguna tecla
+  desplaza la vista ni salta a un *prompt*. Pasa tus propios `shortcuts:`
+  para cambiarlos.
+- **Un programa que pregunta si el tema es claro u oscuro** sólo recibe
+  respuesta si defines `onColorSchemeQuery`; llama a
+  `reportColorSchemeChange` cuando cambie.
+- **`Buffer.clear` lo borra todo**, como en xterm 4.0.0. xterm2 conserva la
+  línea del *prompt*.
 - **`TerminalController()` informa de los toques por defecto**, no de los
   toques y el desplazamiento; la rueda llega siempre al programa que la
   pide.
 - **`buffer.lines.evictedCount` no existe.** La vista mantiene el sitio del
   lector mientras se descartan líneas antiguas; para seguir una celda, usa
   `buffer.createAnchor`.
-- La búsqueda, los hipervínculos, los subrayados, la extensión de pintado y
-  las *callbacks* de integración con la shell están previstos
-  ([#66](https://github.com/AlonsoMCarlos/ghostty_dart/issues/66)).
+- **No hay extensión de pintado** (`TerminalView.paintExtension`): ejecuta
+  tu código en cada celda de cada fotograma. Los resaltados y los subrayados
+  cubren la mayoría de los usos; para el resto, pinta encima de la vista con
+  un `CustomPaint` y `TerminalViewState.renderTerminal`.
+- ZModem (`zmodem.dart`) no está incluido.
 
 ## 6. Si algo no funciona
 

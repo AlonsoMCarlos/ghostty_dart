@@ -262,6 +262,12 @@ What you can use today, besides everything xterm has:
 | `Terminal.isPasteSafe` | The same rule |
 | `TerminalView.onPaste`, `onCopy` | They also apply to a shortcut of your own that sends `PasteTextIntent` or `CopySelectionTextIntent` |
 | `TerminalController.selectionFor`, `Buffer.ownsAnchor` | The same |
+| `terminal.search(...)` | The active buffer, scrollback included; at most 1000 matches unless you pass `maxResults` |
+| `TerminalController.setSearchHighlights`, `setCurrentSearchHighlight`, `underline` | The same |
+| `TerminalView.onHyperlinkTap`, `Terminal.hyperlinkAt` | Ctrl+click (Cmd on Apple platforms) on an OSC 8 link. The app opens it: check the address first, because the program chose it |
+| `TerminalView.onHover`, `onExit`, `onLongPressStart`, `cursorBlink`, `mouseWheelSensitivity`, `touchScrollLinesPerWheelEvent` | The same |
+| `TerminalView.shiftOverridesMouseReporting`, `dragOverridesMouseReporting` | The same |
+| `Terminal.onCurrentDirectoryChange`, `onNotification`, `onProgressReport`, `onSemanticPrompt` | Called once the written output is parsed, like every other callback |
 
 What to check in your code:
 
@@ -277,14 +283,23 @@ What to check in your code:
 - **`Terminal.paste` sends the text as it is**, as xterm 4.0.0 does. xterm2
   replaces control characters and sends line feeds as carriage returns.
   Pasting from the view's own shortcut does clean the text.
+- **The default shortcuts are xterm 4.0.0's**: Ctrl+V pastes and Ctrl+A
+  selects all, where xterm2 also wants Shift, and no keys scroll or go to a
+  prompt. Pass your own `shortcuts:` to change them.
+- **A program that asks for light or dark** gets an answer only if you set
+  `onColorSchemeQuery`; call `reportColorSchemeChange` when it changes.
+- **`Buffer.clear` clears everything**, as in xterm 4.0.0. xterm2 keeps the
+  line of the prompt.
 - **`TerminalController()` reports taps by default**, not taps and scrolls;
   the wheel always reaches a program that asks for it.
 - **`buffer.lines.evictedCount` does not exist.** The view keeps the
   reader's place while old lines are dropped; to follow a cell, use
   `buffer.createAnchor`.
-- Search, hyperlinks, underlines, the paint extension and the shell
-  integration callbacks are planned
-  ([#66](https://github.com/AlonsoMCarlos/ghostty_dart/issues/66)).
+- **There is no paint extension** (`TerminalView.paintExtension`): it runs
+  your code for every cell of every frame. Highlights and underlines cover
+  most uses; for the rest, paint over the view with a `CustomPaint` and
+  `TerminalViewState.renderTerminal`.
+- ZModem (`zmodem.dart`) is not included.
 
 ## 6. If something does not work
 

@@ -90,13 +90,23 @@ for input and `terminal.onOutputBytes` for output. Set **either**
 ## Coming from xterm2
 
 The package adds members of `xterm2` 5.6.0 with the same names
-(`onClipboardStore`, `onClipboardQuery`, `Terminal.isPasteSafe`,
-`TerminalView.onPaste` and `onCopy`, `TerminalController.selectionFor`) and
-keeps xterm 4.0.0's behaviour where the two differ: `Terminal.paste` does not
-clean the text, and the view writes no OSC 52 text to the clipboard by itself
-(set `onClipboardStore`). Look every other member up in `COMPATIBILITY_XTERM2.md`: ❌ is
-planned, 🚫 will not come. `buffer.lines.evictedCount` does not exist; use
-`buffer.createAnchor` to follow a cell.
+(clipboard callbacks, `onPaste` and `onCopy`, `terminal.search`, search
+highlights and underlines, `onHyperlinkTap`, pointer options, shell
+integration callbacks) and keeps xterm 4.0.0's behaviour where the two differ:
+
+- `Terminal.paste` does not clean the text, and `Buffer.clear` keeps no line.
+- The view writes no OSC 52 text to the clipboard by itself (set
+  `onClipboardStore`) and does not answer whether the theme is dark (set
+  `onColorSchemeQuery`).
+- The default shortcuts are xterm's (Ctrl+V, Ctrl+A).
+- `onHyperlinkTap` gives an address that the program chose: check it before
+  opening it.
+- `buffer.lines.evictedCount` does not exist (use `buffer.createAnchor` to
+  follow a cell), nor does `TerminalView.paintExtension` (paint over the view
+  with `TerminalViewState.renderTerminal`).
+
+Look every other member up in `COMPATIBILITY_XTERM2.md`: ❌ is planned, 🚫 will
+not come.
 
 ## When something looks wrong
 
