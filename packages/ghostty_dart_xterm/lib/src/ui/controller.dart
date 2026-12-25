@@ -10,7 +10,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:ghostty_dart/ghostty_dart.dart'
-    show GridPoint, PointSpace, VtTerminalSelection;
+    show GridPoint, PointSpace, TerminalScreen, VtTerminalSelection;
 import 'package:ghostty_dart_flutter/ghostty_dart_flutter.dart'
     show VtTerminalController, VtTerminalHighlight, VtTerminalTheme;
 
@@ -22,6 +22,7 @@ import '../core/buffer/range.dart';
 import '../core/buffer/range_block.dart';
 import '../core/buffer/range_line.dart';
 import '../core/buffer/terminal_engine.dart';
+import '../core/buffer/tracked_anchor.dart';
 import '../terminal.dart';
 import 'controller_binding.dart';
 import 'pointer_input.dart';
@@ -106,8 +107,17 @@ class TerminalController with ChangeNotifier {
   bool _changingEngine = false;
 
   // What the widget paints for each TerminalHighlight, TerminalUnderline and
-  // TerminalSearchHighlight.
-  final _nativeHighlights = <Object, VtTerminalHighlight>{};
+  // TerminalSearchHighlight, and the anchors it was made from.
+  final _nativeHighlights = <Object, _NativeHighlight>{};
+
+  // The screen last seen: highlights of the other one are not painted.
+  TerminalScreen? _screen;
+
+  bool _disposed = false;
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
 
   // The theme that the search highlights are painted in.
   VtTerminalTheme? _searchTheme;
@@ -209,10 +219,7 @@ class TerminalController with ChangeNotifier {
 
   /// Clears the current selection.
   void clearSelection() {
-    _selectionBase?.dispose();
-    _selectionBase = null;
-    _selectionExtent?.dispose();
-    _selectionExtent = null;
+    _disposeSelectionAnchors();
     _anchorSelection = false;
     final vt = _liveEngine;
     if (vt != null) _changeEngine(vt, vt.clearSelection);
@@ -258,13 +265,13 @@ class TerminalController with ChangeNotifier {
 
     _highlights.add(highlight);
     _addNativeHighlight(highlight);
-    notifyListeners();
-
+    // Before a listener gets the chance to dispose it.
     highlight.registerCallback(() {
       _highlights.remove(highlight);
-      _nativeHighlights.remove(highlight)?.dispose();
-      notifyListeners();
+      _removeNative(highlight);
+      _notify();
     });
+    notifyListeners();
 
     return highlight;
   }
@@ -280,12 +287,12 @@ class TerminalController with ChangeNotifier {
     final underline = TerminalUnderline(this, p1: p1, p2: p2, color: color);
     _underlines.add(underline);
     _addNativeUnderline(underline);
-    notifyListeners();
     underline.registerCallback(() {
       _underlines.remove(underline);
-      _nativeHighlights.remove(underline)?.dispose();
-      notifyListeners();
+      _removeNative(underline);
+      _notify();
     });
+    notifyListeners();
     return underline;
   }
 
@@ -340,17 +347,25 @@ class TerminalController with ChangeNotifier {
   }
 
   void _disposeSearchHighlights() {
-    for (final highlight in _searchHighlights) {
-      _nativeHighlights.remove(highlight)?.dispose();
-      highlight.dispose();
-    }
+    final highlights = List.of(_searchHighlights);
     _searchHighlights.clear();
     _currentSearchHighlight = -1;
+    for (final highlight in highlights) {
+      _removeNative(highlight);
+      highlight.dispose();
+    }
   }
 
+  /// Removes the highlights and the underlines, and frees the anchors that the
+  /// controller owns. The selection on the screen stays.
   @override
   void dispose() {
+    _disposed = true;
+    for (final range in [..._highlights, ..._underlines]) {
+      range.dispose();
+    }
     _disposeSearchHighlights();
+    _disposeSelectionAnchors();
     final vt = _vt;
     if (vt != null) _detach(vt);
     super.dispose();
@@ -370,23 +385,43 @@ class TerminalController with ChangeNotifier {
     _vt = vt;
     if (vt.isDisposed) return;
     vt.addListener(_onEngineChanged);
-    if (_selectionBase != null && _selectionExtent != null) {
+    if (_isShown(_selectionBase, vt) && _isShown(_selectionExtent, vt)) {
       _pushAnchorSelection();
     } else {
       _anchorSelection = false;
       _lastSeen = _readScreenSelection(vt);
     }
+    _searchTheme = vt.theme;
+    _screen = vt.terminal.activeScreen;
+    _addNativeHighlights();
+  }
+
+  void _addNativeHighlights() {
     _highlights.forEach(_addNativeHighlight);
     _underlines.forEach(_addNativeUnderline);
-    _searchTheme = vt.theme;
     _searchHighlights.forEach(_addNativeSearchHighlight);
+  }
+
+  /// Follows what the anchors cannot tell: stops painting the ranges that
+  /// `Buffer.clear` detached, and paints those of a screen that is back.
+  void _updateNativeHighlights(VtTerminalController vt) {
+    final screen = vt.terminal.activeScreen;
+    final isOtherScreen = screen != _screen;
+    _screen = screen;
+    final detached = [
+      for (final MapEntry(key: owner, value: native)
+          in _nativeHighlights.entries)
+        if (_isReleased(native.p1) || _isReleased(native.p2)) owner,
+    ];
+    detached.forEach(_removeNative);
+    if (isOtherScreen) _addNativeHighlights();
   }
 
   void _detach(VtTerminalController vt) {
     if (!identical(_vt, vt)) return;
     vt.removeListener(_onEngineChanged);
     for (final native in _nativeHighlights.values) {
-      native.dispose();
+      native.highlight.dispose();
     }
     _nativeHighlights.clear();
     _vt = null;
@@ -398,6 +433,7 @@ class TerminalController with ChangeNotifier {
     if (_changingEngine) return;
     final vt = _liveEngine;
     if (vt == null) return;
+    _updateNativeHighlights(vt);
     if (_searchHighlights.isNotEmpty && vt.theme != _searchTheme) {
       _searchTheme = vt.theme;
       _searchHighlights.forEach(_repaintSearchHighlight);
@@ -409,12 +445,16 @@ class TerminalController with ChangeNotifier {
       // Someone else replaced the selection (the user, select all): it
       // is no longer the one the anchors describe.
       _anchorSelection = false;
-      _selectionBase?.dispose();
-      _selectionBase = null;
-      _selectionExtent?.dispose();
-      _selectionExtent = null;
+      _disposeSelectionAnchors();
     }
     notifyListeners();
+  }
+
+  void _disposeSelectionAnchors() {
+    _selectionBase?.dispose();
+    _selectionBase = null;
+    _selectionExtent?.dispose();
+    _selectionExtent = null;
   }
 
   /// Runs [change] on [vt] without treating its notification as an
@@ -433,16 +473,12 @@ class TerminalController with ChangeNotifier {
   void _pushAnchorSelection() {
     final vt = _liveEngine;
     if (vt == null) return;
-    _anchorSelection = true;
     final base = _selectionBase;
     final extent = _selectionExtent;
-    final cells = base != null && extent != null && base.attached
-        ? extent.attached
-              ? _inclusiveCells(
-                  _createRange(base.offset, extent.offset),
-                  vt.cols,
-                )
-              : null
+    // Anchors of another terminal or screen select nothing here.
+    _anchorSelection = _isShown(base, vt) && _isShown(extent, vt);
+    final cells = _anchorSelection && base!.attached && extent!.attached
+        ? _inclusiveCells(_createRange(base.offset, extent.offset), vt.cols)
         : null;
     _changeEngine(vt, () {
       vt.selection = cells == null
@@ -473,18 +509,18 @@ class TerminalController with ChangeNotifier {
 
   void _addNativeHighlight(TerminalHighlight highlight) => _addNative(
     highlight,
-    highlight.range,
+    (highlight.p1, highlight.p2),
     (vt, start, end) => vt.addHighlight(start, end, color: highlight.color),
   );
 
   void _addNativeUnderline(TerminalUnderline underline) => _addNative(
     underline,
-    underline.range,
+    (underline.p1, underline.p2),
     (vt, start, end) => vt.addUnderline(start, end, color: underline.color),
   );
 
   void _addNativeSearchHighlight(TerminalSearchHighlight highlight) =>
-      _addNative(highlight, highlight._range, (vt, start, end) {
+      _addNative(highlight, (highlight.p1, highlight.p2), (vt, start, end) {
         final theme = vt.theme;
         final isCurrent = identical(
           highlight,
@@ -501,38 +537,66 @@ class TerminalController with ChangeNotifier {
       });
 
   void _repaintSearchHighlight(TerminalSearchHighlight highlight) {
-    _nativeHighlights.remove(highlight)?.dispose();
+    _removeNative(highlight);
     _addNativeSearchHighlight(highlight);
   }
 
-  /// Has the widget paint [range] for [owner] as [add] does.
+  void _removeNative(Object owner) {
+    final native = _nativeHighlights.remove(owner);
+    if (native == null) return;
+    final vt = _liveEngine;
+    if (vt == null) return native.highlight.dispose();
+    _changeEngine(vt, native.highlight.dispose);
+  }
+
+  /// Has the widget paint the cells between [anchors] for [owner] as [add]
+  /// does, if they are on the screen.
   void _addNative(
     Object owner,
-    BufferRange? range,
+    (CellAnchor, CellAnchor) anchors,
     VtTerminalHighlight Function(VtTerminalController, GridPoint, GridPoint)
     add,
   ) {
     final vt = _liveEngine;
-    if (vt == null || range == null || _nativeHighlights.containsKey(owner)) {
-      return;
-    }
+    if (vt == null || _nativeHighlights.containsKey(owner)) return;
+    final (p1, p2) = anchors;
+    if (!_isShown(p1, vt) || !_isShown(p2, vt)) return;
+    if (!p1.attached || !p2.attached) return;
     // An empty range paints nothing, as in xterm.
-    final cells = _inclusiveCells(range, vt.cols);
+    final cells = _inclusiveCells(
+      BufferRangeLine(p1.offset, p2.offset),
+      vt.cols,
+    );
     if (cells == null) return;
-    try {
-      _changeEngine(vt, () {
-        _nativeHighlights[owner] = add(
-          vt,
-          GridPoint.screen(cells.$1.x, cells.$1.y),
-          GridPoint.screen(cells.$2.x, cells.$2.y),
-        );
-      });
-    } on RangeError {
-      // The range is outside the terminal's screen (for example anchors of
-      // another terminal); there is nothing to paint.
-    }
+    _changeEngine(vt, () {
+      final highlight = add(
+        vt,
+        GridPoint.screen(cells.$1.x, cells.$1.y),
+        GridPoint.screen(cells.$2.x, cells.$2.y),
+      );
+      _nativeHighlights[owner] = (p1: p1, p2: p2, highlight: highlight);
+    });
   }
 }
+
+typedef _NativeHighlight = ({
+  CellAnchor p1,
+  CellAnchor p2,
+  VtTerminalHighlight highlight,
+});
+
+/// Whether [anchor] is in the buffer that [vt] shows now.
+bool _isShown(CellAnchor? anchor, VtTerminalController vt) {
+  final lines = anchor == null ? null : bufferLinesOf(anchor);
+  return lines != null &&
+      identical(lines.engine?.controller, vt) &&
+      lines.isActive;
+}
+
+/// Whether [anchor] no longer follows any cell. Cheap: it asks nothing of the
+/// engine, whose own highlight already follows a cell that left the scrollback.
+bool _isReleased(CellAnchor anchor) =>
+    anchor is TrackedCellAnchor && anchor.ref.isDisposed;
 
 /// The first and last cell (both inclusive) of xterm's [range], whose end
 /// is exclusive, on a screen [cols] wide; `null` for an empty range.
@@ -687,9 +751,6 @@ class TerminalSearchHighlight {
 
   /// The end, exclusive.
   final CellAnchor p2;
-
-  BufferRangeLine? get _range =>
-      p1.attached && p2.attached ? BufferRangeLine(p1.offset, p2.offset) : null;
 
   /// The cells of the match if they are in [buffer], else `null`.
   BufferRangeLine? rangeFor(Buffer buffer) => _rangeIn(buffer, p1, p2);

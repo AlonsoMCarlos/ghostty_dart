@@ -338,6 +338,10 @@ class TerminalViewState extends State<TerminalView> {
       _controller.addListener(_onControllerChanged);
       terminalControllerBinding(_controller).attach(_vt);
     }
+    if (!identical(oldWidget.terminal, widget.terminal) ||
+        widget.onHyperlinkTap == null) {
+      _isOverLink = false;
+    }
     if (!identical(oldWidget.terminal, widget.terminal)) {
       _releaseTerminal(oldWidget.terminal);
       terminalControllerBinding(_controller).detach(_vt);
@@ -435,7 +439,7 @@ class TerminalViewState extends State<TerminalView> {
       alwaysShowCursor: widget.alwaysShowCursor,
       backgroundOpacity: widget.backgroundOpacity,
       cursorBlink: widget.cursorBlink,
-      mouseCursor: _isOverLink ? SystemMouseCursors.click : widget.mouseCursor,
+      mouseCursor: widget.mouseCursor,
       keyboardType: widget.keyboardType,
       keyboardAppearance: widget.keyboardAppearance,
       deleteDetection: widget.deleteDetection,
@@ -462,6 +466,14 @@ class TerminalViewState extends State<TerminalView> {
       rectangleSelection: _controller.selectionMode == SelectionMode.block,
     );
     final scrollController = widget.scrollController;
+    final content = scrollController == null
+        ? view
+        : ScrollBridge(
+            controller: scrollController,
+            vt: _vt,
+            rowHeight: () => renderTerminal.cellSize.height,
+            child: view,
+          );
     return Actions(
       actions: {
         if (widget.onPaste != null) PasteTextIntent: _pasteAction,
@@ -475,14 +487,21 @@ class TerminalViewState extends State<TerminalView> {
           // The view has seen the button go up already.
           onPointerUp: (_) => _withheldPress = null,
           onPointerCancel: (_) => _withheldPress = null,
-          child: scrollController == null
-              ? view
-              : ScrollBridge(
-                  controller: scrollController,
-                  vt: _vt,
-                  rowHeight: () => renderTerminal.cellSize.height,
-                  child: view,
+          child: Stack(
+            fit: StackFit.passthrough,
+            children: [
+              content,
+              // Over the view, whose own cursor tells whether the program gets
+              // the clicks: it does not get this one.
+              if (_isOverLink)
+                const Positioned.fill(
+                  child: MouseRegion(
+                    opaque: false,
+                    cursor: SystemMouseCursors.click,
+                  ),
                 ),
+            ],
+          ),
         ),
       ),
     );
@@ -586,6 +605,7 @@ class TerminalViewState extends State<TerminalView> {
   void _onHover(PointerHoverEvent event) {
     _hovered = event.localPosition;
     _updateLinkCursor();
+    if (_vt.isDisposed) return;
     widget.onHover?.call(
       event,
       renderTerminal.getCellOffset(event.localPosition),
@@ -607,6 +627,8 @@ class TerminalViewState extends State<TerminalView> {
     final position = _hovered;
     final isOverLink =
         position != null &&
+        widget.onHyperlinkTap != null &&
+        !_vt.isDisposed &&
         _linkAt(renderTerminal.getCellOffset(position)) != null;
     if (isOverLink != _isOverLink) setState(() => _isOverLink = isOverLink);
   }
@@ -691,12 +713,17 @@ class TerminalViewState extends State<TerminalView> {
     }
     final button = event.button;
     if (event.action == MouseAction.press && button == MouseButton.left) {
-      final ratio = View.of(context).devicePixelRatio;
+      final ratio = terminalInternals(widget.terminal).viewDevicePixelRatio;
       final cell = renderTerminal.getCellOffset(
-        Offset(event.x, event.y) / ratio,
+        Offset(event.x, event.y) / (ratio ?? 1),
       );
       if (_linkAt(cell) != null) return false;
+      // With Shift the view would extend the selection, and the click would
+      // never reach the program.
+      final extendsSelection =
+          event.modifiers.hasShift && _vt.selection != null;
       if (widget.dragOverridesMouseReporting &&
+          !extendsSelection &&
           controller.shouldSendPointerInput(PointerInput.tap)) {
         _withheldPress = event;
         return false;
@@ -732,7 +759,8 @@ class TerminalViewState extends State<TerminalView> {
     final terminal = widget.terminal;
     final reports =
         terminal.mouseMode.reportScroll &&
-        (!HardwareKeyboard.instance.isShiftPressed ||
+        !_controller.suspendedPointerInputs &&
+        (!event.modifiers.hasShift ||
             terminal.mouseShiftCaptureMode &&
                 !widget.shiftOverridesMouseReporting);
     var rows = event.rows;
@@ -746,7 +774,11 @@ class TerminalViewState extends State<TerminalView> {
       if (!reports) return false;
       rows *= _wheelSteps;
     }
-    _viewKey.currentState?.scrollRows(rows, cell: event.cell);
+    _viewKey.currentState?.scrollRows(
+      rows,
+      cell: event.cell,
+      modifiers: event.modifiers,
+    );
     return true;
   }
 
