@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.9](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.8...ghostty_dart_flutter-v0.1.9) (2026-12-25)
+
+
+### Features
+
+* **ghostty_dart_flutter:** an app can replace copy and paste ([9ecccc1](https://github.com/AlonsoMCarlos/ghostty_dart/commit/9ecccc1ad032f4d16ce0fe97f39a98121d465cbf)), refs [#66](https://github.com/AlonsoMCarlos/ghostty_dart/issues/66)
+* **ghostty_dart_flutter:** highlights that change the text's colour, underlines, a long press of the app and a cursor blink override ([ec6c9ed](https://github.com/AlonsoMCarlos/ghostty_dart/commit/ec6c9ed4c41263178b59c38f1484c51d53ff797a))
+* **ghostty_dart_flutter:** scroll events tell the modifier keys ([5758c91](https://github.com/AlonsoMCarlos/ghostty_dart/commit/5758c9192556364bd42fc4a16ec0d4cf1bc98e9e))
+
 ## [0.1.8](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.7...ghostty_dart_flutter-v0.1.8) (2026-12-25)
 
 
