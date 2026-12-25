@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_xterm-v0.1.2...ghostty_dart_xterm-v0.1.3) (2026-12-25)
+
+
+### Features
+
+* **ghostty_dart_xterm:** run on the web ([01fcc18](https://github.com/AlonsoMCarlos/ghostty_dart/commit/01fcc186223e78adf66cf0d73bd79a185b0903b8))
+
 ## [0.1.2](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_xterm-v0.1.1...ghostty_dart_xterm-v0.1.2) (2026-12-24)
 
 
