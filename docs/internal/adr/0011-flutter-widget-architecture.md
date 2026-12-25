@@ -227,3 +227,15 @@ Git Bash (MSYS2) read the same bytes as Node.js up to Ctrl+C, which ended the Po
 With libghostty-vt 1.0.x (`source: system`) neither applies, and the behaviour is the previous one.
 
 `apps/demo/test/conpty_test.dart` keeps the PowerShell column true on every CI run. It clears the test process's standard handles while it spawns: `flutter test` has redirected ones, and a child started with those reads and writes them instead of its pseudoconsole.
+
+## Amendment (2026-12-25, touch: inertia, scroll hook and replies)
+
+**Context.** Issue #66: a touch drag stopped dead with the finger, an app could not take a scroll over (to page a remote history, for example), and `onOutput` mixed what the user types with what the terminal answers by itself, which matters when several terminals show one program and only one may answer.
+
+**Decision.**
+
+1. **Inertia with Flutter's own physics.** A drag (finger, stylus, trackpad) that ends fast goes on with `VtTerminalView.scrollPhysics` over the ambient `ScrollConfiguration`'s, through an unbounded simulation that only produces distances: there is still no `ScrollPosition`. Its rows take the same route as the drag's.
+2. **It stops when it should not go on**: a new press (a touch that stops it does nothing else, as in Flutter's scrollables), the wheel, an end of the scrollback, user input (which brings the viewport back to the bottom), and any change of who gets the rows. Without the last one a fling over the scrollback would become arrow keys for a program that opens meanwhile.
+3. **A program gets one screen of rows per fling at most** (`maxProgramInertiaRows`): every row is an arrow key or a wheel report, and a program works through hundreds of them long after the finger stopped. The scrollback has no limit.
+4. **`onTerminalScroll` sees rows before the router does**, whatever their route or device, and may consume them. An app that decides late gives them back with `VtTerminalViewState.scrollRows`, on the view and not on the controller, because a wheel report needs the view's geometry. Dragging the scrollbar's thumb is not a scroll of rows and stays out. With a hook the view claims every vertical drag.
+5. **`VtTerminalController.onReply`** gets the replies to queries, size reports and focus reports; without it they go to `onOutput`, as before.

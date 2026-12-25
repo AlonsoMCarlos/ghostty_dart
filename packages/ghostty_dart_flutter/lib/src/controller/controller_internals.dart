@@ -54,6 +54,9 @@ abstract interface class ControllerInternals {
   /// (and cheap) when there are none.
   List<({Color color, GridPoint start, GridPoint end})> screenHighlights();
 
+  /// Counts the calls that sent user input: keys, text and pastes.
+  int get userInputs;
+
   /// Whether a timer for the next Kitty graphics animation frame is
   /// pending (ADR 0014); `false` while nothing animates.
   bool get isAnimating;

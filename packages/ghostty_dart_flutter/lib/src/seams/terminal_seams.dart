@@ -178,6 +178,11 @@ abstract interface class TerminalViewport implements Listenable {
   /// Whether the alternate screen is active (no scrollback; the wheel
   /// sends arrow keys when DEC mode 1007 is set).
   bool get isAlternateScreen;
+
+  /// Counts the user's input (keys, text, pastes): it changes with each.
+  /// Inertia stops when it does, so a scroll never fights the typing that
+  /// brought the viewport back to the bottom.
+  int get userInputs;
 }
 
 /// Where pointer events go: mouse reports and selection.

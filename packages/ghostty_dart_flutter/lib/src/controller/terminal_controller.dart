@@ -238,6 +238,9 @@ class VtTerminalController extends ChangeNotifier {
   /// callback as its replies.
   bool _pasting = false;
 
+  /// See [ControllerInternals.userInputs].
+  int _userInputs = 0;
+
   /// Whether [dispose] has been called.
   bool get isDisposed => _disposed;
 
@@ -574,7 +577,10 @@ class VtTerminalController extends ChangeNotifier {
       } finally {
         _pasting = false;
       }
-      if (result == PasteResult.pasted) _scrollToBottomForInput();
+      if (result == PasteResult.pasted) {
+        _userInputs++;
+        _scrollToBottomForInput();
+      }
       return result;
     });
     _notify();
@@ -852,6 +858,7 @@ class VtTerminalController extends ChangeNotifier {
       _deliver(() => (onReply ?? onOutput)?.call(bytes));
 
   void _sendUserInput(Uint8List bytes, {required bool scroll}) {
+    _userInputs++;
     final scrolled = scroll && _scrollToBottomForInput();
     _emit(bytes);
     if (scrolled) _notify();
@@ -961,6 +968,9 @@ final class _Internals implements ControllerInternals {
   @override
   List<({Color color, GridPoint start, GridPoint end})> screenHighlights() =>
       _controller._screenHighlights();
+
+  @override
+  int get userInputs => _controller._userInputs;
 
   @override
   bool get isAnimating => _controller._animationTimer != null;

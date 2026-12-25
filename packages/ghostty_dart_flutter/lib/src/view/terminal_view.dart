@@ -64,8 +64,9 @@ import 'terminal_semantics.dart';
 /// **Hooks.** [onTerminalKey], [onTerminalText], [mouseReportFilter] and
 /// [onTerminalMouse] let an app change what reaches the program (custom
 /// key bindings, an input method of its own, mouse gating); [readOnly]
-/// views never call them. They run synchronously on the UI isolate and
-/// must not dispose [controller]. The view's actions also answer
+/// views never call them. [onTerminalScroll] lets it take over scrolling.
+/// All run synchronously on the UI isolate and must not dispose
+/// [controller]. The view's actions also answer
 /// [SelectAllTextIntent] (select everything, scrollback included), though
 /// no default shortcut sends it.
 ///
@@ -117,13 +118,20 @@ class VtTerminalView extends StatefulWidget {
     this.onTerminalText,
     this.mouseReportFilter,
     this.onTerminalMouse,
+    this.onTerminalScroll,
+    this.scrollPhysics,
+    this.maxProgramInertiaRows,
     this.wordBoundaryCodepoints,
     this.rectangleSelection = false,
   }) : assert(
          backgroundOpacity >= 0 && backgroundOpacity <= 1,
          'backgroundOpacity must be between 0 and 1',
        ),
-       assert(cacheBudget >= 0, 'cacheBudget must not be negative');
+       assert(cacheBudget >= 0, 'cacheBudget must not be negative'),
+       assert(
+         maxProgramInertiaRows == null || maxProgramInertiaRows >= 0,
+         'maxProgramInertiaRows must not be negative',
+       );
 
   /// The default [cacheBudget]: 16 MiB per view.
   static const defaultCacheBudget = RenderTerminal.defaultCacheBudget;
@@ -363,6 +371,38 @@ class VtTerminalView extends StatefulWidget {
   /// usual, or the string to send instead (empty: nothing).
   final VtTerminalMouseHook? onTerminalMouse;
 
+  /// Called with every scroll by rows before it does anything: a drag of a
+  /// finger, a stylus or a trackpad with its inertia, and the wheel. Return
+  /// `true` to consume the rows (the result does not matter for
+  /// [VtTerminalScrollPhase.start] and [VtTerminalScrollPhase.end]);
+  /// otherwise they go where they always do: wheel reports while the program
+  /// tracks the mouse, arrow keys on the alternate screen with DEC 1007, the
+  /// scrollback elsewhere.
+  ///
+  /// An app that needs time to decide consumes the rows, adds them up, and
+  /// gives them back with [VtTerminalViewState.scrollRows].
+  ///
+  /// It is also called in a [readOnly] view, which scrolls too, and not when
+  /// the scrollbar's thumb is dragged. While it is set the view claims every
+  /// vertical drag, even with nothing to scroll, so an enclosing scrollable
+  /// does not get them.
+  final VtTerminalScrollHook? onTerminalScroll;
+
+  /// How a scroll goes on after the finger lifts, applied over the physics
+  /// of the ambient [ScrollConfiguration]; `null` uses those. The content
+  /// never overscrolls. With [NeverScrollableScrollPhysics] drags do not
+  /// scroll at all, and an enclosing scrollable gets them.
+  ///
+  /// The inertia stops at a new touch, at either end of the scrollback, when
+  /// the user types, and when the scroll would change hands (a program that
+  /// starts or stops taking the wheel).
+  final ScrollPhysics? scrollPhysics;
+
+  /// The most rows the inertia of one drag sends to the program as wheel
+  /// reports or arrow keys; `null` is one screen (as many as the view has
+  /// rows), and 0 stops with the finger. The scrollback has no limit.
+  final int? maxProgramInertiaRows;
+
   /// The codepoints that end a word when a double click or a long press
   /// selects one; `null` uses libghostty's default set (whitespace and
   /// common punctuation). For example `' ()[]{}'.runes.toList()`.
@@ -390,6 +430,7 @@ class VtTerminalView extends StatefulWidget {
 /// ```
 class VtTerminalViewState extends State<VtTerminalView> {
   final _inputKey = GlobalKey<TerminalInputScopeState>();
+  final _pointerKey = GlobalKey<TerminalPointerScopeState>();
   late ControllerSeams _seams;
   ReadOnlyPointerSeams? _readOnlySeams;
   FocusNode? _ownFocusNode;
@@ -464,6 +505,15 @@ class VtTerminalViewState extends State<VtTerminalView> {
       return Rect.zero;
     }
     return rect.shift(box.localToGlobal(Offset.zero));
+  }
+
+  /// Scrolls by [rows] (negative towards older output) as the wheel does
+  /// over the viewport [cell], for rows that
+  /// [VtTerminalView.onTerminalScroll] consumed earlier: they go to the
+  /// program or to the scrollback, whichever it is now, without calling that
+  /// hook again. Does nothing before the first layout.
+  void scrollRows(int rows, {GridPoint cell = const GridPoint.viewport(0, 0)}) {
+    _pointerKey.currentState?.scrollRows(rows, cell);
   }
 
   bool get _canSelectAll => !widget.controller.isDisposed;
@@ -614,7 +664,9 @@ class VtTerminalViewState extends State<VtTerminalView> {
         event.timeStamp - _tapDownTime < kLongPressTimeout;
     _tapPointer = null;
     _tapDown = null;
-    if (isTap) requestKeyboard();
+    if (isTap && !(_pointerKey.currentState?.pressStoppedInertia ?? false)) {
+      requestKeyboard();
+    }
   }
 
   void _onPointerCancel(PointerCancelEvent event) {
@@ -753,6 +805,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
       fit: StackFit.expand,
       children: [
         TerminalPointerScope(
+          key: _pointerKey,
           pointer: pointer,
           viewport: _seams,
           keys: pointerKeys,
@@ -763,6 +816,9 @@ class VtTerminalViewState extends State<VtTerminalView> {
           onSecondaryTapDown: widget.onSecondaryTapDown,
           onSecondaryTapUp: widget.onSecondaryTapUp,
           reports: reports,
+          onScroll: widget.onTerminalScroll,
+          physics: widget.scrollPhysics,
+          maxProgramInertiaRows: widget.maxProgramInertiaRows,
           wordBoundaryCodepoints: widget.wordBoundaryCodepoints,
           rectangleSelection: widget.rectangleSelection,
           child: TerminalInputScope(
@@ -810,6 +866,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
           keys: pointerKeys,
           text: pointerText,
           reports: reports,
+          onScroll: widget.onTerminalScroll,
         ),
       ],
     );

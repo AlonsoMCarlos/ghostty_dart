@@ -408,6 +408,9 @@ final class ControllerSeams
   @override
   bool get isAlternateScreen => !isDisposed && controller.isAlternateScreen;
 
+  @override
+  int get userInputs => _internals.userInputs;
+
   // TerminalPointerSink
 
   @override

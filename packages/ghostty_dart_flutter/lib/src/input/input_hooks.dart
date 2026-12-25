@@ -1,6 +1,8 @@
 /// @docImport '../view/terminal_view.dart';
 library;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:ghostty_dart/ghostty_dart.dart';
 
@@ -35,3 +37,56 @@ typedef VtTerminalMouseFilter = bool Function(VtMouseEvent event);
 /// nothing).
 typedef VtTerminalMouseHook =
     String? Function(VtMouseEvent event, GridPoint cell);
+
+/// Where a scroll over the terminal is (see
+/// [VtTerminalView.onTerminalScroll]).
+enum VtTerminalScrollPhase {
+  /// A finger, a stylus or a trackpad began to scroll; no rows yet.
+  start,
+
+  /// The finger moved, or a wheel turned (a wheel has only this phase).
+  update,
+
+  /// The content keeps moving after the finger lifted.
+  inertia,
+
+  /// The scroll that began with [start] is over, its inertia included.
+  end,
+}
+
+/// One step of a scroll over the terminal (see
+/// [VtTerminalView.onTerminalScroll]).
+@immutable
+final class VtTerminalScrollEvent {
+  /// A step of [rows] rows at [cell].
+  const VtTerminalScrollEvent({
+    required this.phase,
+    required this.rows,
+    required this.cell,
+    required this.kind,
+  });
+
+  /// Where the scroll is.
+  final VtTerminalScrollPhase phase;
+
+  /// The rows to scroll by: negative towards older output (the finger moves
+  /// down), positive towards newer. 0 in [VtTerminalScrollPhase.start] and
+  /// [VtTerminalScrollPhase.end], and never 0 in between.
+  final int rows;
+
+  /// The viewport cell under the pointer.
+  final GridPoint cell;
+
+  /// The device that scrolls.
+  final PointerDeviceKind kind;
+
+  @override
+  String toString() =>
+      'VtTerminalScrollEvent(${phase.name}, rows: $rows, '
+      'cell: $cell, kind: ${kind.name})';
+}
+
+/// Called with every step of a scroll before it does anything (see
+/// [VtTerminalView.onTerminalScroll]). Return `true` to consume it: its
+/// rows then go nowhere.
+typedef VtTerminalScrollHook = bool Function(VtTerminalScrollEvent event);

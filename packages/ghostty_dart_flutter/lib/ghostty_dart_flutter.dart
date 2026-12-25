@@ -37,6 +37,9 @@ export 'src/input/input_hooks.dart'
         VtTerminalKeyHook,
         VtTerminalMouseFilter,
         VtTerminalMouseHook,
+        VtTerminalScrollEvent,
+        VtTerminalScrollHook,
+        VtTerminalScrollPhase,
         VtTerminalTextHook;
 export 'src/input/keyboard/key_toolbar.dart' show VtTerminalKeyToolbar;
 export 'src/metrics/cell_metrics.dart' show VtCellMetrics;

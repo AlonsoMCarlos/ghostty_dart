@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:ghostty_dart/ghostty_dart.dart';
 
+import '../input/input_hooks.dart';
 import '../input/pointer/mouse_reports.dart';
 import '../input/pointer/pointer_mapping.dart';
 import '../seams/terminal_geometry.dart';
@@ -99,6 +100,7 @@ class TerminalScrollbar extends StatelessWidget {
     this.keys,
     this.text,
     this.reports = MouseReports.none,
+    this.onScroll,
     this.thickness = kTerminalScrollbarThickness,
     this.color = kTerminalScrollbarColor,
     this.fadeDelay = kTerminalScrollbarTimeToFade,
@@ -124,6 +126,10 @@ class TerminalScrollbar extends StatelessWidget {
   /// [TerminalScrollRouter.reports]).
   final MouseReports reports;
 
+  /// The app's `VtTerminalView.onTerminalScroll`, for the wheel and trackpad
+  /// pans over the thumb.
+  final VtTerminalScrollHook? onScroll;
+
   /// The width of the scrollbar in logical pixels.
   final double thickness;
 
@@ -141,6 +147,7 @@ class TerminalScrollbar extends StatelessWidget {
       keys: keys,
       text: text,
       reports: reports,
+      hook: onScroll,
     ),
     geometry: geometry,
     thickness: thickness,
@@ -285,13 +292,24 @@ class _ScrollbarBodyState extends State<_ScrollbarBody> {
     });
   }
 
-  void _scroll(double dy, Offset local) {
+  void _scroll(double dy, Offset local, PointerDeviceKind kind) {
     final rows = _rows.add(dy, widget.geometry.metrics.height);
     widget.router.scroll(
       rows,
       surface: widget.geometry.toSurface(local),
       modifiers: currentKeyModifiers(),
       cell: widget.geometry.viewportCellAt(local),
+      kind: kind,
+    );
+  }
+
+  void _markPan(VtTerminalScrollPhase phase, Offset local) {
+    _rows.reset();
+    if (_viewport.isDisposed) return;
+    widget.router.mark(
+      phase,
+      cell: widget.geometry.viewportCellAt(local),
+      kind: PointerDeviceKind.trackpad,
     );
   }
 
@@ -309,6 +327,7 @@ class _ScrollbarBodyState extends State<_ScrollbarBody> {
           isolated: _wheelStream.isolated(scroll.timeStamp),
         ),
         origin + scroll.localPosition,
+        scroll.kind,
       );
     });
   }
@@ -349,10 +368,18 @@ class _ScrollbarBodyState extends State<_ScrollbarBody> {
                         onPointerUp: _onThumbEnd,
                         onPointerCancel: _onThumbEnd,
                         onPointerSignal: (e) => _onSignal(e, origin),
-                        onPointerPanZoomStart: (_) => _rows.reset(),
+                        onPointerPanZoomStart: (e) => _markPan(
+                          VtTerminalScrollPhase.start,
+                          origin + e.localPosition,
+                        ),
+                        onPointerPanZoomEnd: (e) => _markPan(
+                          VtTerminalScrollPhase.end,
+                          origin + e.localPosition,
+                        ),
                         onPointerPanZoomUpdate: (e) => _scroll(
                           -e.localPanDelta.dy,
                           origin + e.localPosition,
+                          PointerDeviceKind.trackpad,
                         ),
                         child: DecoratedBox(
                           decoration: BoxDecoration(
