@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.11](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.10...ghostty_dart_flutter-v0.1.11) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ghostty_dart_flutter:** ask Android for a password field for passwords ([9ca357a](https://github.com/AlonsoMCarlos/ghostty_dart/commit/9ca357a2c9fcee9a3295a2bcb3549faa9cdfb1a0))
+* **ghostty_dart_flutter:** type Chinese, Japanese and Korean on Android ([c98ea1e](https://github.com/AlonsoMCarlos/ghostty_dart/commit/c98ea1ef0ebfc07f5711aa6cb49560de63c19f9c))
+
 ## [0.1.10](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.9...ghostty_dart_flutter-v0.1.10) (2026-12-25)
 
 
