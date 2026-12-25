@@ -95,7 +95,23 @@
     },
     "KeytabInputHandler.call": {
       "status": "differs",
-      "reason": "a keytab record whose action is a shortcut gives its name, as in xterm 4.0.0 (xterm2: null)"
+      "reason": "a keytab record whose action is a shortcut gives its name and the release of a key its output, as in xterm 4.0.0 (xterm2: null for both)"
+    },
+    "ClickMouseHandler.call": {
+      "status": "differs",
+      "reason": "a position past what the format can tell is sent as 0, as in xterm 4.0.0 (xterm2: null)"
+    },
+    "UpDownMouseHandler.call": {
+      "status": "differs",
+      "reason": "a position past what the format can tell is sent as 0, as in xterm 4.0.0 (xterm2: null)"
+    },
+    "Terminal.onCurrentDirectoryChange": {
+      "status": "differs",
+      "reason": "not called for VS Code's OSC 633, which libghostty-vt does not implement; onPrivateOSC gets it"
+    },
+    "Terminal.semanticPromptState": {
+      "status": "differs",
+      "reason": "a soft reset by the program (DECSTR) does not clear it, only Terminal.softReset and a full reset"
     },
     "Terminal.setColumnMode": {
       "status": "differs",
@@ -482,8 +498,6 @@
       "status": "same",
       "reason": "xterm2 fixed the bug of xterm 4.0.0 that status.json tells",
       "keys": [
-        "ClickMouseHandler.call",
-        "UpDownMouseHandler.call",
         "TerminalController.setSuspendPointerInput",
         "Terminal.moveCursorY",
         "Terminal.cursorNextLine",

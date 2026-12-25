@@ -1,4 +1,4 @@
-<!-- source: MIGRATING_FROM_XTERM.md@803b387e656c90460208e207234b528b682ee5a6 -->
+<!-- source: MIGRATING_FROM_XTERM.md@c7ce4f41c98dfccd346e03aeba841c277cb9c5a1 -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/MIGRATING_FROM_XTERM.md) | **Español**
 
 # Migrar desde xterm 4.0.0
@@ -203,8 +203,9 @@ propios `shortcuts:`.
 
 - Los eventos que provoca la salida (`onBell`, `onTitleChange`, las
   respuestas en `onOutput`, `onPrivateOSC`, `onResize`) se entregan en
-  orden **después** de analizar el bloque pasado a `write`, no a mitad.
-  Una *callback* puede volver a llamar a `write`.
+  orden **después** de analizar el bloque pasado a `write`, no a mitad, y
+  las respuestas de `onOutput` van primero. Una *callback* puede volver a
+  llamar a `write`, y si una lanza una excepción no retiene a las demás.
 - `onIconChange` solo se dispara desde `setIconName`: libghostty-vt 1.0.0
   no informa del nombre del icono de OSC 0 ni de OSC 1.
 - `onPrivateOSC` solo ve las secuencias OSC que libghostty-vt no implementa
@@ -282,7 +283,8 @@ Lo que ya puedes usar, además de todo lo que tiene xterm:
 | `TerminalView.onHyperlinkTap`, `Terminal.hyperlinkAt` | Ctrl+clic (Cmd en las plataformas de Apple) en un enlace OSC 8. Lo abre tu aplicación: comprueba antes la dirección, porque la elige el programa |
 | `TerminalView.onHover`, `onExit`, `onLongPressStart`, `cursorBlink`, `mouseWheelSensitivity`, `touchScrollLinesPerWheelEvent` | Igual |
 | `TerminalView.shiftOverridesMouseReporting`, `dragOverridesMouseReporting` | Igual |
-| `Terminal.onCurrentDirectoryChange`, `onNotification`, `onProgressReport`, `onSemanticPrompt` | Se llaman cuando la salida escrita ya se ha interpretado, como las demás *callbacks* |
+| `Terminal.onCurrentDirectoryChange`, `onNotification`, `onProgressReport`, `onSemanticPrompt` | Se llaman cuando la salida escrita ya se ha interpretado, como las *callbacks* de xterm |
+| `Terminal.onColorSchemeQuery`, `onXtVersionQuery`, `onEnquiry` | Contestan al programa, así que se ejecutan dentro de `write` y no deben usar el terminal |
 
 Lo que conviene revisar en tu código:
 

@@ -194,8 +194,9 @@ the shell, pass your own `shortcuts:`.
 
 - Events raised by output (`onBell`, `onTitleChange`, replies on
   `onOutput`, `onPrivateOSC`, `onResize`) are delivered in order **after**
-  the chunk passed to `write` is parsed, not in the middle of it. A
-  callback may call `write` again.
+  the chunk passed to `write` is parsed, not in the middle of it, with the
+  replies on `onOutput` first. A callback may call `write` again, and one
+  that throws does not hold back the others.
 - `onIconChange` only fires from `setIconName`: libghostty-vt 1.0.0 does
   not report the icon name of OSC 0 and OSC 1.
 - `onPrivateOSC` only sees OSC sequences libghostty-vt does not implement
@@ -267,7 +268,8 @@ What you can use today, besides everything xterm has:
 | `TerminalView.onHyperlinkTap`, `Terminal.hyperlinkAt` | Ctrl+click (Cmd on Apple platforms) on an OSC 8 link. The app opens it: check the address first, because the program chose it |
 | `TerminalView.onHover`, `onExit`, `onLongPressStart`, `cursorBlink`, `mouseWheelSensitivity`, `touchScrollLinesPerWheelEvent` | The same |
 | `TerminalView.shiftOverridesMouseReporting`, `dragOverridesMouseReporting` | The same |
-| `Terminal.onCurrentDirectoryChange`, `onNotification`, `onProgressReport`, `onSemanticPrompt` | Called once the written output is parsed, like every other callback |
+| `Terminal.onCurrentDirectoryChange`, `onNotification`, `onProgressReport`, `onSemanticPrompt` | Called once the written output is parsed, like the callbacks of xterm |
+| `Terminal.onColorSchemeQuery`, `onXtVersionQuery`, `onEnquiry` | They answer the program, so they run inside `write` and must not use the terminal |
 
 What to check in your code:
 

@@ -25,12 +25,12 @@ Symbols and members per library (a symbol counts once, plus one per member).
 
 | Library | ✅ | ⚠️ | ❌ | 🚫 | Total |
 |---|---:|---:|---:|---:|---:|
-| `core.dart` | 854 | 80 | 0 | 551 | 1485 |
+| `core.dart` | 850 | 84 | 0 | 551 | 1485 |
 | `ui.dart` | 157 | 21 | 0 | 23 | 201 |
 | `zmodem.dart` | 0 | 0 | 35 | 0 | 35 |
 | `suggestion.dart` | 26 | 0 | 0 | 0 | 26 |
 | `utils.dart` | 0 | 0 | 0 | 26 | 26 |
-| **All** | **1037** | **101** | **35** | **600** | **1773** |
+| **All** | **1033** | **105** | **35** | **600** | **1773** |
 
 Additions beyond xterm2: 6.
 
@@ -451,7 +451,7 @@ class, `src/core/mouse/handler.dart`. ✅ same.
 | Member | Kind | Status | Notes |
 |---|---|---|---|
 | `ClickMouseHandler()` | constructor | ✅ |  |
-| `call()` | method | ✅ |  |
+| `call()` | method | ⚠️ | a position past what the format can tell is sent as 0, as in xterm 4.0.0 (xterm2: null) |
 
 ### `CtrlInputHandler`
 
@@ -836,7 +836,7 @@ class, `src/core/input/handler.dart`. ✅ same.
 | Member | Kind | Status | Notes |
 |---|---|---|---|
 | `KeytabInputHandler()` | constructor | ✅ |  |
-| `call()` | method | ⚠️ | a keytab record whose action is a shortcut gives its name, as in xterm 4.0.0 (xterm2: null) |
+| `call()` | method | ⚠️ | a keytab record whose action is a shortcut gives its name and the release of a key its output, as in xterm 4.0.0 (xterm2: null for both) |
 | `insertModifiers()` | method | ✅ |  |
 | `keytab` | property | ✅ |  |
 
@@ -1021,7 +1021,7 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 | `onColorQuery` | property | 🚫 | libghostty-vt answers colour queries (OSC 4, 10, 11 and 12) itself, with the view's theme and the program's changes, and does not implement the selection and special colours (OSC 5, 17 and 19) |
 | `onColorSchemeQuery` | property | ⚠️ | null gives the program no answer; xterm2's TerminalView answers from its theme (ADR 0016) |
 | `onContextSignal` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
-| `onCurrentDirectoryChange` | property | ✅ |  |
+| `onCurrentDirectoryChange` | property | ⚠️ | not called for VS Code's OSC 633, which libghostty-vt does not implement; onPrivateOSC gets it |
 | `onEnquiry` | property | ✅ |  |
 | `onFocusRequest` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
 | `onITerm2BadgeFormatChange` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
@@ -1098,7 +1098,7 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 | `selectiveEraseRect()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `semanticPromptLineAfter()` | method | ✅ |  |
 | `semanticPromptLineBefore()` | method | ✅ |  |
-| `semanticPromptState` | property | ✅ |  |
+| `semanticPromptState` | property | ⚠️ | a soft reset by the program (DECSTR) does not clear it, only Terminal.softReset and a full reset |
 | `sendCellSize()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `sendColorScheme()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `sendCursorPosition()` | method | ✅ |  |
@@ -1628,7 +1628,7 @@ class, `src/core/mouse/handler.dart`. ✅ same.
 | Member | Kind | Status | Notes |
 |---|---|---|---|
 | `UpDownMouseHandler()` | constructor | ✅ |  |
-| `call()` | method | ✅ |  |
+| `call()` | method | ⚠️ | a position past what the format can tell is sent as 0, as in xterm 4.0.0 (xterm2: null) |
 
 ### `defaultInputHandler`
 
