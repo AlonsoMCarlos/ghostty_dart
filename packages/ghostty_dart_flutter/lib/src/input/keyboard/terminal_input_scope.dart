@@ -196,6 +196,14 @@ class TerminalInputScopeState extends State<TerminalInputScope>
     sequencer: this,
   );
 
+  // An ancestor's Actions can replace these two, as with a TextField.
+  late final Action<CopySelectionTextIntent> _overridableCopy =
+      Action.overridable(defaultAction: _copyAction, context: context);
+  late final Action<PasteTextIntent> _overridablePaste = Action.overridable(
+    defaultAction: _pasteAction,
+    context: context,
+  );
+
   /// Physical keys whose press went to the encoder, so their repeats and
   /// release do too (the Kitty protocol pairs them) and no other release
   /// is sent.
@@ -886,9 +894,9 @@ class TerminalInputScopeState extends State<TerminalInputScope>
     final cell = _cursorCell;
     return Actions(
       actions: <Type, Action<Intent>>{
-        CopySelectionTextIntent: _copyAction,
+        CopySelectionTextIntent: _overridableCopy,
         CopyIfSelectedIntent: _copyIfSelectedAction,
-        PasteTextIntent: _pasteAction,
+        PasteTextIntent: _overridablePaste,
       },
       child: Focus(
         focusNode: widget.focusNode,

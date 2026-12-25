@@ -55,6 +55,14 @@ Future<ViewHarness> pumpHooked(
   return h;
 }
 
+/// An app's own action, which records that it ran.
+class _RecordingAction<T extends Intent> extends Action<T> {
+  int calls = 0;
+
+  @override
+  void invoke(T intent) => calls++;
+}
+
 /// Sends `TextInputClient.updateEditingStateWithDeltas` with one delta.
 Future<void> sendDelta(
   WidgetTester tester, {
@@ -778,5 +786,43 @@ void main() {
       final hw = await pumpHooked(tester, hardwareKeyboardOnly: true);
       expect(hw.viewKey.currentState!.hasInputConnection, isFalse);
     });
+  });
+
+  testWidgets('an ancestor Actions replaces copy and paste', (tester) async {
+    setWindow(tester);
+    final h = createViewHarness(tester);
+    final copy = _RecordingAction<CopySelectionTextIntent>();
+    final paste = _RecordingAction<PasteTextIntent>();
+    await tester.pumpWidget(
+      wrapView(
+        Actions(
+          actions: {CopySelectionTextIntent: copy, PasteTextIntent: paste},
+          child: VtTerminalView(
+            key: h.viewKey,
+            controller: h.controller,
+            textStyle: viewStyle,
+            autofocus: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    h.controller
+      ..write('hello')
+      ..selectAll();
+    await tester.pump();
+
+    // Ctrl+Insert copies too, only while something is selected.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+    await tester.sendKeyEvent(LogicalKeyboardKey.insert);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+
+    expect(copy.calls, 2);
+    expect(paste.calls, 1);
+    expect(h.takeOutput(), '');
   });
 }

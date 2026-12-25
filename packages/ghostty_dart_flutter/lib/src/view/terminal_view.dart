@@ -71,6 +71,11 @@ import 'terminal_semantics.dart';
 /// [SelectAllTextIntent] (select everything, scrollback included), though
 /// no default shortcut sends it.
 ///
+/// **Copy and paste.** To copy or paste another way (an image, a menu that
+/// asks first), put an [Actions] widget above the view with your own action
+/// for [CopySelectionTextIntent] or [PasteTextIntent]: the view uses it
+/// instead of its own, as a text field does.
+///
 /// **Accessibility.** While an accessibility service is running, the view
 /// exposes its visible text as one semantics node labelled
 /// [semanticsLabel]; [announceOutput] also reads new output aloud.
