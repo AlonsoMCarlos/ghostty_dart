@@ -675,6 +675,106 @@ cases, but its timeline had no Impeller events and no Skia ones either
 renderer drew it. Both are Mesa's software rasteriser; a GPU driver may
 round glyph positions differently, so re-run it on real hardware.
 
+### On an Android phone
+
+`mise run bench:phone` measures the same streams on a phone, for a grid that
+fits one held upright (50 × 40) and for the 200 × 60 grid zoomed to fit its
+width, as an app does that shows a desktop session. It needs an Android SDK
+(`ANDROID_HOME`), a JDK, and an arm64 phone that `adb` sees, plugged in, awake
+and left alone for about ten minutes; `ANDROID_SERIAL` picks one of several.
+
+```sh
+mise run bench:phone                          # 3 passes x 120 updates per run
+mise run bench:phone --passes=1 --updates=60  # a quick look
+```
+
+What differs from the desktop benchmark:
+
+- **Output arrives 60 times a second** and the times are **per update**, all
+  its frames together, not per frame. `ghostty_dart_flutter` paints a flood
+  at most 60 times a second, so frames driven at 120 Hz would be half empty
+  for it, and its average half of the truth. A widget that cannot keep up
+  shows fewer updates per second.
+- **`FrameTiming`** instead of a timeline: the app runs alone, because
+  `flutter drive` finds it through log lines that some phones drop. UI is
+  the write plus build, layout and paint; raster is the raster thread's
+  time, not the GPU's.
+- **`zoom`:** `ghostty_dart_flutter` is told the scale, as an app would. The
+  others have no such setting and draw at full size under the transform.
+- **The app** is generated in `benchmarks/widget/build/phone` with the
+  workspace's `pubspec.lock`, and carries the published arm64 library.
+
+Run of 2026-12-25: Snapdragon 7 Gen 3 (SM7550), Android 16, 1200 × 2664 px,
+device pixel ratio 3.25, an adaptive 60–120 Hz display, Flutter 3.50.4,
+Impeller, JetBrains Mono 12 px, profile build, 3 passes of 120 updates (+ 32
+warm-up) with the widget order rotated, thermal status 0 before and after.
+Times in ms; averages are the median of the passes, p99 pools their frames.
+
+**50 × 40**
+
+| Scenario | Widget | UI per update | Raster per update | UI p99 | Raster p99 | Updates/s | Frames per update |
+|---|---|---:|---:|---:|---:|---:|---:|
+| idle | ghostty_dart_flutter | 0.52 | 7.28 | 0.94 | 9.77 | 60 | 1.00 |
+| idle | xterm 4.0.0 | 0.17 | 13.21 | 0.55 | 18.33 | 60 | 1.00 |
+| idle | xterm2 5.6.0 | 0.18 | 12.94 | 0.53 | 17.86 | 60 | 1.00 |
+| 3 dirty rows | ghostty_dart_flutter | 2.87 | 8.46 | 4.92 | 10.74 | 60 | 1.00 |
+| 3 dirty rows | xterm 4.0.0 | 9.49 | 14.55 | 14.78 | 22.38 | 58 | 1.00 |
+| 3 dirty rows | xterm2 5.6.0 | 10.43 | 14.02 | 14.16 | 17.42 | 60 | 1.00 |
+| full screen, fresh | ghostty_dart_flutter | 8.26 | 8.07 | 11.00 | 12.22 | 60 | 1.00 |
+| full screen, fresh | xterm 4.0.0 | 9.67 | 14.48 | 13.16 | 20.74 | 59 | 1.00 |
+| full screen, fresh | xterm2 5.6.0 | 11.04 | 14.04 | 12.75 | 16.89 | 60 | 1.00 |
+| scroll (cat) | ghostty_dart_flutter | 2.87 | 3.06 | 5.11 | 4.54 | 60 | 1.00 |
+| scroll (cat) | xterm 4.0.0 | 6.39 | 10.53 | 10.45 | 15.62 | 60 | 1.00 |
+| scroll (cat) | xterm2 5.6.0 | 6.74 | 10.93 | 10.60 | 15.93 | 60 | 1.00 |
+| htop-like (20 % of cells) | ghostty_dart_flutter | 7.88 | 6.71 | 11.47 | 9.74 | 60 | 1.00 |
+| htop-like (20 % of cells) | xterm 4.0.0 | 8.69 | 14.53 | 14.79 | 24.54 | 59 | 1.00 |
+| htop-like (20 % of cells) | xterm2 5.6.0 | 9.61 | 14.02 | 12.71 | 17.58 | 60 | 1.00 |
+| full screen, warm (cache replay) | ghostty_dart_flutter | 8.65 | 8.35 | 11.43 | 12.03 | 60 | 1.00 |
+| full screen, warm (cache replay) | xterm 4.0.0 | 9.55 | 14.40 | 11.83 | 17.42 | 60 | 1.00 |
+| full screen, warm (cache replay) | xterm2 5.6.0 | 10.94 | 14.09 | 13.93 | 18.67 | 59 | 1.00 |
+
+**200 × 60, zoomed to fit**
+
+| Scenario | Widget | UI per update | Raster per update | UI p99 | Raster p99 | Updates/s | Frames per update |
+|---|---|---:|---:|---:|---:|---:|---:|
+| idle | ghostty_dart_flutter | 0.54 | 8.87 | 0.99 | 11.28 | 60 | 1.00 |
+| idle | xterm 4.0.0 | 0.46 | 57.15 | 0.91 | 60.40 | 17 | 1.00 |
+| idle | xterm2 5.6.0 | 0.48 | 50.69 | 0.90 | 54.20 | 20 | 1.00 |
+| 3 dirty rows | ghostty_dart_flutter | 3.48 | 8.22 | 5.99 | 10.08 | 60 | 1.00 |
+| 3 dirty rows | xterm 4.0.0 | 46.86 | 72.41 | 63.16 | 102.68 | 14 | 1.00 |
+| 3 dirty rows | xterm2 5.6.0 | 55.50 | 72.77 | 88.58 | 117.52 | 14 | 1.00 |
+| full screen, fresh | ghostty_dart_flutter | 12.62 | 5.80 | 19.15 | 9.91 | 53 | 1.00 |
+| full screen, fresh | xterm 4.0.0 | 49.27 | 74.41 | 62.62 | 120.73 | 13 | 1.00 |
+| full screen, fresh | xterm2 5.6.0 | 56.99 | 73.64 | 88.96 | 122.25 | 13 | 1.00 |
+| scroll (cat) | ghostty_dart_flutter | 5.36 | 3.44 | 6.99 | 4.64 | 60 | 1.00 |
+| scroll (cat) | xterm 4.0.0 | 11.23 | 22.16 | 17.06 | 29.96 | 43 | 1.00 |
+| scroll (cat) | xterm2 5.6.0 | 11.72 | 22.09 | 19.43 | 32.99 | 42 | 1.00 |
+| htop-like (20 % of cells) | ghostty_dart_flutter | 11.94 | 5.97 | 19.26 | 10.15 | 55 | 1.00 |
+| htop-like (20 % of cells) | xterm 4.0.0 | 45.64 | 72.31 | 53.80 | 93.91 | 14 | 1.00 |
+| htop-like (20 % of cells) | xterm2 5.6.0 | 52.55 | 72.50 | 75.42 | 123.10 | 14 | 1.00 |
+| full screen, warm (cache replay) | ghostty_dart_flutter | 9.45 | 7.53 | 12.92 | 10.54 | 60 | 1.00 |
+| full screen, warm (cache replay) | xterm 4.0.0 | 50.82 | 75.88 | 74.54 | 126.59 | 13 | 1.00 |
+| full screen, warm (cache replay) | xterm2 5.6.0 | 57.66 | 73.47 | 76.28 | 119.86 | 13 | 1.00 |
+
+What this run shows, and what it does not:
+
+- **200 × 60 zoomed to fit is where it matters:** the xterm widgets draw all
+  12,000 cells on every change, 46–58 ms of UI and 72–76 ms of raster, so
+  they show 13–14 updates a second (42–43 while scrolling), and 17–20 even
+  when nothing changes.
+  `ghostty_dart_flutter` keeps up with 60 while a few rows change or the
+  screen scrolls, and shows 53–55 when every row gets new text.
+- **On 50 × 40 every widget keeps up** with 60 updates a second. A full
+  screen of new text costs 8.26 ms of UI against 9.67 and 11.04: with 2,000
+  cells the difference is small. It is larger for raster (8.07 against 14)
+  and when few rows change (2.87 against 9.49 and 10.43).
+- **Light work looks heavier than it is.** A phone lowers its clocks when
+  there is little to do, so a widget that needs less time also runs slower:
+  `ghostty_dart_flutter`'s idle raster was 2.97 ms in a one-pass trial and
+  7.28 in this run, with nothing to draw in either. Compare large
+  differences, not these.
+- One phone, one renderer. No iOS device has been measured.
+
 ### Dependency audit (frame benchmark)
 
 Checked on 2026-11-10 against the pub.dev API (versions, dates, and archive

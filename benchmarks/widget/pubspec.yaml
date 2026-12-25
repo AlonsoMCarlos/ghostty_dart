@@ -22,6 +22,8 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_pty2: 4.0.0
+  # Already locked through ghostty_dart (phone_main.dart: Android's log).
+  ffi: ^2.2.0
   ghostty_dart: any
   ghostty_dart_flutter: any
   xterm: 4.0.0

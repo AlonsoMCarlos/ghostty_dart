@@ -371,6 +371,15 @@ flutter drive --profile -d "$usage_device" "$impeller" --endless-trace-buffer \
   --dart-define=BENCH_FONT_DIR="{{config_root}}/packages/ghostty_dart_flutter/test/fonts"
 '''
 
+[tasks."bench:phone"]
+description = "Frame benchmark on an Android phone (profile build, adb): ghostty_dart_flutter, xterm and xterm2 on a 50x40 grid and on 200x60 zoomed to fit"
+usage = '''
+flag "--passes <n>" default="3" help="passes over every grid, scenario and widget (widget order rotates)"
+flag "--updates <n>" default="120" help="measured screen updates per run, 60 a second"
+'''
+shell = "bash -c"
+run = 'tool/bench_phone.sh "$usage_passes" "$usage_updates"'
+
 # Firehose benchmark: `tree -C`-like output fed like a pty (4 KiB chunks,
 # 256 KiB window, fixed rate) with and without the view; reports process
 # CPU time per MB, frames and memory. Needs a display (xvfb-run on headless
