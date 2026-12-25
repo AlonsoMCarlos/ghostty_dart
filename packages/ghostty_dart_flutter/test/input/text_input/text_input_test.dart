@@ -171,7 +171,7 @@ void main() {
       expect(h.composing, [true, false]);
     });
 
-    // Replays what the Windows engine (TSF) sends while an IME composes a
+    // Replays what the Windows engine sends while an IME composes a
     // syllable and then commits the conversion.
     //
     // Two Windows behaviours make this the case that caught the bug:
@@ -230,6 +230,77 @@ void main() {
       expect(stateWrites(), hasLength(writesAtAttach + 1));
       expect(tester.testTextInput.editingState!['text'], '  ');
     });
+
+    // Japanese and Korean IMEs commit a part with the key that starts the
+    // next, inside one composition. The engine (`OnImeComposition` in
+    // flutter_window.cc) then sends the result as a preedit and the new
+    // preedit as an insertion after it.
+    for (final (preedit, result, next) in [
+      ('きょう', '今日', 'は'),
+      ('가', '가', '나'),
+    ]) {
+      testWidgets('Windows commits $result and goes on composing $next', (
+        tester,
+      ) async {
+        final h = await InputHarness.pump(tester);
+        const start = 2;
+        final resultEnd = start + result.length;
+        final nextEnd = resultEnd + next.length;
+        Future<void> change(
+          String oldText,
+          String text,
+          int from,
+          int to, {
+          int composing = start,
+        }) => sendDeltas(tester, [
+          delta(
+            oldText,
+            text,
+            from,
+            to,
+            composingBase: composing,
+            composingExtent: from + text.length,
+          ),
+        ]);
+
+        await sendDeltas(tester, [
+          delta(
+            '  ',
+            '',
+            -1,
+            -1,
+            caret: 2,
+            composingBase: 2,
+            composingExtent: 2,
+          ),
+        ]);
+        await change('  ', preedit, start, start);
+        expect(h.output, isEmpty);
+
+        await change('  $preedit', result, start, start + preedit.length);
+        await change(
+          '  $result',
+          next,
+          resultEnd,
+          resultEnd,
+          composing: resultEnd,
+        );
+        expect(h.output, [result]);
+
+        await change(
+          '  $result$next',
+          next,
+          resultEnd,
+          nextEnd,
+          composing: resultEnd,
+        );
+        await sendDeltas(tester, [
+          delta('  $result$next', '', -1, -1, caret: nextEnd),
+        ]);
+        expect(h.output, [result, next]);
+        expect(tester.testTextInput.editingState!['text'], '  ');
+      });
+    }
   });
 
   group('IME rectangles', () {

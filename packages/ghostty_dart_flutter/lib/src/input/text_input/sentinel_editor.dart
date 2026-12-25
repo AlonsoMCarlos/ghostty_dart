@@ -93,9 +93,9 @@ final class SentinelEditor {
   /// so the platform must be reset to it.
   ///
   /// An empty composing region is an open composition too: Windows reports one
-  /// before the first letter, and between a partial commit and the letters
-  /// after it. A reset there would end the composition behind the IME's back,
-  /// and the engine would then send each preedit as committed text.
+  /// before the first letter. A reset there would end the composition behind
+  /// the IME's back, and the engine would then send each preedit as committed
+  /// text.
   bool get needsReset => !_value.composing.isValid && _value != idleValue;
 
   static bool _isComposing(TextEditingValue value) =>
@@ -130,6 +130,13 @@ final class SentinelEditor {
           : oldComposing.textInside(oldText);
       final next = _applied(delta);
       final composing = _isComposing(next);
+      // Windows' Japanese and Korean IMEs commit a part and go on composing
+      // after it: what the region leaves behind is text.
+      if (composing &&
+          preedit.isNotEmpty &&
+          next.composing.start > oldComposing.start) {
+        commit(next.text.substring(oldComposing.start, next.composing.start));
+      }
 
       // The preedit with [range] (in old-text coordinates, inside it)
       // replaced by [text].
