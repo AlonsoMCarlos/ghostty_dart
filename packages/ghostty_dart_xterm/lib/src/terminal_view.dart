@@ -435,6 +435,8 @@ class TerminalViewState extends State<TerminalView> {
       onKeyEvent: widget.onKeyEvent,
       textScaler: widget.textScaler,
       autoResize: widget.autoResize,
+      // xterm paints as many lines as its box has room for.
+      fillWithScrollback: true,
       cursorStyle: _cursorStyle(widget.cursorType),
       alwaysShowCursor: widget.alwaysShowCursor,
       backgroundOpacity: widget.backgroundOpacity,

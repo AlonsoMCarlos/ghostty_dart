@@ -228,6 +228,45 @@ void main() {
     });
   });
 
+  group('a box taller than the grid', () {
+    // The offsets are those of xterm 4.0.0: row * height - scrollOffset, with
+    // scrollOffset = max(lines * height - box height, 0).
+    Future<TerminalViewGeometry> pumpTall(
+      WidgetTester tester,
+      int lines,
+    ) async {
+      final terminal = _terminal()..resize(20, 4);
+      _writeLines(terminal, 0, lines);
+      final key = GlobalKey<TerminalViewState>();
+      await _pump(
+        tester,
+        SizedBox.expand(
+          child: TerminalView(
+            terminal,
+            key: key,
+            textStyle: _style,
+            autoResize: false,
+          ),
+        ),
+      );
+      expect(terminal.viewHeight, 4);
+      return key.currentState!.renderTerminal;
+    }
+
+    testWidgets('shows the lines before it', (tester) async {
+      final cells = await pumpTall(tester, 30);
+      expect(cells.getOffset(const CellOffset(0, 30)), const Offset(0, 90));
+      expect(cells.getOffset(const CellOffset(0, 21)), Offset.zero);
+      expect(cells.getCellOffset(const Offset(5, 5)), const CellOffset(0, 21));
+    });
+
+    testWidgets('starts at the top while there are few', (tester) async {
+      final cells = await pumpTall(tester, 6);
+      expect(cells.getOffset(const CellOffset(0, 0)), Offset.zero);
+      expect(cells.getOffset(const CellOffset(0, 6)), const Offset(0, 60));
+    });
+  });
+
   group('scrollController', () {
     late ScrollController scroll;
     late List<ScrollNotification> seen;
