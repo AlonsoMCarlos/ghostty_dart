@@ -1,6 +1,7 @@
 // Ported from package:xterm 4.0.0 (lib/src/core/cell.dart, with the
 // four-argument case of lib/src/utils/hash_values.dart).
 // Copyright (c) 2020 xuty. MIT License, see LICENSE.xterm.
+// Changed: has the underline colour and the attributes of xterm2 (ADR 0016).
 
 /// One cell in xterm's packed format: colours as [CellColor] values,
 /// [flags] as [CellAttr] bits, and [content] as the code point plus the
@@ -12,6 +13,7 @@ class CellData {
     required this.background,
     required this.flags,
     required this.content,
+    this.underlineColor = 0,
   });
 
   /// An empty cell: default colours, no attributes, no content.
@@ -31,6 +33,10 @@ class CellData {
   /// The code point, with the cell width at [CellContent.widthShift].
   int content;
 
+  /// The colour of the underline, packed as [CellColor] describes, or 0 for
+  /// the text's. From xterm2.
+  int underlineColor;
+
   /// A hash of the four values, the same one xterm computes.
   int getHash() {
     var hash = 0;
@@ -38,6 +44,8 @@ class CellData {
     hash = _combine(hash, background);
     hash = _combine(hash, flags);
     hash = _combine(hash, content);
+    // Without it the hash is xterm 4.0.0's.
+    if (underlineColor != 0) hash = _combine(hash, underlineColor);
     return _finish(hash);
   }
 
@@ -87,6 +95,47 @@ abstract class CellAttr {
 
   /// Struck through.
   static const strikethrough = 1 << 7;
+
+  /// A line above the text. From xterm2, as every attribute below.
+  static const overline = 1 << 8;
+
+  /// Two lines below the text. [underline] is set too, as for every other
+  /// kind of underline.
+  static const doubleUnderline = 1 << 9;
+
+  /// A curly line below the text.
+  static const undercurl = 1 << 10;
+
+  /// A dotted line below the text.
+  static const dottedUnderline = 1 << 11;
+
+  /// A dashed line below the text.
+  static const dashedUnderline = 1 << 12;
+
+  /// Not erased by a selective erase (DECSCA).
+  static const protected = 1 << 13;
+
+  /// Every kind of underline.
+  static const underlineMask =
+      underline |
+      doubleUnderline |
+      undercurl |
+      dottedUnderline |
+      dashedUnderline;
+
+  /// The attributes that change how a cell looks.
+  static const visualMask = 0xffff & ~protected;
+
+  /// Part of a prompt of the shell (OSC 133), in
+  /// `BufferLine.getSemanticContent`.
+  static const semanticPrompt = 1 << 30;
+
+  /// Part of a command that the user typed (OSC 133), in
+  /// `BufferLine.getSemanticContent`.
+  static const semanticInput = 2 << 30;
+
+  /// What `BufferLine.getSemanticContent` may have.
+  static const semanticMask = 3 << 30;
 }
 
 /// The packing of a colour value: the colour in the low 24 bits

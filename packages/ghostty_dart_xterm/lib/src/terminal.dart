@@ -378,6 +378,7 @@ class Terminal with Observable implements TerminalState {
       foreground: packColor(style.foreground),
       background: packColor(style.background),
       attrs: packAttributes(style),
+      underlineColor: packColor(style.underlineColor),
     );
   }
 

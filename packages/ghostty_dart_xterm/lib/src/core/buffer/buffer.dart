@@ -402,6 +402,38 @@ class Buffer {
     );
   }
 
+  /// The text of the whole line at [position], which may be wrapped over
+  /// several rows, without the blanks around it: from its first cell to the
+  /// cell after its last. `null` outside the buffer; every row of the line if
+  /// it is blank. From xterm2.
+  BufferRangeLine? getLineBoundary(CellOffset position) {
+    if (position.y < 0 || position.y >= height) return null;
+    var first = position.y;
+    while (first > 0 && lines[first].isWrapped) {
+      first--;
+    }
+    var last = position.y;
+    while (last + 1 < height && lines[last + 1].isWrapped) {
+      last++;
+    }
+
+    CellOffset? begin;
+    CellOffset? end;
+    for (var y = first; y <= last; y++) {
+      final line = lines[y];
+      for (var x = 0; x < viewWidth; x++) {
+        final char = line.getCodePoint(x);
+        if (char == 0 || char == 0x09 || char == 0x20) continue;
+        begin ??= CellOffset(x, y);
+        end = CellOffset(x + max(line.getWidth(x), 1), y);
+      }
+    }
+    return BufferRangeLine(
+      begin ?? CellOffset(0, first),
+      end ?? CellOffset(viewWidth, last),
+    );
+  }
+
   /// Get the plain text content of the buffer including the scrollback.
   /// Accepts an optional [range] to get a specific part of the buffer.
   ///

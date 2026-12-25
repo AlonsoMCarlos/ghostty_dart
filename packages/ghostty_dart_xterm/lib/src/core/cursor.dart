@@ -1,5 +1,6 @@
 // Ported from package:xterm 4.0.0 (lib/src/core/cursor.dart).
 // Copyright (c) 2020 xuty. MIT License, see LICENSE.xterm.
+// Changed: has the underline colour and the attributes of xterm2 (ADR 0016).
 
 import 'cell.dart';
 
@@ -15,8 +16,16 @@ class CursorStyle {
   /// The [CellAttr] bits.
   int attrs;
 
+  /// The packed colour of the underline, or 0 for the text's. From xterm2.
+  int underlineColor;
+
   /// Creates a style; all zero is the default style.
-  CursorStyle({this.foreground = 0, this.background = 0, this.attrs = 0});
+  CursorStyle({
+    this.foreground = 0,
+    this.background = 0,
+    this.attrs = 0,
+    this.underlineColor = 0,
+  });
 
   /// A shared default style. Mutable, as in xterm: do not change it.
   static final empty = CursorStyle();
@@ -38,7 +47,7 @@ class CursorStyle {
 
   /// Sets underline.
   void setUnderline() {
-    attrs |= CellAttr.underline;
+    attrs = attrs & ~CellAttr.underlineMask | CellAttr.underline;
   }
 
   /// Sets blink.
@@ -78,7 +87,7 @@ class CursorStyle {
 
   /// Clears underline.
   void unsetUnderline() {
-    attrs &= ~CellAttr.underline;
+    attrs &= ~CellAttr.underlineMask;
   }
 
   /// Clears blink.
@@ -99,6 +108,84 @@ class CursorStyle {
   /// Clears strikethrough.
   void unsetStrikethrough() {
     attrs &= ~CellAttr.strikethrough;
+  }
+
+  /// Turns a double underline on. From xterm2.
+  void setDoubleUnderline() {
+    _setUnderline(CellAttr.doubleUnderline);
+  }
+
+  /// Turns a curly underline on. From xterm2.
+  void setUndercurl() {
+    _setUnderline(CellAttr.undercurl);
+  }
+
+  /// Turns a dotted underline on. From xterm2.
+  void setDottedUnderline() {
+    _setUnderline(CellAttr.dottedUnderline);
+  }
+
+  /// Turns a dashed underline on. From xterm2.
+  void setDashedUnderline() {
+    _setUnderline(CellAttr.dashedUnderline);
+  }
+
+  void _setUnderline(int kind) {
+    attrs = attrs & ~CellAttr.underlineMask | CellAttr.underline | kind;
+  }
+
+  /// Turns overline on. From xterm2.
+  void setOverline() {
+    attrs |= CellAttr.overline;
+  }
+
+  /// Turns overline off. From xterm2.
+  void unsetOverline() {
+    attrs &= ~CellAttr.overline;
+  }
+
+  /// Protects the text from a selective erase. From xterm2.
+  void setProtected() {
+    attrs |= CellAttr.protected;
+  }
+
+  /// Stops protecting the text. From xterm2.
+  void unsetProtected() {
+    attrs &= ~CellAttr.protected;
+  }
+
+  /// Whether the underline is double. From xterm2.
+  bool get isDoubleUnderline => (attrs & CellAttr.doubleUnderline) != 0;
+
+  /// Whether the underline is curly. From xterm2.
+  bool get isUndercurl => (attrs & CellAttr.undercurl) != 0;
+
+  /// Whether the underline is dotted. From xterm2.
+  bool get isDottedUnderline => (attrs & CellAttr.dottedUnderline) != 0;
+
+  /// Whether the underline is dashed. From xterm2.
+  bool get isDashedUnderline => (attrs & CellAttr.dashedUnderline) != 0;
+
+  /// Whether overline is on. From xterm2.
+  bool get isOverline => (attrs & CellAttr.overline) != 0;
+
+  /// Whether the text is protected from a selective erase. From xterm2.
+  bool get isProtected => (attrs & CellAttr.protected) != 0;
+
+  /// Sets the colour of the underline to entry [color] of the palette. From
+  /// xterm2.
+  void setUnderlineColor256(int color) {
+    underlineColor = color | CellColor.palette;
+  }
+
+  /// Sets the colour of the underline. From xterm2.
+  void setUnderlineColorRgb(int r, int g, int b) {
+    underlineColor = (r << 16) | (g << 8) | b | CellColor.rgb;
+  }
+
+  /// Gives the underline the colour of the text. From xterm2.
+  void resetUnderlineColor() {
+    underlineColor = 0;
   }
 
   /// Whether the style is bold.
@@ -167,6 +254,7 @@ class CursorStyle {
     foreground = 0;
     background = 0;
     attrs = 0;
+    underlineColor = 0;
   }
 }
 

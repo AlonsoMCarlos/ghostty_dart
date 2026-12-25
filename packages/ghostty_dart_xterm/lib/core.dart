@@ -38,3 +38,4 @@ export 'src/core/progress.dart';
 export 'src/core/semantic_prompt.dart';
 export 'src/core/state.dart';
 export 'src/terminal.dart';
+export 'src/terminal_search.dart';
