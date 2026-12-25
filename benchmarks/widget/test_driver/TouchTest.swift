@@ -13,6 +13,8 @@ private struct AppState: Decodable {
   let selected: String?
   let handles: [[Double]]
   let typed: String
+  /// When each piece of `typed` arrived, in milliseconds.
+  let typedAt: [Int]
   /// How far down the last finger went.
   let finger: Double
   /// How many times a finger left the terminal.
@@ -138,9 +140,10 @@ final class TouchTest: XCTestCase {
     _ = try until("the keyboard") { $0.keyboard > 0 }
     _ = try settled()
     app.keyboards.keys["delete"].press(forDuration: 2)
-    let typed = try settled().typed
-    XCTAssertGreaterThan(typed.count, 5)
-    XCTAssertEqual(Set(typed), ["\u{7f}"])
+    let now = try settled()
+    // iOS repeats it after 500 ms and then every 100 ms: 16 in two seconds.
+    XCTAssertGreaterThan(now.typed.count, 5, "at \(now.typedAt) ms")
+    XCTAssertEqual(Set(now.typed), ["\u{7f}"])
   }
 
   func testALongPressSelectsAWordAndItsHandleExtendsIt() throws {

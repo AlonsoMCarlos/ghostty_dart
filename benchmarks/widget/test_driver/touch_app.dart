@@ -13,7 +13,14 @@ import 'package:ghostty_dart_flutter/ghostty_dart_flutter.dart';
 const _lines = 400;
 
 final _typed = <int>[];
-final _controller = VtTerminalController(onOutput: _typed.addAll);
+final _typedAt = <int>[];
+final _clock = Stopwatch()..start();
+final _controller = VtTerminalController(
+  onOutput: (bytes) {
+    _typed.addAll(bytes);
+    _typedAt.add(_clock.elapsedMilliseconds);
+  },
+);
 final _view = GlobalKey<VtTerminalViewState>();
 var _touched = 0.0;
 var _finger = 0.0;
@@ -87,6 +94,7 @@ Map<String, Object?> _state() {
     'finger': _finger * dpr,
     'lifts': _lifts,
     'typed': utf8.decode(_typed, allowMalformed: true),
+    'typedAt': _typedAt,
     'lifecycle': WidgetsBinding.instance.lifecycleState?.name,
   };
 }
