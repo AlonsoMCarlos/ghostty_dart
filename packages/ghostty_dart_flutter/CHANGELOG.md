@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.13](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.12...ghostty_dart_flutter-v0.1.13) (2026-12-25)
+
+
+### Features
+
+* **ghostty_dart_flutter:** fill a view taller than the grid with scrollback ([4fa79d3](https://github.com/AlonsoMCarlos/ghostty_dart/commit/4fa79d3833414b43a6ad879559afd2d67161b93c)), refs [#82](https://github.com/AlonsoMCarlos/ghostty_dart/issues/82)
+
 ## [0.1.12](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.11...ghostty_dart_flutter-v0.1.12) (2026-12-25)
 
 
