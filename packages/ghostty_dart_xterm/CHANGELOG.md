@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.1.4](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_xterm-v0.1.3...ghostty_dart_xterm-v0.1.4) (2026-12-25)
+
+
+### Features
+
+* **ghostty_dart_xterm:** search, and what xterm2 reads from a cell ([9c3f952](https://github.com/AlonsoMCarlos/ghostty_dart/commit/9c3f9528ef4e062df5d8832b68298707417d6f0b))
+* **ghostty_dart_xterm:** the members of xterm2 that apps use around the view ([7e9b36a](https://github.com/AlonsoMCarlos/ghostty_dart/commit/7e9b36ad9344173609ea092fe17cabca0d9179e9)), refs [#66](https://github.com/AlonsoMCarlos/ghostty_dart/issues/66)
+* **ghostty_dart_xterm:** xterm2's search highlights, underlines, links and pointer options ([b38bd9f](https://github.com/AlonsoMCarlos/ghostty_dart/commit/b38bd9fe8fec2a9305f78968e4bc6d443b8e31d9))
+* **ghostty_dart_xterm:** xterm2's terminal callbacks and state ([b8e4c8d](https://github.com/AlonsoMCarlos/ghostty_dart/commit/b8e4c8def9a1dce10a62097fb60bffbc7d01c901)), refs [#66](https://github.com/AlonsoMCarlos/ghostty_dart/issues/66)
+
+
+### Bug Fixes
+
+* **ghostty_dart_xterm:** an anchor at the end of a row follows its row ([c3cdbcf](https://github.com/AlonsoMCarlos/ghostty_dart/commit/c3cdbcf1b33a9ba22e2149903ca3d13dcbf3fb39))
+* **ghostty_dart_xterm:** callbacks keep the program's order and survive one that throws ([f02f2ea](https://github.com/AlonsoMCarlos/ghostty_dart/commit/f02f2ea4ca3fbb2744b4395899c846c257e515e3))
+* **ghostty_dart_xterm:** highlights go with their text, and the view outlives its terminal ([9a0da3f](https://github.com/AlonsoMCarlos/ghostty_dart/commit/9a0da3f59572474d3401960a94c9e55aa9e7de9a))
+* **ghostty_dart_xterm:** require ghostty_dart_flutter 0.1.9 ([6e574da](https://github.com/AlonsoMCarlos/ghostty_dart/commit/6e574da00e826bbf00cf990ba368c47d1947cac1))
+* **ghostty_dart_xterm:** search across a wide character that did not fit ([6bbea40](https://github.com/AlonsoMCarlos/ghostty_dart/commit/6bbea408d30834119568f804fbf5988b0fc43b8d))
+
 ## [0.1.3](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_xterm-v0.1.2...ghostty_dart_xterm-v0.1.3) (2026-12-25)
 
 
