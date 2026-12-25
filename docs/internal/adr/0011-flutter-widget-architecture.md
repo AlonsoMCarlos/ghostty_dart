@@ -239,6 +239,10 @@ With libghostty-vt 1.0.x (`source: system`) neither applies, and the behaviour i
 3. **A program gets one screen of rows per fling at most** (`maxProgramInertiaRows`): every row is an arrow key or a wheel report, and a program works through hundreds of them long after the finger stopped. The scrollback has no limit.
 4. **`onTerminalScroll` sees rows before the router does**, whatever their route or device, and may consume them. An app that decides late gives them back with `VtTerminalViewState.scrollRows`, on the view and not on the controller, because a wheel report needs the view's geometry. Dragging the scrollbar's thumb is not a scroll of rows and stays out. With a hook the view claims every vertical drag.
 5. **`VtTerminalController.onReply`** gets the replies to queries, size reports and focus reports; without it they go to `onOutput`, as before.
+6. **The device's touch slop** (`MediaQuery.gestureSettings`) decides when a finger drags, as in Flutter's scrollables. With Flutter's default of 18 pixels a slow swipe never became a drag on a phone.
+7. **A view with no room keeps the terminal's size.** Android lays the first frame out at 0 × 0, which told the program it had one cell and wrapped its first output there.
+
+**Evidence.** A throwaway app (profile build) on an arm64 phone, Snapdragon 7 Gen 3, Android 16, which showed the app at 60 Hz, driven with `adb shell input`: library loading, Gboard (text, ñ, accents, held backspace), the key toolbar, flings over the scrollback, arrow keys and wheel reports (53 rows for a fling on 36 rows, drag included), the hook, handles, rotation, background and resume. Points 6 and 7 come from there, and so does a long press keeping its whole word while the finger trembles. An input method that composes, and iOS, have not been tried.
 
 ## Amendment (2026-12-25, selection handles)
 

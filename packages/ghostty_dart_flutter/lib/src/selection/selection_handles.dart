@@ -101,7 +101,8 @@ class _TerminalSelectionHandlesState extends State<TerminalSelectionHandles> {
   void dispose() {
     widget.source.removeListener(_onChanged);
     widget.active.removeListener(_onChanged);
-    _scrollTimer?.cancel();
+    // The pointer still reports here after the view is gone.
+    _endDrag();
     super.dispose();
   }
 

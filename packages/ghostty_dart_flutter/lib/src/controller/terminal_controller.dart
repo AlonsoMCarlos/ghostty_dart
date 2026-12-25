@@ -329,8 +329,8 @@ class VtTerminalController extends ChangeNotifier {
   /// Feeds [data], the program's output, to the terminal.
   ///
   /// Replies the terminal generates (to cursor position or device
-  /// attribute queries, for example) reach [onOutput] after this call
-  /// returns, then listeners are notified.
+  /// attribute queries, for example) reach [onReply], or [onOutput] without
+  /// it, after this call returns, then listeners are notified.
   void writeBytes(Uint8List data) {
     _checkNotDisposed();
     if (data.isEmpty) return;
@@ -424,7 +424,11 @@ class VtTerminalController extends ChangeNotifier {
   /// `VtTerminalView.autoResize` has already painted the new size when
   /// [onResize] comes; to compensate in the same frame, turn that off and call
   /// [resize] yourself.
-  int get resizeShift => _resizeShift;
+  int get resizeShift {
+    _checkNotDisposed();
+    return _resizeShift;
+  }
+
   int _resizeShift = 0;
 
   /// Resizes the terminal at once and returns how far the text moved (see
@@ -454,18 +458,23 @@ class VtTerminalController extends ChangeNotifier {
       return point == null ? null : point.y - vt.scrollbar.offset;
     }
 
-    final before = anchorRow();
-    _guard(
-      () => vt.resize(
-        cols,
-        rows,
-        cellWidthPx: cellWidthPx,
-        cellHeightPx: cellHeightPx,
-      ),
-    );
-    final after = anchorRow();
-    anchor?.dispose();
-    return before == null || after == null ? 0 : after - before;
+    try {
+      final before = anchorRow();
+      // Inside the guard: what the resize raises is delivered after it, and
+      // may write to the terminal or dispose this controller.
+      final after = _guard(() {
+        vt.resize(
+          cols,
+          rows,
+          cellWidthPx: cellWidthPx,
+          cellHeightPx: cellHeightPx,
+        );
+        return anchorRow();
+      });
+      return before == null || after == null ? 0 : after - before;
+    } finally {
+      anchor?.dispose();
+    }
   }
 
   void _deliverResize() {

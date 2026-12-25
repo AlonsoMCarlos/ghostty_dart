@@ -160,4 +160,4 @@ On this GPU the atlas path rasterises **2–3× faster than paragraphs** and 10�
 | 1, 1.73 | 7.50 | 2.90 |
 | 2, 0.6 | 4.81 | 1.66 |
 
-At fractional scales box drawing shows faint seams between cells, as the paragraph path does. Not measured on a phone.
+At fractional scales box drawing shows faint seams between cells, as the paragraph path does. On the phone of ADR 0011's evidence, flings at 1.7× with `zoom` cost the same as at 1× (raster p50 2.9 ms both, p90 3.9 and 3.6).

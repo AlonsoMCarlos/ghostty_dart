@@ -130,7 +130,10 @@ class VtTerminalView extends StatefulWidget {
          backgroundOpacity >= 0 && backgroundOpacity <= 1,
          'backgroundOpacity must be between 0 and 1',
        ),
-       assert(zoom > 0, 'zoom must be positive'),
+       assert(
+         zoom > 0 && zoom < double.infinity,
+         'zoom must be positive and finite',
+       ),
        assert(cacheBudget >= 0, 'cacheBudget must not be negative'),
        assert(
          maxProgramInertiaRows == null || maxProgramInertiaRows >= 0,
@@ -423,7 +426,8 @@ class VtTerminalView extends StatefulWidget {
 
   /// The most rows the inertia of one drag sends to the program as wheel
   /// reports or arrow keys; `null` is one screen (as many as the view has
-  /// rows), and 0 stops with the finger. The scrollback has no limit.
+  /// rows), and 0 stops with the finger. The scrollback has no limit, and
+  /// neither have rows that [onTerminalScroll] consumes.
   final int? maxProgramInertiaRows;
 
   /// The look of the handles that a long press shows at both ends of the
@@ -496,6 +500,8 @@ class VtTerminalViewState extends State<VtTerminalView> {
   int? _tapPointer;
   Offset? _tapDown;
   Duration _tapDownTime = Duration.zero;
+
+  DeviceGestureSettings? _gestureSettings;
 
   FocusNode get _focusNode => widget.focusNode ?? _ownFocusNode!;
 
@@ -713,6 +719,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
   // A touch drag or long press does not, so scrolling and selecting never
   // pop the keyboard up.
   void _onPointerDown(PointerDownEvent event) {
+    _pointerKey.currentState?.pressed(event.pointer);
     if (event.kind == PointerDeviceKind.mouse ||
         event.kind == PointerDeviceKind.trackpad) {
       requestKeyboard();
@@ -724,11 +731,13 @@ class VtTerminalViewState extends State<VtTerminalView> {
   }
 
   void _onPointerUp(PointerUpEvent event) {
+    _pointerKey.currentState?.released(event.pointer);
     final down = _tapDown;
     final isTap =
         event.pointer == _tapPointer &&
         down != null &&
-        (event.position - down).distance < kTouchSlop &&
+        (event.position - down).distance <
+            computeHitSlop(event.kind, _gestureSettings) &&
         event.timeStamp - _tapDownTime < kLongPressTimeout;
     _tapPointer = null;
     _tapDown = null;
@@ -740,6 +749,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
   }
 
   void _onPointerCancel(PointerCancelEvent event) {
+    _pointerKey.currentState?.released(event.pointer);
     _tapPointer = null;
     _tapDown = null;
   }
@@ -770,6 +780,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
         TextScaler.noScaling;
     final style = VtTerminalView.defaultTextStyle.merge(widget.textStyle);
     final metrics = _measure(style, dpr, scaler);
+    _gestureSettings = MediaQuery.maybeGestureSettingsOf(context);
     // Read on every build: a window moved to another display changes its
     // metrics, which rebuilds the view through MediaQuery.
     _seams
@@ -789,6 +800,8 @@ class VtTerminalViewState extends State<VtTerminalView> {
       onPointerDown: _onPointerDown,
       onPointerUp: _onPointerUp,
       onPointerCancel: _onPointerCancel,
+      onPointerSignal: (_) => _pointerKey.currentState?.stopInertia(),
+      onPointerPanZoomStart: (_) => _pointerKey.currentState?.stopInertia(),
       child: view,
     );
     return TerminalSemantics(
@@ -807,7 +820,9 @@ class VtTerminalViewState extends State<VtTerminalView> {
   TerminalGeometry _layout(BoxConstraints constraints, VtCellMetrics metrics) {
     final controller = widget.controller;
     final TerminalGeometry geometry;
-    if (widget.autoResize) {
+    // A view with no room yet (Android's first frame) or none left keeps the
+    // size: a program should not be told it has one cell.
+    if (widget.autoResize && !constraints.biggest.isEmpty) {
       geometry = TerminalGeometry.fit(
         constraints.biggest,
         metrics,

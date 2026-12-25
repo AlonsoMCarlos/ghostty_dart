@@ -458,6 +458,18 @@ void main() {
       expect(find.text('${controller.cols}'), findsOneWidget);
     });
 
+    test('a size report may dispose the controller', () {
+      late final VtTerminalController controller;
+      controller = VtTerminalController(
+        cols: 20,
+        rows: 5,
+        onReply: (_) => controller.dispose(),
+      )..write('\x1b[?2048h');
+      controller.resize(30, 6, cellWidthPx: 8, cellHeightPx: 16);
+      expect(controller.isDisposed, isTrue);
+      expect(() => controller.resizeShift, throwsStateError);
+    });
+
     test('resizeShift tells how far a resize moved the text', () {
       final shifts = <int>[];
       late final VtTerminalController controller;

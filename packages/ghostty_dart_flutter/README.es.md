@@ -1,4 +1,4 @@
-<!-- source: README.md@d7db90c57a39139b5ca61336ac7a8888d719d3b9 -->
+<!-- source: README.md@fff7aa4219f9087f87f83b6dbca85101ab467424 -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_flutter/README.md) | **Español**
 
 # ghostty_dart_flutter
@@ -52,7 +52,8 @@ ejecuta tu shell en Linux, macOS y Windows.
 | Linux | ✅ | Pruebas de *widgets* y *goldens* en CI; compilación de la demo en CI |
 | macOS | ✅ | Pruebas de *widgets* en CI (los *goldens* son solo de Linux) |
 | Windows | ✅ | Pruebas de *widgets*, y de teclas a través de una consola real (ConPTY), en CI (los *goldens* son solo de Linux) |
-| Android, iOS | ⚠️ | Aún no se ha probado en un dispositivo (se comprueba el formato de la biblioteca nativa) |
+| Android | ✅ | A mano en un móvil arm64 con Android 16: Gboard, desplazamiento y selección táctiles, zoom y rotación; no en CI |
+| iOS | ⚠️ | Aún no se ha probado en un dispositivo (se comprueba el formato de la biblioteca nativa) |
 | Web (compilada a JavaScript y a WebAssembly) | ✅ | Pruebas de *widgets* en Chrome en CI (los *goldens* son solo de Linux); aún sin probar en el navegador de un móvil |
 
 La biblioteca nativa la proporciona el *build hook* de `ghostty_dart` (por
@@ -242,7 +243,7 @@ distinto y, en particular, `xterm` es hoy la opción madura y más usada.
 | [`flterm`](https://pub.dev/packages/flterm) 0.0.6 (+ [`libghostty`](https://pub.dev/packages/libghostty) 0.0.13) | Un *commit* de libghostty-vt anterior a 1.0, FFI y wasm | Sí | Atlas de glifos con `drawRawAtlas` | No |
 
 Lo que `ghostty_dart_flutter` **todavía no** hace: no dibuja imágenes en la
-web, no se ha probado en dispositivos Android e iOS, y su propia API no es la
+web, no se ha probado en dispositivos iOS, y su propia API no es la
 de xterm (para eso está el adaptador `ghostty_dart_xterm`). Si hoy
 necesitas algo de eso, los paquetes anteriores ya lo ofrecen. `flterm` no
 está en nuestro *benchmark* de fotogramas porque se basa en otra

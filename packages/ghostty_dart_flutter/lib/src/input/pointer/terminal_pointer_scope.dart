@@ -269,17 +269,19 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
   /// What the inertia in progress moves. It stops when any of it changes: a
   /// fling over the scrollback must not become arrows for the program that
   /// has just opened.
-  late TerminalViewport _inertiaViewport;
   late bool _inertiaToProgram;
   int _inertiaUserInputs = 0;
 
   /// The rows the inertia in progress sent to the program.
   int _inertiaSent = 0;
 
-  /// Whether the last press stopped the inertia; that touch does nothing
-  /// else, as in Flutter's scrollables.
+  /// Whether the press in progress (or the last one) stopped the inertia;
+  /// that touch does nothing else, as in Flutter's scrollables.
   bool get pressStoppedInertia => _pressStoppedInertia;
   bool _pressStoppedInertia = false;
+  final _pressed = <int>{};
+
+  DeviceGestureSettings? _gestureSettings;
 
   Timer? _autoscrollTimer;
   Offset _lastLocal = Offset.zero;
@@ -301,6 +303,7 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
             supportedDevices: {..._arenaDevices, PointerDeviceKind.trackpad},
           ),
           (recognizer) => recognizer
+            ..gestureSettings = _gestureSettings
             // Report the slop distance too, so no scroll is lost.
             ..dragStartBehavior = DragStartBehavior.down
             ..minFlingDistance = _physics.minFlingDistance
@@ -320,6 +323,7 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
             supportedDevices: _arenaDevices,
           ),
           (recognizer) => recognizer
+            ..gestureSettings = _gestureSettings
             ..onLongPressStart = _onLongPressStart
             ..onLongPressMoveUpdate = _onLongPressMove,
         ),
@@ -329,7 +333,9 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
             debugOwner: this,
             supportedDevices: _arenaDevices,
           ),
-          (recognizer) => recognizer.onTapUp = _onTouchTap,
+          (recognizer) => recognizer
+            ..gestureSettings = _gestureSettings
+            ..onTapUp = _onTouchTap,
         ),
   };
 
@@ -365,6 +371,13 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
     if (!identical(oldWidget.viewport, widget.viewport)) {
       oldWidget.viewport.removeListener(_onTerminalChanged);
       widget.viewport.addListener(_onTerminalChanged);
+      if (_inertia.isActive) {
+        _inertia.stop();
+        // The app's hook may rebuild, which it cannot do from here.
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _endScroll();
+        });
+      }
     }
     final pointerChanged = !identical(oldWidget.pointer, widget.pointer);
     if (pointerChanged ||
@@ -511,8 +524,6 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
       : _pointer.isMouseTracking;
 
   void _onPointerDown(PointerDownEvent event) {
-    _pressStoppedInertia = _inertia.isActive;
-    _stopInertia();
     widget.onPointerDown?.call(event);
     if (_pointer.isDisposed || !_isMouse(event)) return;
     if (_activePointer != null && _activePointer != event.pointer) return;
@@ -865,8 +876,13 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
   }
 
   void _onDragEnd(DragEndDetails details) {
+    final nothingLeft =
+        widget.onScroll == null &&
+        _programInertiaRows == 0 &&
+        _router.goesToProgram(currentKeyModifiers());
     final started =
         !_pointer.isDisposed &&
+        !nothingLeft &&
         _inertia.start(
           -(details.primaryVelocity ?? 0),
           physics: _physics,
@@ -874,7 +890,6 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
           devicePixelRatio: _geometry.metrics.devicePixelRatio,
         );
     if (!started) return _endScroll();
-    _inertiaViewport = widget.viewport;
     _inertiaToProgram = _router.goesToProgram(currentKeyModifiers());
     _inertiaUserInputs = widget.viewport.userInputs;
     _inertiaSent = 0;
@@ -883,30 +898,32 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
   void _onInertiaMove(double delta) {
     final viewport = widget.viewport;
     if (viewport.isDisposed ||
-        !identical(viewport, _inertiaViewport) ||
         viewport.userInputs != _inertiaUserInputs ||
         _router.goesToProgram(currentKeyModifiers()) != _inertiaToProgram) {
-      return _stopInertia();
+      return stopInertia();
     }
     final rows = _dragRows.add(delta, _geometry.metrics.height);
     if (rows == 0) return;
-    final limit = widget.maxProgramInertiaRows ?? _geometry.rows;
+    // The view may have shrunk since, below what was sent.
+    final left = math.max(0, _programInertiaRows - _inertiaSent);
     final before = viewport.scrollbar.offset;
     late final ScrollResult result;
     _keepingInertia(() {
       result = _scrollDrag(
         rows,
         VtTerminalScrollPhase.inertia,
-        programLimit: limit - _inertiaSent,
+        programLimit: left,
       );
     });
     _inertiaSent += result.toProgram;
     if (result.consumed || viewport.isDisposed) return;
     final moved = result.toProgram > 0
-        ? _inertiaSent < limit
+        ? result.toProgram < left
         : viewport.scrollbar.offset != before;
-    if (!moved) _stopInertia();
+    if (!moved) stopInertia();
   }
+
+  int get _programInertiaRows => widget.maxProgramInertiaRows ?? _geometry.rows;
 
   /// Runs [scroll], whose arrows count as user input, without stopping the
   /// inertia for it.
@@ -916,11 +933,24 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
     _inertiaUserInputs += widget.viewport.userInputs - before;
   }
 
-  void _stopInertia() {
+  /// Stops the inertia where it is, if there is any.
+  void stopInertia() {
     if (!_inertia.isActive) return;
     _inertia.stop();
     _endScroll();
   }
+
+  /// [pointer] went down anywhere on the view: the selection handles and the
+  /// scrollbar lie over this widget, which does not see their events.
+  void pressed(int pointer) {
+    if (_pressed.isEmpty) _pressStoppedInertia = false;
+    _pressed.add(pointer);
+    if (_inertia.isActive) _pressStoppedInertia = true;
+    stopInertia();
+  }
+
+  /// [pointer] is up again.
+  void released(int pointer) => _pressed.remove(pointer);
 
   void _endScroll() => _markScroll(VtTerminalScrollPhase.end);
 
@@ -991,9 +1021,14 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
         .gridRef(_cellAt(details.localPosition))
         ?.pointIn(PointSpace.screen);
     if (target == null) return;
-    final before =
-        target.y < start.y || (target.y == start.y && target.x < start.x);
-    _select(before ? end : start, target);
+    bool precedes(GridPoint a, GridPoint b) =>
+        a.y < b.y || (a.y == b.y && a.x < b.x);
+    if (precedes(target, start)) {
+      _select(end, target);
+    } else {
+      // A finger is never still: over the word, the word stays whole.
+      _select(start, precedes(target, end) ? end : target);
+    }
   }
 
   void _onTouchTap(TapUpDetails details) {
@@ -1039,7 +1074,6 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
         (resolved) => _onWheel(resolved as PointerScrollEvent),
       );
     } else if (event is PointerScrollInertiaCancelEvent) {
-      _stopInertia();
       _wheelRows.reset();
       _wheelCols.reset();
     }
@@ -1047,7 +1081,6 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
 
   void _onWheel(PointerScrollEvent event) {
     if (_pointer.isDisposed) return;
-    _stopInertia();
     final modifiers = currentKeyModifiers();
     var delta = event.scrollDelta;
     // Some platforms turn Shift+wheel into a horizontal scroll; with Shift
@@ -1083,6 +1116,7 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
     _scrollBehavior = ScrollConfiguration.of(context);
     final ambient = _scrollBehavior.getScrollPhysics(context);
     _physics = widget.physics?.applyTo(ambient) ?? ambient;
+    _gestureSettings = MediaQuery.maybeGestureSettingsOf(context);
     // The terminal owns its selection: an ancestor SelectionArea must not
     // take part in drags over it.
     return SelectionContainer.disabled(
@@ -1099,7 +1133,6 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
             onPointerHover: _onPointerHover,
             onPointerCancel: _onPointerCancel,
             onPointerSignal: _onPointerSignal,
-            onPointerPanZoomStart: (_) => _stopInertia(),
             child: widget.child,
           ),
         ),

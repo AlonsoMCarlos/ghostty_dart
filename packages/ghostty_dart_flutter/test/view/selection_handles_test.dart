@@ -129,6 +129,36 @@ void main() {
     expect(h.controller.scrollbar.offset, offset - 5);
   });
 
+  testWidgets('a view closed under the finger lets go of the terminal', (
+    tester,
+  ) async {
+    final lines = [for (var i = 0; i < 40; i++) 'line$i'].join('\r\n');
+    final h = await _select(tester, text: lines, col: 2, row: 2);
+    final offset = h.controller.scrollbar.offset;
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byKey(_start)),
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await finger.moveBy(const Offset(0, -60));
+    await tester.pump(const Duration(milliseconds: 200));
+    await finger.up();
+    expect(h.controller.scrollbar.offset, offset);
+    expect(h.controller.selectedText, 'line32');
+  });
+
+  testWidgets('a finger that trembles on the word keeps it whole', (
+    tester,
+  ) async {
+    final h = await _select(tester, text: text, col: 8);
+    final finger = await tester.startGesture(h.cell(8, 3));
+    await tester.pump(kLongPressTimeout + kPressTimeout);
+    await finger.moveBy(const Offset(1, 0));
+    expect(h.controller.selectedText, 'bravo');
+    await finger.moveTo(h.cell(14, 3));
+    expect(h.controller.selectedText, 'bravo cha');
+    await finger.up();
+  });
+
   testWidgets('a handle wins the drag over an enclosing list', (tester) async {
     final scroll = ScrollController();
     addTearDown(scroll.dispose);

@@ -60,7 +60,7 @@ void main() {
       // Far more than a screen: the scrollback has no limit.
       expect(h.controller.scrollbar.offset, lessThan(released - 20));
       expect(h.takeOutput(), isEmpty);
-    });
+    }, variant: TargetPlatformVariant.all());
 
     testWidgets('a touch stops it, and is not a tap', (tester) async {
       var taps = 0;
@@ -126,6 +126,132 @@ void main() {
       expect(h.takeOutput(), isEmpty);
     });
 
+    testWidgets('0 rows for programs leaves no inertia to swallow a tap', (
+      tester,
+    ) async {
+      final h = await _pump(tester, maxProgramInertiaRows: 0);
+      h.controller.write(_tracking);
+      await _fling(tester, h);
+      h.takeOutput();
+      await tester.tapAt(h.cell(5, 5));
+      expect(h.takeOutput(), '\x1b[<0;6;6M\x1b[<0;6;6m');
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('survives a view that shrinks below the rows it sent', (
+      tester,
+    ) async {
+      final h = await _pump(tester);
+      h.controller.write(_alternateScroll);
+      await _fling(tester, h);
+      h.takeOutput();
+      var sent = 0;
+      for (var i = 0; i < 100 && sent < 2; i++) {
+        await tester.pump(const Duration(milliseconds: 4));
+        sent += _count(h.takeOutput(), '\x1b[A');
+      }
+      expect(sent, greaterThanOrEqualTo(2));
+      tester.view.physicalSize = const Size(200, 10);
+      await tester.pump();
+      expect(h.controller.rows, 1);
+      h.takeOutput();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(h.takeOutput(), isEmpty);
+    });
+
+    testWidgets('a two-finger touch that stops it is no tap either', (
+      tester,
+    ) async {
+      var taps = 0;
+      final h = await _pump(tester, onTapUp: () => taps++);
+      writeLines(h.controller, 1000);
+      await _fling(tester, h);
+      await tester.pump(const Duration(milliseconds: 50));
+      final first = await tester.startGesture(h.cell(5, 5), pointer: 21);
+      final second = await tester.startGesture(h.cell(9, 5), pointer: 22);
+      await first.up();
+      await second.up();
+      await tester.pumpAndSettle();
+      expect(taps, 0);
+      expect(h.viewKey.currentState!.hasInputConnection, isFalse);
+    });
+
+    testWidgets('stops for the scrollbar and a selection handle, which lie '
+        'over the grid', (tester) async {
+      final h = await _pump(tester);
+      writeLines(h.controller, 1000);
+      final thumb = h.cell(19, 5) + const Offset(2, 0);
+
+      Future<int> rowsAfter(Future<void> Function() act) async {
+        h.controller.scrollViewport(const ViewportScroll.top());
+        h.controller.scrollViewport(const ViewportScroll.delta(495));
+        await tester.longPressAt(h.cell(2, 0));
+        await tester.pump();
+        // Clear of the handles, which take 48 pixels each.
+        await tester.flingFrom(h.cell(15, 2), const Offset(0, 60), 1000);
+        await tester.pump();
+        await act();
+        final offset = h.controller.scrollbar.offset;
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pump(const Duration(seconds: 1));
+        return offset - h.controller.scrollbar.offset;
+      }
+
+      expect(await rowsAfter(() async {}), greaterThan(2));
+      expect(
+        await rowsAfter(() async {
+          final finger = await tester.startGesture(thumb);
+          await finger.up();
+        }),
+        0,
+      );
+      expect(
+        await rowsAfter(() => sendWheel(tester, thumb, const Offset(0, -10))),
+        0,
+      );
+      expect(
+        await rowsAfter(() async {
+          final finger = await tester.startGesture(
+            tester.getCenter(
+              find.byKey(const ValueKey(TextSelectionHandleType.right)),
+            ),
+          );
+          await finger.up();
+        }),
+        0,
+      );
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('ends when another controller takes the view', (tester) async {
+      final events = <VtTerminalScrollPhase>[];
+      var taps = 0;
+      final h = await _pump(tester);
+      final other = createViewHarness(tester);
+      VtTerminalView view(VtTerminalController controller) => VtTerminalView(
+        key: h.viewKey,
+        controller: controller,
+        textStyle: viewStyle,
+        onTapUp: (_, _) => taps++,
+        onTerminalScroll: (event) {
+          events.add(event.phase);
+          return false;
+        },
+      );
+      await h.pumpView(view(h.controller));
+      writeLines(h.controller, 1000);
+      writeLines(other.controller, 1000);
+      await _fling(tester, h);
+      await h.pumpView(view(other.controller));
+      expect(events.last, VtTerminalScrollPhase.end);
+      await tester.tapAt(h.cell(5, 5));
+      expect(taps, 1);
+      await tester.pumpAndSettle();
+      expect(other.controller.scrollbar.isAtBottom, isTrue);
+      expect(events.where((e) => e == VtTerminalScrollPhase.end).length, 1);
+    });
+
     testWidgets('NeverScrollableScrollPhysics turns drags off', (tester) async {
       final h = await _pump(
         tester,
@@ -136,6 +262,50 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.controller.scrollbar.isAtBottom, isTrue);
     });
+  });
+
+  // Android tells how far a finger moves before it drags; Flutter's own
+  // scrollables use it (8 on a phone with Android 16).
+  testWidgets('a slow drag uses the device\'s touch slop: it beats an '
+      'enclosing scrollable and is not a tap', (tester) async {
+    setWindow(tester);
+    final h = createViewHarness(tester);
+    final list = ScrollController();
+    addTearDown(list.dispose);
+    await tester.pumpWidget(
+      wrapView(
+        MediaQuery(
+          data: const MediaQueryData(
+            gestureSettings: DeviceGestureSettings(touchSlop: 8),
+          ),
+          child: ListView(
+            controller: list,
+            children: [
+              SizedBox(
+                height: 100,
+                child: VtTerminalView(
+                  key: h.viewKey,
+                  controller: h.controller,
+                  textStyle: viewStyle,
+                ),
+              ),
+              const SizedBox(height: 500),
+            ],
+          ),
+        ),
+      ),
+    );
+    writeLines(h.controller, 100);
+    final bottom = h.controller.scrollbar.offset;
+    final finger = await tester.startGesture(h.cell(5, 5));
+    for (var i = 0; i < 6; i++) {
+      await finger.moveBy(const Offset(0, 2));
+    }
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(h.controller.scrollbar.offset, bottom - 1);
+    expect(list.offset, 0);
+    expect(h.viewKey.currentState!.hasInputConnection, isFalse);
   });
 
   group('onTerminalScroll', () {
