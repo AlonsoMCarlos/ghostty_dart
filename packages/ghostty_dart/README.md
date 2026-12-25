@@ -41,7 +41,7 @@ program expects.
 | macOS arm64, x64 (macOS 13+) | ✅ | Full test suite |
 | Windows x64, arm64 | ✅ | Full test suite (arm64 best effort) |
 | Android arm64, arm, x64 (API 24+) | ✅ | CI: format checks (exports, deps, 16 KB pages), and x64 on the emulator with Android 7.0 and 16; arm64 also by hand on a phone |
-| iOS arm64, simulator arm64 and x64 (iOS 14+) | ✅ | Format checks only |
+| iOS arm64, simulator arm64 and x64 (iOS 14+) | ✅ | CI: format checks, and arm64 on the simulator with iOS 26 |
 | Web (dart2js and dart2wasm) | WebAssembly module, in the package | Full test suite in Chrome; the parser also in Firefox and Safari |
 
 The full test suite runs on every pull request on Linux x64, macOS arm64

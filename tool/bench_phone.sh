@@ -6,8 +6,8 @@ set -euo pipefail
 
 passes=$1 updates=$2
 root=$(cd "$(dirname "$0")/.." && pwd)
-# shellcheck source=tool/android_app.sh
-source "$root/tool/android_app.sh"
+# shellcheck source=tool/mobile_app.sh
+source "$root/tool/mobile_app.sh"
 adb=${ANDROID_HOME:?set it to an Android SDK with platform-tools}/platform-tools/adb
 app=$root/benchmarks/widget/build/phone
 org=io.github.alonsomcarlos
@@ -19,7 +19,7 @@ tag=GhosttyBench
 prop() { "$adb" shell getprop "$1" | tr -d '\r'; }
 heat() { "$adb" shell dumpsys thermalservice | tr -d '\r' | sed -n 's/^Thermal Status: //p'; }
 
-android_app "$root" "$app" "$name" "  ghostty_dart_widget_benchmarks:
+mobile_app "$root" "$app" "$name" android "  ghostty_dart_widget_benchmarks:
     path: $root/benchmarks/widget"
 echo "export 'package:ghostty_dart_widget_benchmarks/phone_main.dart';" >"$app/lib/main.dart"
 (cd "$app" && flutter build apk --profile --target-platform android-arm64 \

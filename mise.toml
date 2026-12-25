@@ -599,6 +599,10 @@ usage = 'arg "[api]" var=#true help="API levels: 36 (16 KB pages) and 24 (the ol
 shell = "bash -c"
 run = 'tool/test_android.sh $usage_api'
 
+[tasks."test:ios"]
+description = "Touch, soft keyboard and rotation on the iOS simulator, with the published library (macOS with Xcode)"
+run = "tool/test_ios.sh"
+
 [tasks.cooldown]
 description = "Fail if any locked dependency was published less than 3 days ago"
 run = "dart run tool/check_cooldown.dart"

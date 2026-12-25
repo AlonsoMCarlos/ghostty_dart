@@ -48,7 +48,7 @@ runs your shell on Linux, macOS and Windows.
 | macOS | ✅ | Widget tests in CI (goldens are Linux only) |
 | Windows | ✅ | Widget tests, and keys through a real console (ConPTY), in CI (goldens are Linux only) |
 | Android | ✅ | CI: the emulator with Android 7.0 and 16 (touch scrolling and selection, the soft keyboard, rotation). By hand on an arm64 phone with Android 16: the same, and zoom |
-| iOS | ⚠️ | Not yet tried on a device (the native library is format-checked) |
+| iOS | ⚠️ | In CI on the simulator with iOS 26: touch, soft keyboard and rotation; not yet tried on a device |
 | Web (JavaScript and WebAssembly builds) | ✅ | Widget tests in Chrome in CI (goldens are Linux only); not yet tried on a phone's browser |
 
 The native library comes from `ghostty_dart`'s build hook (a prebuilt,
@@ -229,7 +229,7 @@ Facts as of 2026-12-24. Each project made a different trade-off, and
 | [`flterm`](https://pub.dev/packages/flterm) 0.0.6 (+ [`libghostty`](https://pub.dev/packages/libghostty) 0.0.13) | A pre-1.0 libghostty-vt commit, FFI and wasm | Yes | `drawRawAtlas` glyph atlas | No |
 
 What `ghostty_dart_flutter` does **not** do yet: it draws no images on the
-web, it has not been tested on iOS devices, and its own API is
+web, it has been tested on iOS only in the simulator, and its own API is
 not xterm's (the `ghostty_dart_xterm` adapter covers that). If you need
 any of those today, the packages above already offer them. `flterm`
 is not in our frame benchmark because it builds on a different

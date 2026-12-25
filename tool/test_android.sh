@@ -15,8 +15,8 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 # shellcheck source=tool/native/lib.sh
 source "$root/tool/native/lib.sh"
-# shellcheck source=tool/android_app.sh
-source "$root/tool/android_app.sh"
+# shellcheck source=tool/mobile_app.sh
+source "$root/tool/mobile_app.sh"
 
 [[ "$(uname -sm)" == "Linux x86_64" ]] || die "the emulator is pinned for Linux on x86-64"
 [[ -r /dev/kvm && -w /dev/kvm ]] || die "no access to /dev/kvm (add your user to its group: sudo usermod -aG kvm \$USER)"
@@ -221,7 +221,7 @@ unpack "$repository/emulator-linux_x64-16970787.zip" \
 ln -sfn "$ANDROID_HOME/platform-tools" "$sdk/platform-tools"
 ln -sfn "$ANDROID_HOME/platforms" "$sdk/platforms"
 
-android_app "$root" "$app" "$name" "  flutter_driver:
+mobile_app "$root" "$app" "$name" android "  flutter_driver:
     sdk: flutter
   ghostty_dart:
   ghostty_dart_flutter:

@@ -1,7 +1,9 @@
-// The app of `mise run test:android`: a terminal with a long scrollback.
-// touch_test.dart touches it through adb, as a finger would, and asks it
-// what happened.
+// The app of `mise run test:android` and `test:ios`: a terminal with a long
+// scrollback. touch_test.dart touches it through adb and TouchTest.swift
+// through XCUITest, as a finger would, and they ask it what happened.
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_driver/driver_extension.dart';
@@ -13,13 +15,21 @@ const _lines = 400;
 final _typed = <int>[];
 final _controller = VtTerminalController(onOutput: _typed.addAll);
 final _view = GlobalKey<VtTerminalViewState>();
+var _touched = 0.0;
+var _finger = 0.0;
+var _lifts = 0;
 
 void main() {
-  // Text entry emulation would replace the soft keyboard under test.
-  enableFlutterDriverExtension(
-    handler: (_) async => jsonEncode(_state()),
-    enableTextEntryEmulation: false,
-  );
+  if (Platform.isIOS) {
+    WidgetsFlutterBinding.ensureInitialized();
+    unawaited(_serveState());
+  } else {
+    // Text entry emulation would replace the soft keyboard under test.
+    enableFlutterDriverExtension(
+      handler: (_) async => jsonEncode(_state()),
+      enableTextEntryEmulation: false,
+    );
+  }
   _controller.write(
     [for (var i = 0; i < _lines; i++) 'line$i alpha beta gamma'].join('\r\n'),
   );
@@ -30,26 +40,43 @@ void main() {
       builder: (context, _) => Padding(
         padding:
             MediaQuery.paddingOf(context) + MediaQuery.viewInsetsOf(context),
-        child: VtTerminalView(key: _view, controller: _controller),
+        child: Listener(
+          onPointerDown: (event) => _touched = event.position.dy,
+          onPointerUp: (event) {
+            _finger = event.position.dy - _touched;
+            _lifts++;
+          },
+          child: VtTerminalView(key: _view, controller: _controller),
+        ),
       ),
     ),
   );
 }
 
-/// Lengths are device pixels, which is what `adb shell input` takes.
+/// For XCUITest, which is not written in Dart. The simulator shares the
+/// computer's network.
+Future<void> _serveState() async {
+  await for (final request in await HttpServer.bind('127.0.0.1', 8317)) {
+    request.response.write(jsonEncode(_state()));
+    await request.response.close();
+  }
+}
+
+/// Lengths are what the touches are given in: device pixels for `adb shell
+/// input`, and points for XCUITest.
 Map<String, Object?> _state() {
   final view = _view.currentState!;
   final media = View.of(view.context);
-  final dpr = media.devicePixelRatio;
+  final dpr = Platform.isIOS ? 1.0 : media.devicePixelRatio;
   List<double> pixels(Rect rect) => [
     for (final side in [rect.left, rect.top, rect.right, rect.bottom])
       side * dpr,
   ];
   return {
     'library': libghosttyVtVersion,
-    'width': media.physicalSize.width,
-    'height': media.physicalSize.height,
-    'keyboard': media.viewInsets.bottom,
+    'width': media.physicalSize.width / media.devicePixelRatio * dpr,
+    'height': media.physicalSize.height / media.devicePixelRatio * dpr,
+    'keyboard': media.viewInsets.bottom / media.devicePixelRatio * dpr,
     'cols': _controller.cols,
     'rows': _controller.rows,
     'offset': _controller.scrollbar.offset,
@@ -57,6 +84,8 @@ Map<String, Object?> _state() {
     'cell': pixels(view.globalCellRect(const GridPoint.viewport(0, 0))),
     'selected': _controller.selectedText,
     'handles': [for (final rect in _handles()) pixels(rect)],
+    'finger': _finger * dpr,
+    'lifts': _lifts,
     'typed': utf8.decode(_typed, allowMalformed: true),
     'lifecycle': WidgetsBinding.instance.lifecycleState?.name,
   };

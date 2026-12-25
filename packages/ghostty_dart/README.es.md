@@ -1,4 +1,4 @@
-<!-- source: README.md@8c1f0e8d6368c079956b2410912a50691084ec2c -->
+<!-- source: README.md@de32925d6422c1e20aba1b5858dade6ef5b5d0c1 -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart/README.md) | **Español**
 
 # ghostty_dart
@@ -45,7 +45,7 @@ y las respuestas que el programa espera.
 | macOS arm64, x64 (macOS 13+) | ✅ | Batería de pruebas completa |
 | Windows x64, arm64 | ✅ | Batería de pruebas completa (arm64 sin garantías) |
 | Android arm64, arm, x64 (API 24+) | ✅ | CI: comprobaciones de formato (símbolos exportados, dependencias, páginas de 16 KB), y x64 en el emulador con Android 7.0 y 16; arm64, además, a mano en un móvil |
-| iOS arm64, simulador arm64 y x64 (iOS 14+) | ✅ | Solo comprobaciones de formato |
+| iOS arm64, simulador arm64 y x64 (iOS 14+) | ✅ | CI: comprobaciones de formato, y arm64 en el simulador con iOS 26 |
 | Web (dart2js y dart2wasm) | Módulo WebAssembly, dentro del paquete | Batería de pruebas completa en Chrome; el analizador, también en Firefox y Safari |
 
 La batería de pruebas completa se ejecuta en cada *pull request* en Linux
