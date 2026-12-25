@@ -5,8 +5,10 @@
 // so Terminal is not an EscapeHandler; its handler methods write the
 // equivalent escape sequence while the parser is at ground and throw
 // StateError otherwise (ADR 0013). Adds dispose, writeBytes and
-// onOutputBytes (ADR 0013, additive).
+// onOutputBytes (ADR 0013, additive), and members of xterm2 5.6.0 with that
+// package's names and types (ADR 0016).
 
+import 'dart:async' show FutureOr;
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:math' show max, min;
@@ -40,6 +42,7 @@ import 'core/mouse/handler.dart';
 import 'core/mouse/mode.dart';
 import 'core/platform.dart';
 import 'core/state.dart';
+import 'internal/clipboard_bridge.dart';
 import 'internal/terminal_internals.dart';
 import 'utils/ascii.dart';
 import 'utils/circular_buffer.dart';
@@ -137,6 +140,34 @@ class Terminal with Observable implements TerminalState {
   /// split at `;` into the code and its arguments, as in xterm.
   void Function(String code, List<String> args)? onPrivateOSC;
 
+  /// Called when the program copies text to the clipboard (OSC 52, and also
+  /// iTerm2's `Copy` and Kitty's OSC 5522). [selector] is `c` for the
+  /// clipboard or `s` for the primary selection, and [text] is empty when the
+  /// program clears it. From xterm2.
+  ///
+  /// `null`, the default, refuses every write.
+  void Function(String selector, String text)? get onClipboardStore =>
+      _clipboard.onStore;
+  set onClipboardStore(void Function(String selector, String text)? callback) =>
+      _clipboard.onStore = callback;
+
+  /// Called when the program asks for the clipboard's text (OSC 52, Kitty's
+  /// OSC 5522). [selector] is as in [onClipboardStore]. Return the text, now
+  /// or later, or `null` to refuse. From xterm2.
+  ///
+  /// `null`, the default, answers nothing. Anything the program prints can
+  /// ask, and the text goes to the program, which may be on another machine:
+  /// ask the user first.
+  ///
+  /// It runs inside [write], so it must not use this terminal before its
+  /// first `await`. A refused OSC 52 read is answered with an empty clipboard
+  /// (xterm2 stays silent), and a Kitty read must be answered at once: one
+  /// answered with a `Future` is refused.
+  FutureOr<String?> Function(String selector)? get onClipboardQuery =>
+      _clipboard.onQuery;
+  set onClipboardQuery(FutureOr<String?> Function(String selector)? callback) =>
+      _clipboard.onQuery = callback;
+
   /// Flag to toggle os specific behaviors.
   final TerminalTargetPlatform platform;
 
@@ -159,6 +190,8 @@ class Terminal with Observable implements TerminalState {
     this.reflowEnabled = true,
     this.wordSeparators,
     this.onOutputBytes,
+    void Function(String selector, String text)? onClipboardStore,
+    FutureOr<String?> Function(String selector)? onClipboardQuery,
   }) {
     final controller = VtTerminalController(
       cols: _initialCols,
@@ -189,6 +222,13 @@ class Terminal with Observable implements TerminalState {
       ..onResizeWindow = (request) {
         self.target?._queueResizeWindow(request);
       };
+    _clipboard = ClipboardBridge(
+      controller.terminal,
+      send: _emit,
+      defer: _pending.add,
+    );
+    if (onClipboardStore != null) this.onClipboardStore = onClipboardStore;
+    if (onClipboardQuery != null) this.onClipboardQuery = onClipboardQuery;
   }
 
   static const _initialCols = 80;
@@ -201,6 +241,7 @@ class Terminal with Observable implements TerminalState {
   late final VtTerminalController _controller;
   late final TerminalEngine _engine;
   late final _TerminalInternals _internals;
+  late final ClipboardBridge _clipboard;
 
   final _emitter = const EscapeEmitter();
 
@@ -464,6 +505,13 @@ class Terminal with Observable implements TerminalState {
       textInput(text);
     }
   }
+
+  /// Whether pasting [text] cannot run anything by itself: it has no line
+  /// break, no other control character except tabs, and not the end marker of
+  /// a bracketed paste. Ask the user before you [paste] text that is not
+  /// safe. From xterm2.
+  static bool isPasteSafe(String text) =>
+      !text.runes.any((rune) => rune != 0x09 && isControlCharacter(rune));
 
   /// Handle a mouse event and return true if it was handled.
   ///

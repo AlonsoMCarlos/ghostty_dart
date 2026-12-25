@@ -82,10 +82,21 @@ for input and `terminal.onOutputBytes` for output. Set **either**
   OSCs Ghostty implements (for example OSC 66).
 - **Emulator internals**: no `EscapeParser`; `Terminal` is not an
   `EscapeHandler`, but its handler methods write the equivalent sequence
-  (and throw `StateError` mid-sequence). No `Buffer.resize`, no
-  `TerminalViewState.renderTerminal`; `TerminalView.scrollController` is
-  ignored.
+  (and throw `StateError` mid-sequence). No `Buffer.resize`.
+  `TerminalViewState.renderTerminal` only has the members that relate cells
+  and positions. `TerminalView.scrollController` works by whole rows.
 - **One `TerminalView` per `Terminal`.**
+
+## Coming from xterm2
+
+The package adds members of `xterm2` 5.6.0 with the same names
+(`onClipboardStore`, `onClipboardQuery`, `Terminal.isPasteSafe`,
+`TerminalView.onPaste` and `onCopy`, `TerminalController.selectionFor`) and
+keeps xterm 4.0.0's behaviour where the two differ: `Terminal.paste` does not
+clean the text, and the view writes no OSC 52 text to the clipboard by itself
+(set `onClipboardStore`). Look every other member up in `COMPATIBILITY_XTERM2.md`: ❌ is
+planned, 🚫 will not come. `buffer.lines.evictedCount` does not exist; use
+`buffer.createAnchor` to follow a cell.
 
 ## When something looks wrong
 

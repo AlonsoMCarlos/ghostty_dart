@@ -5,7 +5,8 @@
 // libghostty-vt while terminal.inputHandler is defaultInputHandler and go
 // through the custom handler otherwise; mouse reports come from
 // libghostty-vt's encoder unless terminal.mouseHandler is custom;
-// scrollController is accepted and ignored (libghostty-vt scrolls).
+// scrollController follows and moves libghostty-vt's viewport. Adds members
+// of xterm2 5.6.0 with that package's names and types (ADR 0016).
 
 import 'package:flutter/widgets.dart';
 import 'package:ghostty_dart/ghostty_dart.dart'
@@ -34,11 +35,13 @@ import 'ui/controller_binding.dart';
 import 'ui/cursor_type.dart';
 import 'ui/input_map.dart';
 import 'ui/pointer_input.dart';
+import 'ui/scroll_bridge.dart';
 import 'ui/selection_mode.dart';
 import 'ui/shortcut/shortcuts.dart';
 import 'ui/terminal_text_style.dart';
 import 'ui/terminal_theme.dart';
 import 'ui/themes.dart';
+import 'ui/view_geometry.dart';
 
 /// A widget that shows a [Terminal] and sends the user's keys, text and
 /// mouse input to it: xterm's `TerminalView`, drawn by
@@ -60,8 +63,8 @@ import 'ui/themes.dart';
 ///   gets every key, as in xterm. Mouse reports come from libghostty-vt's
 ///   encoder (every format, correct rows) unless `terminal.mouseHandler`
 ///   is custom.
-/// - [scrollController] is accepted and ignored: libghostty-vt owns the
-///   scrollback and the view scrolls it.
+/// - The terminal scrolls by whole rows: [scrollController] moves it to the
+///   nearest one.
 /// - Show a [Terminal] in one [TerminalView] at a time.
 /// - The view never disposes [terminal]; call [Terminal.dispose] when
 ///   done with it.
@@ -94,6 +97,8 @@ class TerminalView extends StatefulWidget {
     this.readOnly = false,
     this.hardwareKeyboardOnly = false,
     this.simulateScroll = true,
+    this.onPaste,
+    this.onCopy,
   });
 
   /// The underlying terminal that this widget renders.
@@ -118,9 +123,14 @@ class TerminalView extends StatefulWidget {
   /// The [MediaQuery] padding is added to it, as in xterm.
   final EdgeInsets? padding;
 
-  /// Accepted for xterm compatibility and ignored: libghostty-vt owns the
-  /// scrollback, and the view scrolls it with the wheel, touch and its
-  /// scrollbar.
+  /// Reads and moves the position in the scrollback, in logical pixels from
+  /// the oldest line: `jumpTo(position.maxScrollExtent)` returns to the
+  /// prompt.
+  ///
+  /// The terminal shows the row nearest to the position. While this is set,
+  /// each scroll by the wheel, touch or the scrollbar also sends the
+  /// [ScrollNotification]s of a jump (start, update and end), after the
+  /// frame that shows it; output that only adds lines sends none.
   final ScrollController? scrollController;
 
   /// Should this widget automatically notify the underlying terminal when its
@@ -201,6 +211,16 @@ class TerminalView extends StatefulWidget {
   /// that turns 1007 on still gets arrow keys when this is false.
   final bool simulateScroll;
 
+  /// Pastes instead of the view when the user asks for it, for example to
+  /// paste an image or to confirm first (see [Terminal.isPasteSafe]). It gets
+  /// the clipboard itself and calls [Terminal.paste]; the view clears the
+  /// selection afterwards. From xterm2.
+  final Future<void> Function()? onPaste;
+
+  /// Receives the selected text when the user copies it, instead of the
+  /// clipboard. From xterm2.
+  final Future<void> Function(String text)? onCopy;
+
   @override
   State<TerminalView> createState() => TerminalViewState();
 }
@@ -220,6 +240,13 @@ class TerminalViewState extends State<TerminalView> {
   bool? _appliedSimulateScroll;
 
   SelectionMode? _builtSelectionMode;
+
+  late final _pasteAction = CallbackAction<PasteTextIntent>(
+    onInvoke: (_) => _paste(),
+  );
+  late final _copyAction = CallbackAction<CopySelectionTextIntent>(
+    onInvoke: (_) => _copy(),
+  );
 
   /// Which state shows each terminal, to clear its device pixel ratio only
   /// while it is still this view's.
@@ -331,7 +358,7 @@ class TerminalViewState extends State<TerminalView> {
     final padding =
         (widget.padding ?? EdgeInsets.zero) +
         (MediaQuery.maybePaddingOf(context) ?? EdgeInsets.zero);
-    return VtTerminalView(
+    final view = VtTerminalView(
       key: _viewKey,
       controller: _vt,
       textStyle: widget.textStyle.toTextStyle(),
@@ -367,6 +394,31 @@ class TerminalViewState extends State<TerminalView> {
       wordBoundaryCodepoints: widget.terminal.wordSeparators?.toList(),
       rectangleSelection: _controller.selectionMode == SelectionMode.block,
     );
+    final scrollController = widget.scrollController;
+    return Actions(
+      actions: {
+        if (widget.onPaste != null) PasteTextIntent: _pasteAction,
+        if (widget.onCopy != null) CopySelectionTextIntent: _copyAction,
+      },
+      child: scrollController == null
+          ? view
+          : ScrollBridge(
+              controller: scrollController,
+              vt: _vt,
+              rowHeight: () => renderTerminal.cellSize.height,
+              child: view,
+            ),
+    );
+  }
+
+  Future<void> _paste() async {
+    await widget.onPaste?.call();
+    if (mounted) _controller.clearSelection();
+  }
+
+  Future<void> _copy() async {
+    final text = _vt.isDisposed ? null : _vt.selectedText;
+    if (text != null) await widget.onCopy?.call(text);
   }
 
   /// Focuses the view and shows the soft keyboard.
@@ -388,6 +440,12 @@ class TerminalViewState extends State<TerminalView> {
   /// `SuggestionPortal`).
   Rect get globalCursorRect =>
       _viewKey.currentState?.globalCursorRect ?? Rect.zero;
+
+  /// Where the cells are, to place something over the text or to find the
+  /// cell under a position. It has the members of xterm2's `RenderTerminal`
+  /// that do that; it is not a render object.
+  TerminalViewGeometry get renderTerminal =>
+      TerminalViewGeometry.internal(widget.terminal, _viewKey);
 
   /// Whether the text input connection (soft keyboard, IME) is open.
   bool get hasInputConnection =>

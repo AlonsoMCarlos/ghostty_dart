@@ -26,13 +26,13 @@ Symbols and members per library (a symbol counts once, plus one per member).
 | Library | ✅ | ⚠️ | ❌ | 🚫 | Total |
 |---|---:|---:|---:|---:|---:|
 | `core.dart` | 747 | 51 | 0 | 109 | 907 |
-| `ui.dart` | 120 | 13 | 0 | 1 | 134 |
+| `ui.dart` | 120 | 14 | 0 | 0 | 134 |
 | `zmodem.dart` | 0 | 0 | 35 | 0 | 35 |
 | `suggestion.dart` | 26 | 0 | 0 | 0 | 26 |
 | `utils.dart` | 0 | 0 | 0 | 25 | 25 |
-| **All** | **893** | **64** | **35** | **135** | **1127** |
+| **All** | **893** | **65** | **35** | **134** | **1127** |
 
-Additions beyond xterm: 4.
+Additions beyond xterm: 12.
 
 ## `core.dart`
 
@@ -615,7 +615,7 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `Terminal()` | constructor | ✅ | adds `onOutputBytes` |
+| `Terminal()` | constructor | ✅ | adds `onOutputBytes`; adds `onClipboardStore`; adds `onClipboardQuery` |
 | `addListener()` | method | ✅ |  |
 | `altBuffer` | property | ⚠️ | while the main screen is active it reads as blank lines (cursor at 0, 0) and its mutators throw StateError: libghostty-vt 1.0.0 exposes only the active screen (ADR 0013 known limits) |
 | `altBufferMouseScrollMode` | property | ✅ |  |
@@ -1066,7 +1066,7 @@ class, `src/terminal_view.dart`. ⚠️ differs: keys typed into the view are en
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `TerminalView()` | constructor | ✅ |  |
+| `TerminalView()` | constructor | ✅ | adds `onPaste`; adds `onCopy` |
 | `alwaysShowCursor` | property | ✅ |  |
 | `autoResize` | property | ✅ |  |
 | `autofocus` | property | ✅ |  |
@@ -1086,7 +1086,7 @@ class, `src/terminal_view.dart`. ⚠️ differs: keys typed into the view are en
 | `onTapUp` | property | ⚠️ | called for a click that selected nothing and was not reported to the program (xterm calls it for every tap) |
 | `padding` | property | ✅ |  |
 | `readOnly` | property | ✅ |  |
-| `scrollController` | property | ⚠️ | accepted and ignored: libghostty-vt owns scrolling (ADR 0011, ADR 0013) |
+| `scrollController` | property | ⚠️ | libghostty-vt owns the scrollback, so the terminal shows the row nearest to the controller's position; each scroll by the user arrives as a jump (start, update and end) after the frame that shows it (ADR 0016) |
 | `shortcuts` | property | ⚠️ | the select-all action (Ctrl+A, Cmd+A) selects the whole buffer, scrollback included (xterm: the screen); paste never asks before pasting, as in xterm |
 | `simulateScroll` | property | ⚠️ | sets the default of DEC mode 1007 (alternate scroll): a program that turns 1007 on still gets arrow keys when it is false |
 | `terminal` | property | ✅ |  |
@@ -1109,7 +1109,7 @@ class, `src/terminal_view.dart`. ✅ same.
 | `globalCursorRect` | property | ⚠️ | Rect.zero before the first layout or while the cursor is scrolled out of view (xterm throws or returns an off-screen rectangle) |
 | `hasInputConnection` | property | ✅ |  |
 | `initState()` | method | ✅ |  |
-| `renderTerminal` | property | 🚫 | xterm's render object (RenderTerminal, not exported); the view renders through ghostty_dart_flutter (ADR 0011) |
+| `renderTerminal` | property | ⚠️ | not a render object: it has the members that relate cells and positions (cellSize, cursorOffset, getOffset, getCellOffset, globalToLocal, localToGlobal) (ADR 0016); type `TerminalViewGeometry` (xterm: `RenderTerminal`) |
 | `requestKeyboard()` | method | ✅ |  |
 
 ### `defaultTerminalShortcuts`
@@ -1293,7 +1293,15 @@ class, `src/utils/debugger_view.dart`. 🚫 won't support: the debugger is built
 
 | Member | Kind |
 |---|---|
+| `Buffer.ownsAnchor` | method |
 | `Terminal.dispose` | method |
+| `Terminal.isPasteSafe` | method |
+| `Terminal.onClipboardQuery` | property |
+| `Terminal.onClipboardStore` | property |
 | `Terminal.onOutputBytes` | property |
 | `Terminal.writeBytes` | method |
+| `TerminalController.selectionFor` | method |
+| `TerminalView.onCopy` | property |
+| `TerminalView.onPaste` | property |
+| `TerminalViewGeometry` | class |
 | `ensureVtInitialized` | function |

@@ -1,4 +1,4 @@
-<!-- source: README.md@1298a8354a1dac76a92ebd59302cd6cebc777186 -->
+<!-- source: README.md@218975f64b5c4c7e54712d7059fb9737ed64ab1d -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/README.md) | **Español**
 
 # ghostty_dart_xterm
@@ -29,6 +29,8 @@ pasan de `xterm` a este paquete cambiando el *import*.
 > [`COMPATIBILITY.md`](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/COMPATIBILITY.md)
 > generado, y lo que esas diferencias suponen para una aplicación está en
 > la [guía de migración](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/MIGRATING_FROM_XTERM.es.md).
+> Si vienes de la bifurcación `xterm2`, que tiene una API mayor, consulta
+> [`COMPATIBILITY_XTERM2.md`](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/COMPATIBILITY_XTERM2.md).
 
 ![TerminalView de ghostty_dart_xterm mostrando una aplicación migrada desde xterm, salida ANSI y truecolor, estilos de texto y caracteres de dibujo de cajas](https://raw.githubusercontent.com/AlonsoMCarlos/ghostty_dart/main/packages/ghostty_dart_xterm/doc/screenshot.png)
 

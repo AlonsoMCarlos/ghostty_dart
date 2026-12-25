@@ -16,6 +16,7 @@ import 'line.dart';
 import 'range.dart';
 import 'range_line.dart';
 import 'terminal_engine.dart';
+import 'tracked_anchor.dart';
 
 /// One screen of a [Terminal]: the main buffer (with scrollback) or the
 /// alternate buffer used by full-screen programs.
@@ -320,6 +321,13 @@ class Buffer {
   CellAnchor createAnchorFromCursor() {
     return createAnchor(cursorX, absoluteCursorY);
   }
+
+  /// Whether [anchor] points at a cell of this buffer: it was created in it
+  /// and its cell has not left the scrollback. From xterm2.
+  bool ownsAnchor(CellAnchor anchor) =>
+      anchor is TrackedCellAnchor &&
+      identical(anchor.lines, _lines) &&
+      anchor.attached;
 
   /// The terminal, for a mutator; throws [StateError] when this buffer is
   /// not the active one (or was not created by a [Terminal]).

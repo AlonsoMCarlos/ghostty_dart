@@ -14,11 +14,14 @@ import 'package:ghostty_dart_flutter/ghostty_dart_flutter.dart'
     show VtTerminalController, VtTerminalHighlight;
 
 import '../base/disposable.dart';
+import '../core/buffer/buffer.dart';
 import '../core/buffer/cell_offset.dart';
 import '../core/buffer/line.dart';
 import '../core/buffer/range.dart';
 import '../core/buffer/range_block.dart';
 import '../core/buffer/range_line.dart';
+import '../core/buffer/terminal_engine.dart';
+import '../terminal.dart';
 import 'controller_binding.dart';
 import 'pointer_input.dart';
 import 'selection_mode.dart';
@@ -117,6 +120,26 @@ class TerminalController with ChangeNotifier {
     }
 
     return _createRange(base.offset, extent.offset);
+  }
+
+  /// The [selection] if it is in [buffer], else `null`: after the program
+  /// switches screens, the other buffer has none. From xterm2.
+  BufferRange? selectionFor(Buffer buffer) {
+    final vt = _liveEngine;
+    if (vt != null) {
+      final terminal = buffer.terminal;
+      final shown =
+          terminal is Terminal &&
+          identical(terminalEngineOf(terminal)?.controller, vt) &&
+          terminal.isUsingAltBuffer == buffer.isAltBuffer;
+      return shown ? selection : null;
+    }
+    final base = _selectionBase;
+    final extent = _selectionExtent;
+    if (base == null || extent == null) return null;
+    return buffer.ownsAnchor(base) && buffer.ownsAnchor(extent)
+        ? selection
+        : null;
   }
 
   /// Set selection on the terminal from [base] to [extent]. This method takes
