@@ -825,4 +825,56 @@ void main() {
     expect(paste.calls, 1);
     expect(h.takeOutput(), '');
   });
+
+  testWidgets('onLongPressStart replaces the selection of the word', (
+    tester,
+  ) async {
+    setWindow(tester);
+    final h = createViewHarness(tester);
+    final presses = <GridPoint>[];
+    await tester.pumpWidget(
+      wrapView(
+        VtTerminalView(
+          controller: h.controller,
+          textStyle: viewStyle,
+          onLongPressStart: (_, cell) => presses.add(cell),
+        ),
+      ),
+    );
+    h.controller.write('alpha bravo');
+    await tester.pump();
+    await tester.longPressAt(h.cell(7, 0));
+    await tester.pump();
+
+    expect(presses, [const GridPoint.viewport(7, 0)]);
+    expect(h.controller.selection, isNull);
+  });
+
+  testWidgets('cursorBlink overrides the program', (tester) async {
+    setWindow(tester);
+    final h = createViewHarness(tester);
+    Future<bool> blinks({bool? cursorBlink}) async {
+      await tester.pumpWidget(
+        wrapView(
+          VtTerminalView(
+            controller: h.controller,
+            textStyle: viewStyle,
+            autofocus: true,
+            cursorBlink: cursorBlink,
+          ),
+        ),
+      );
+      await tester.pump();
+      return tester
+          .renderObject<RenderTerminal>(find.byType(TerminalRenderWidget))
+          .debugBlinking;
+    }
+
+    h.controller.write('\x1b[1 q');
+    expect(await blinks(), isTrue);
+    expect(await blinks(cursorBlink: false), isFalse);
+    h.controller.write('\x1b[2 q');
+    expect(await blinks(), isFalse);
+    expect(await blinks(cursorBlink: true), isTrue);
+  });
 }

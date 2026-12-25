@@ -107,6 +107,7 @@ class VtTerminalView extends StatefulWidget {
     this.autoResize = true,
     this.cursorStyle,
     this.alwaysShowCursor = false,
+    this.cursorBlink,
     this.backgroundOpacity = 1.0,
     this.mouseCursor,
     this.keyboardType,
@@ -116,6 +117,7 @@ class VtTerminalView extends StatefulWidget {
     this.onTapUp,
     this.onSecondaryTapDown,
     this.onSecondaryTapUp,
+    this.onLongPressStart,
     this.semanticsLabel = 'Terminal',
     this.announceOutput = false,
     this.textRendering = VtTextRendering.atlas,
@@ -252,6 +254,10 @@ class VtTerminalView extends StatefulWidget {
   /// Draws the cursor even while the program hides it.
   final bool alwaysShowCursor;
 
+  /// Whether the cursor blinks while the view has the focus; `null`, the
+  /// default, follows the program.
+  final bool? cursorBlink;
+
   /// The opacity of the default background, from 0 (transparent, the app
   /// behind shows through) to 1. Cells with their own background colour
   /// stay opaque.
@@ -299,6 +305,12 @@ class VtTerminalView extends StatefulWidget {
 
   /// The release of a press passed to [onSecondaryTapDown].
   final void Function(TapUpDetails details, GridPoint cell)? onSecondaryTapUp;
+
+  /// A long press of a finger or a stylus, with its details and viewport cell,
+  /// to open a menu, for example. `null`, the default, selects the word under
+  /// it and shows the selection handles.
+  final void Function(LongPressStartDetails details, GridPoint cell)?
+  onLongPressStart;
 
   /// The label of the view's semantics node.
   final String semanticsLabel;
@@ -905,6 +917,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
           onTapUp: widget.onTapUp,
           onSecondaryTapDown: widget.onSecondaryTapDown,
           onSecondaryTapUp: widget.onSecondaryTapUp,
+          onLongPressStart: widget.onLongPressStart,
           reports: reports,
           onScroll: widget.onTerminalScroll,
           physics: widget.scrollPhysics,
@@ -945,6 +958,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
               cursorHidden: _composing,
               cursorStyle: widget.cursorStyle,
               alwaysShowCursor: widget.alwaysShowCursor,
+              cursorBlink: widget.cursorBlink,
               backgroundOpacity: widget.backgroundOpacity,
               textRendering: widget.textRendering,
               cacheBudget: widget.cacheBudget,

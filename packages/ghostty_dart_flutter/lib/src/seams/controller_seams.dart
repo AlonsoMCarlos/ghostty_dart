@@ -319,10 +319,12 @@ final class ControllerSeams
     final top = vt.scrollbar.offset;
     final rows = vt.rows;
     return [
-      for (final (:color, :start, :end) in highlights)
+      for (final (:highlight, :start, :end) in highlights)
         if (end.y >= top && start.y < top + rows)
           (
-            color: color,
+            color: highlight.color,
+            textColor: highlight.textColor,
+            isUnderline: highlight.isUnderline,
             startX: start.x,
             startY: start.y - top,
             endX: end.x,

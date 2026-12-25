@@ -688,7 +688,13 @@ class VtTerminalController extends ChangeNotifier {
   final _highlights = <VtTerminalHighlight>[];
 
   /// Highlights the cells from [start] to [end], both inclusive, with
-  /// [color], painted over the text; for search results, for example.
+  /// [color]; for search results, for example.
+  ///
+  /// With a [textColor], [color] is the background of the cells and
+  /// [textColor] the colour of their text (the theme has a pair for search
+  /// results, [VtTerminalTheme.searchHitBackground] and
+  /// [VtTerminalTheme.searchHitForeground]). Without one, [color] is painted
+  /// over the text.
   ///
   /// [start] and [end] may be in any [PointSpace] and in either order;
   /// the range runs in line order between them, like a non-rectangular
@@ -696,8 +702,9 @@ class VtTerminalController extends ChangeNotifier {
   /// highlight follows its text as output scrolls it, until the text
   /// leaves the scrollback. Every view of this controller paints each
   /// live highlight, in creation order, over whole cells (with [color]'s
-  /// alpha) after the text and the cursor. A highlight is painted only
-  /// while the screen it was made on (primary or alternate) is active.
+  /// alpha): after the text and the cursor, or, with a [textColor], before
+  /// the selection. A highlight is painted only while the screen it was made
+  /// on (primary or alternate) is active.
   ///
   /// The returned [VtTerminalHighlight] belongs to this controller:
   /// [VtTerminalHighlight.dispose] removes it, and [dispose] removes
@@ -720,6 +727,24 @@ class VtTerminalController extends ChangeNotifier {
     GridPoint start,
     GridPoint end, {
     required Color color,
+    Color? textColor,
+  }) => _addHighlight(start, end, color, textColor: textColor);
+
+  /// Underlines the cells from [start] to [end], both inclusive, with [color],
+  /// over any underline of the program; for a link under the pointer, for
+  /// example. In everything else it is like [addHighlight].
+  VtTerminalHighlight addUnderline(
+    GridPoint start,
+    GridPoint end, {
+    required Color color,
+  }) => _addHighlight(start, end, color, isUnderline: true);
+
+  VtTerminalHighlight _addHighlight(
+    GridPoint start,
+    GridPoint end,
+    Color color, {
+    Color? textColor,
+    bool isUnderline = false,
   }) {
     final vt = _checked;
     final highlight = _guard(() {
@@ -739,6 +764,8 @@ class VtTerminalController extends ChangeNotifier {
       return VtTerminalHighlight._(
         this,
         color,
+        textColor,
+        isUnderline,
         reversed ? to : from,
         reversed ? from : to,
         vt.activeScreen,
@@ -762,7 +789,8 @@ class VtTerminalController extends ChangeNotifier {
 
   /// The live highlights on the active screen with both ends known, as
   /// screen points with `start` before `end`, in creation order.
-  List<({Color color, GridPoint start, GridPoint end})> _screenHighlights() {
+  List<({VtTerminalHighlight highlight, GridPoint start, GridPoint end})>
+  _screenHighlights() {
     if (_highlights.isEmpty || _disposed) return const [];
     final screen = terminal.activeScreen;
     return [
@@ -770,7 +798,7 @@ class VtTerminalController extends ChangeNotifier {
         if (highlight._screen == screen)
           if (highlight.start case final start?)
             if (highlight.end case final end?)
-              (color: highlight.color, start: start, end: end),
+              (highlight: highlight, start: start, end: end),
     ];
   }
 
@@ -1008,8 +1036,8 @@ final class _Internals implements ControllerInternals {
   }) => _controller._resizeDuringLayout(cols, rows, cellWidthPx, cellHeightPx);
 
   @override
-  List<({Color color, GridPoint start, GridPoint end})> screenHighlights() =>
-      _controller._screenHighlights();
+  List<({VtTerminalHighlight highlight, GridPoint start, GridPoint end})>
+  screenHighlights() => _controller._screenHighlights();
 
   @override
   int get userInputs => _controller._userInputs;
@@ -1032,6 +1060,8 @@ final class VtTerminalHighlight {
   VtTerminalHighlight._(
     this.controller,
     this.color,
+    this.textColor,
+    this.isUnderline,
     this._start,
     this._end,
     this._screen,
@@ -1040,8 +1070,15 @@ final class VtTerminalHighlight {
   /// The controller that paints this highlight.
   final VtTerminalController controller;
 
-  /// The fill colour, painted with its alpha over the text.
+  /// The colour of the cells or, if it [isUnderline], of the line.
   final Color color;
+
+  /// The colour of the text, or `null` if the highlight leaves it as it is.
+  final Color? textColor;
+
+  /// Whether it is a line under the text
+  /// ([VtTerminalController.addUnderline]).
+  final bool isUnderline;
 
   final TrackedGridRef _start;
   final TrackedGridRef _end;

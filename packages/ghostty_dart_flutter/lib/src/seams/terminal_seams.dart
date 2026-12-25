@@ -25,8 +25,14 @@ import '../theme/terminal_theme.dart';
 /// A highlight to paint, in viewport cells: from ([startX], [startY]) to
 /// ([endX], [endY]), both inclusive, in line order. The rows may lie
 /// above the viewport (negative) or below it; clip them to the grid.
+///
+/// With a [textColor] the cells take [color] as their background and
+/// [textColor] for their text. Without one, [color] is painted over them, or
+/// under their text if it [isUnderline].
 typedef ViewportHighlight = ({
   Color color,
+  Color? textColor,
+  bool isUnderline,
   int startX,
   int startY,
   int endX,

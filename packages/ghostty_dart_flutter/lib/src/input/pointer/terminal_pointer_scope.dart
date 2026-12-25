@@ -105,6 +105,7 @@ class TerminalPointerScope extends StatefulWidget {
     this.onTapUp,
     this.onSecondaryTapDown,
     this.onSecondaryTapUp,
+    this.onLongPressStart,
     this.reports = MouseReports.none,
     this.onScroll,
     this.physics,
@@ -154,6 +155,10 @@ class TerminalPointerScope extends StatefulWidget {
 
   /// The release of a secondary press passed to [onSecondaryTapDown].
   final TerminalTapUpCallback? onSecondaryTapUp;
+
+  /// Called for a long press instead of selecting the word under it.
+  final void Function(LongPressStartDetails details, GridPoint cell)?
+  onLongPressStart;
 
   /// The view's mouse report filter and hook (see the class docs).
   final MouseReports reports;
@@ -999,6 +1004,10 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
   void _onLongPressStart(LongPressStartDetails details) {
     _wordStart = _wordEnd = null;
     if (_pointer.isDisposed || _pressStoppedInertia) return;
+    if (widget.onLongPressStart case final callback?) {
+      callback(details, _cellAt(details.localPosition));
+      return;
+    }
     final word = _guarded(
       () => _pointer.terminal.selectWord(
         _cellAt(details.localPosition),

@@ -64,6 +64,10 @@ const _opDecoration = 5; // start, end, bits, underline argb, argb
 const _decoStrike = 1 << 3;
 const _decoOverline = 1 << 4;
 
+/// The cells from [start] to [end] (exclusive) of a row, which take
+/// [background] and [foreground] (ARGB) instead of their colours.
+typedef RowHighlight = ({int start, int end, int background, int foreground});
+
 /// Everything that decides the pixels of one recorded row: a compact list
 /// of draw operations (background spans, selection, text runs and
 /// clusters with their colours, faces and columns, decorations) plus the
@@ -469,6 +473,10 @@ final class RowRecorder {
   final double _fontSize;
   late final double _thickness;
   late final double _underlineTop;
+
+  /// The top and the bottom of a single underline, from the top of the row.
+  (double, double) get underlineSpan =>
+      (_underlineTop, _underlineTop + _thickness);
   late final double _strikeTop;
 
   final _text = StringBuffer();
@@ -489,21 +497,30 @@ final class RowRecorder {
     FontFeature.disable('calt'),
   ];
 
-  /// Scans [row] with [colors]; [selection] fills the selected cells.
+  /// Scans [row] with [colors]; [selection] fills the selected cells, over
+  /// the [highlights].
   ///
   /// The result is kept in this recorder until the next scan: compare it
   /// with [scanMatches], and [takeScan] it to keep or record it.
-  void scan(RenderRow row, RenderColors colors, Color selection) {
+  void scan(
+    RenderRow row,
+    RenderColors colors,
+    Color selection, [
+    List<RowHighlight> highlights = const [],
+  ]) {
     _ops.clear();
     _texts.clear();
     _hash = row.length;
     _scanBackgrounds(row, colors);
+    for (final h in highlights) {
+      _op4(_opBackground, h.start, h.end - h.start, h.background);
+    }
     final start = row.selectionStart;
     final end = row.selectionEnd;
     if (start != null && end != null) {
       _op4(_opSelection, start, end + 1 - start, selection.toARGB32());
     }
-    _scanText(row, colors);
+    _scanText(row, colors, highlights);
   }
 
   /// Whether the last [scan] equals [content].
@@ -857,15 +874,27 @@ final class RowRecorder {
     }
   }
 
-  void _scanText(RenderRow row, RenderColors colors) {
+  void _scanText(
+    RenderRow row,
+    RenderColors colors,
+    List<RowHighlight> highlights,
+  ) {
     final length = row.length;
     var x = 0;
     while (x < length) {
-      final end = row.styleRunEnd(x);
+      var end = row.styleRunEnd(x);
+      int? highlighted;
+      for (final h in highlights) {
+        if (h.start > x) {
+          end = math.min(end, h.start);
+        } else if (h.end > x) {
+          end = math.min(end, h.end);
+          highlighted = h.foreground;
+        }
+      }
       final style = row.styleAt(x);
       if (!style.invisible) {
-        final foreground = _foreground(style, colors);
-        final color = foreground.toARGB32();
+        final color = highlighted ?? _foreground(style, colors).toARGB32();
         final faces = _faces(style);
         _text.clear();
         var segment = -1;

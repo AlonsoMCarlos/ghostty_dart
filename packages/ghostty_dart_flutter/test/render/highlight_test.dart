@@ -11,12 +11,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart_flutter/ghostty_dart_flutter.dart';
 import 'package:ghostty_dart_flutter/src/seams/controller_seams.dart';
+import 'package:ghostty_dart_flutter/src/seams/terminal_seams.dart';
 
 import '../support/fonts.dart';
 import 'render_harness.dart';
 
 const _red = Color(0xFFFF0000);
 const _blue = Color(0xFF0000FF);
+
+ViewportHighlight _fill(int startX, int startY, int endX, int endY) => (
+  color: _red,
+  textColor: null,
+  isUnderline: false,
+  startX: startX,
+  startY: startY,
+  endX: endX,
+  endY: endY,
+);
 
 /// The RGBA pixel at the centre of cell [col], [row] of [h]'s grid.
 Color _cellPixel(RenderHarness h, Uint8List rgba, int col, int row) {
@@ -158,19 +169,13 @@ void main() {
         const GridPoint.active(5, 2),
         color: _red,
       );
-      expect(seams.viewportHighlights(), [
-        (color: _red, startX: 2, startY: 1, endX: 5, endY: 2),
-      ]);
+      expect(seams.viewportHighlights(), [_fill(2, 1, 5, 2)]);
       // One line of output moves it up one row.
       controller.write('\x1b[3;1H\r\n');
-      expect(seams.viewportHighlights(), [
-        (color: _red, startX: 2, startY: 0, endX: 5, endY: 1),
-      ]);
+      expect(seams.viewportHighlights(), [_fill(2, 0, 5, 1)]);
       // One more: its start is above the viewport, its end on row 0.
       controller.write('\r\n');
-      expect(seams.viewportHighlights(), [
-        (color: _red, startX: 2, startY: -1, endX: 5, endY: 0),
-      ]);
+      expect(seams.viewportHighlights(), [_fill(2, -1, 5, 0)]);
       // Another: it left the viewport.
       controller.write('\r\n');
       expect(seams.viewportHighlights(), isEmpty);
@@ -181,9 +186,7 @@ void main() {
           .gridRef(const GridPoint.viewport(0, 0))!
           .pointIn(PointSpace.screen)!;
       expect(top.y, controller.scrollbar.offset);
-      expect(seams.viewportHighlights(), [
-        (color: _red, startX: 2, startY: 1, endX: 5, endY: 2),
-      ]);
+      expect(seams.viewportHighlights(), [_fill(2, 1, 5, 2)]);
     });
 
     test('only on the screen it was made on', () {
@@ -288,6 +291,99 @@ void main() {
       rgba = await h.pixels();
       expect(_cellPixel(h, rgba, 2, 0), _red);
       expect(_cellPixel(h, rgba, 2, 1), background);
+    });
+
+    testWidgets('with a text colour, the cells take both colours', (
+      tester,
+    ) async {
+      const green = Color(0xFF00FF00);
+      // Full blocks: the text colour fills its cells.
+      final h = await pumpRenderer(
+        tester,
+        cols: 6,
+        rows: 2,
+        initial: '\x1b[?25l█ █ █',
+      );
+      final before = await h.pixels();
+      final highlight = h.controller.addHighlight(
+        const GridPoint.active(1, 0),
+        const GridPoint.active(3, 0),
+        color: _red,
+        textColor: green,
+      );
+      await tester.pump();
+      List<Color> row(Uint8List rgba, int y) => [
+        for (var x = 0; x < 6; x++) _cellPixel(h, rgba, x, y),
+      ];
+      final plain = row(before, 0);
+      expect(row(await h.pixels(), 0), [
+        plain[0],
+        _red,
+        green,
+        _red,
+        plain[4],
+        plain[5],
+      ]);
+
+      // It follows its text, and leaves no trace.
+      await h.write('\x1b[2;1H\r\n');
+      expect(row(await h.pixels(), 0), row(before, 1));
+      h.controller.scrollViewport(const ViewportScroll.top());
+      await tester.pump();
+      expect(row(await h.pixels(), 0)[2], green);
+      highlight.dispose();
+      await tester.pump();
+      expect(row(await h.pixels(), 0), plain);
+    });
+
+    testWidgets('the selection paints over a highlight with a text colour', (
+      tester,
+    ) async {
+      final h = await pumpRenderer(tester, cols: 4, rows: 2, initial: '    ');
+      h.controller
+        ..addHighlight(
+          const GridPoint.active(0, 0),
+          const GridPoint.active(1, 0),
+          color: _red,
+          textColor: _blue,
+        )
+        ..selection = h.controller.terminal.selectRange(
+          const GridPoint.active(1, 0),
+          const GridPoint.active(2, 0),
+        );
+      await tester.pump();
+      final rgba = await h.pixels();
+      expect(_cellPixel(h, rgba, 0, 0), _red);
+      expect(_cellPixel(h, rgba, 1, 0), isNot(_red));
+    });
+
+    testWidgets('an underline is a line under the text', (tester) async {
+      final h = await pumpRenderer(tester, cols: 4, rows: 2);
+      final before = await h.pixels();
+      final underline = h.controller.addUnderline(
+        const GridPoint.active(1, 0),
+        const GridPoint.active(2, 0),
+        color: _red,
+      );
+      expect(underline.isUnderline, isTrue);
+      await tester.pump();
+      final rgba = await h.pixels();
+      final metrics = h.geometry.metrics;
+      final width = (h.geometry.viewSize.width * metrics.devicePixelRatio)
+          .round();
+      final red = <int>{}, columns = <int>{};
+      for (var i = 0; i < rgba.length; i += 4) {
+        if (rgba[i] == before[i] && rgba[i + 1] == before[i + 1]) continue;
+        final pixel = i ~/ 4;
+        red.add(pixel ~/ width);
+        columns.add(pixel % width);
+      }
+      final cell = metrics.width * metrics.devicePixelRatio;
+      expect(columns, {for (var x = cell.round(); x < 3 * cell; x++) x});
+      expect(red.length, lessThan(4));
+      final baseline = metrics.baseline * metrics.devicePixelRatio;
+      expect(red.first, greaterThanOrEqualTo(baseline.floor()));
+      expect(red.last, lessThan(metrics.height * metrics.devicePixelRatio));
     });
 
     testWidgets('a disposed controller paints none', (tester) async {
