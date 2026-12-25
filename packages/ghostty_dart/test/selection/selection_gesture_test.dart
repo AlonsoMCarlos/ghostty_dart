@@ -1,6 +1,7 @@
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/selection_support.dart';
 import '../support/terminal_support.dart';
 
@@ -11,7 +12,8 @@ import '../support/terminal_support.dart';
   y: y * testCellSize + testCellSize / 2,
 );
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('SelectionGesture', () {
     test('click and drag selects cells', () {
       withTerminal(10, 3, (t) {
@@ -92,6 +94,32 @@ void main() {
         // Too late: a fresh single click.
         expect(g.press(at, position: cellCentre(7, 0), time: ms(5000)), isNull);
         expect(g.clickCount, 1);
+      });
+    });
+
+    // Since 1.1.0. Before, the line was trimmed, which lost the indentation
+    // of copied code.
+    test('a triple click keeps the indentation of the line', () {
+      withTerminal(20, 3, (t) {
+        writeText(t, '    return x;');
+        final g = SelectionGesture(
+          t,
+          repeatInterval: const Duration(milliseconds: 500),
+          repeatDistance: 5,
+        );
+        addTearDown(g.dispose);
+        const at = GridPoint.viewport(6, 0);
+        VtSelection? selection;
+        for (var click = 0; click < 3; click++) {
+          selection = g.press(
+            at,
+            position: cellCentre(6, 0),
+            time: Duration(milliseconds: 1000 + click * 100),
+          );
+          g.release(at);
+        }
+        expect(g.behavior, SelectionGestureBehavior.line);
+        expect(selectedText(t, selection!), '    return x;');
       });
     });
 

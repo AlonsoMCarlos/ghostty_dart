@@ -1,4 +1,4 @@
-<!-- source: README.md@a85cdcd526b34e4d04c78e280b610dc35a9dd84a -->
+<!-- source: README.md@0d793b5a237396be322aea8d82f8107268306f10 -->
 [English](README.md) | **Español**
 
 # ghostty_dart
@@ -19,19 +19,20 @@ todas las plataformas que podamos soportar.
 
 | Paquete | Qué es | Estado |
 |---|---|---|
-| [`ghostty_dart`](packages/ghostty_dart/README.es.md) | *Bindings* en Dart puro: toda la API en C de libghostty-vt 1.0, con binarios nativos precompilados, fijados y con atestación | [![pub package](https://img.shields.io/pub/v/ghostty_dart.svg)](https://pub.dev/packages/ghostty_dart) |
+| [`ghostty_dart`](packages/ghostty_dart/README.es.md) | *Bindings* en Dart puro: toda la API en C de libghostty-vt 1.1, con binarios nativos precompilados, fijados y con atestación | [![pub package](https://img.shields.io/pub/v/ghostty_dart.svg)](https://pub.dev/packages/ghostty_dart) |
 | [`ghostty_dart_flutter`](packages/ghostty_dart_flutter/README.es.md) | Un *widget* de terminal para Flutter: renderizado, teclado, ratón, IME, selección y desplazamiento | [![pub package](https://img.shields.io/pub/v/ghostty_dart_flutter.svg)](https://pub.dev/packages/ghostty_dart_flutter) |
 | [`ghostty_dart_xterm`](packages/ghostty_dart_xterm/README.es.md) | Un adaptador con la API pública de [`xterm`](https://pub.dev/packages/xterm) 4.0.0, con una [lista de compatibilidad](packages/ghostty_dart_xterm/COMPATIBILITY.md) generada y una [guía de migración](packages/ghostty_dart_xterm/MIGRATING_FROM_XTERM.es.md) | [![pub package](https://img.shields.io/pub/v/ghostty_dart_xterm.svg)](https://pub.dev/packages/ghostty_dart_xterm) |
 
-También está previsto el soporte web (un *backend* wasm). Mientras no
-exista, los paquetes solo funcionan en plataformas nativas; consulta la
+Funcionan en Linux, macOS, Windows, Android, iOS y la web; consulta la
 [tabla de plataformas](packages/ghostty_dart/README.es.md#plataformas).
 
 ## Repositorio
 
 - [`packages/`](packages): los paquetes anteriores.
 - [`apps/demo/`](apps/demo): una aplicación de Flutter que ejecuta tu shell
-  en la vista de terminal de `ghostty_dart_flutter` (Linux, macOS, Windows).
+  en la vista de terminal de `ghostty_dart_flutter` (Linux, macOS, Windows),
+  o una simulada en el navegador
+  ([demo en vivo](https://alonsomcarlos.github.io/ghostty_dart/)).
 - [`benchmarks/`](benchmarks): *benchmarks* reproducibles frente a xterm
   4.0.0 y xterm2: rendimiento del *parser* y tiempos de fotograma de los
   *widgets*.

@@ -14,9 +14,9 @@
 // ([loadSystemMonospace]); they are read from disk, never downloaded, and
 // tests skip when a font is missing.
 
-import 'dart:io';
-
 import 'package:flutter/services.dart';
+
+import 'host.dart';
 
 /// The family name goldens use for the bundled test font.
 const jetBrainsMonoFamily = 'JetBrains Mono';
@@ -49,12 +49,11 @@ bool? _jetBrainsMonoLoaded;
 /// Whether the JetBrains Mono files are in `test/fonts/` (checked
 /// synchronously, so tests can use it in `skip:`); [loadJetBrainsMono]
 /// still verifies their hashes.
-bool get jetBrainsMonoBundled =>
-    jetBrainsMonoSha256.keys.every((path) => File(path).existsSync());
+bool get jetBrainsMonoBundled => jetBrainsMonoSha256.keys.every(fileExists);
 
 /// Whether the tests run on CI (the `CI` environment variable is set, as
 /// GitHub Actions does).
-bool get onCi => Platform.environment.containsKey('CI');
+bool get onCi => environmentVariable('CI') != null;
 
 /// Whether tests that need the bundled fonts should skip: only locally,
 /// when the files are missing. On CI a missing font is a broken checkout,
@@ -85,7 +84,7 @@ Future<bool> loadJetBrainsMono() async {
   final verified = <String, Uint8List>{};
   for (final MapEntry(key: path, value: expected)
       in jetBrainsMonoSha256.entries) {
-    final bytes = File(path).readAsBytesSync();
+    final bytes = await readFile(path);
     final actual = sha256Hex(bytes);
     if (actual != expected) {
       throw StateError(
@@ -100,6 +99,7 @@ Future<bool> loadJetBrainsMono() async {
     loader.addFont(Future.value(ByteData.sublistView(verified[path]!)));
   }
   await loader.load();
+  allowLoadedFonts();
   return _jetBrainsMonoLoaded = true;
 }
 
@@ -249,11 +249,11 @@ final _systemLoaded = <String>{};
 Future<List<String>> loadSystemMonospace() async {
   final families = <String>[];
   for (final font in systemMonospaceCandidates) {
-    final file = File(font.path);
-    if (!file.existsSync()) continue;
+    if (!fileExists(font.path)) continue;
     if (_systemLoaded.add(font.family)) {
-      final loader = FontLoader(font.family)
-        ..addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
+      final loader = FontLoader(
+        font.family,
+      )..addFont(Future.value(ByteData.sublistView(await readFile(font.path))));
       await loader.load();
     }
     families.add(font.family);

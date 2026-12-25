@@ -2,13 +2,11 @@
 /// as a snapshot (`ghostty_snapshot_encode*`).
 library;
 
-import 'dart:ffi';
 import 'dart:typed_data';
 
-import 'package:ffi/ffi.dart';
-
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import '../terminal/terminal.dart' show VtTerminal;
 import '../terminal/terminal_native.dart' show checkNotInCallback;
 

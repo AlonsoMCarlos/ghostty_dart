@@ -25,8 +25,14 @@ import '../theme/terminal_theme.dart';
 /// A highlight to paint, in viewport cells: from ([startX], [startY]) to
 /// ([endX], [endY]), both inclusive, in line order. The rows may lie
 /// above the viewport (negative) or below it; clip them to the grid.
+///
+/// With a [textColor] the cells take [color] as their background and
+/// [textColor] for their text. Without one, [color] is painted over them, or
+/// under their text if it [isUnderline].
 typedef ViewportHighlight = ({
   Color color,
+  Color? textColor,
+  bool isUnderline,
   int startX,
   int startY,
   int endX,
@@ -178,6 +184,11 @@ abstract interface class TerminalViewport implements Listenable {
   /// Whether the alternate screen is active (no scrollback; the wheel
   /// sends arrow keys when DEC mode 1007 is set).
   bool get isAlternateScreen;
+
+  /// Counts the user's input (keys, text, pastes): it changes with each.
+  /// Inertia stops when it does, so a scroll never fights the typing that
+  /// brought the viewport back to the bottom.
+  int get userInputs;
 }
 
 /// Where pointer events go: mouse reports and selection.
@@ -187,8 +198,13 @@ abstract interface class TerminalPointerSink {
   bool get isDisposed;
 
   /// Whether the program tracks the mouse. While `true`, pointer events go
-  /// to [sendMouse] unless Shift is held.
+  /// to [sendMouse] unless Shift is held; see [tracksShiftedMouse].
   bool get isMouseTracking;
+
+  /// Whether the program tracks the mouse and asked for the events with
+  /// Shift held as well (XTSHIFTESCAPE, `CSI > 1 s`), so Shift does not
+  /// bypass the tracking.
+  bool get tracksShiftedMouse;
 
   /// Whether [mode] is set (e.g. [TerminalMode.mouseAlternateScroll]).
   bool isModeEnabled(TerminalMode mode);

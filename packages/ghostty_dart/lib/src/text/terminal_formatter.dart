@@ -2,11 +2,11 @@
 library;
 
 import 'dart:convert';
-import 'dart:ffi';
 import 'dart:typed_data';
 
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import '../selection/selection_native.dart' show checkNotInTerminalCallback;
 import '../selection/vt_selection.dart'
     show VtSelection, VtTerminalSelection, selectionToNative;

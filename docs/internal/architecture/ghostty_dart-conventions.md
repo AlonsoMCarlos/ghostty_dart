@@ -19,7 +19,11 @@ lib/src/<m>/<m>.dart                module barrel, owned by the module's task.
                                     grid text selection search snapshot kitty sys
 lib/src/core/**                     T01. Public types + internal helpers.
 lib/src/core/internal.dart          INTERNAL library. Never exported by any barrel.
+lib/src/ffi/ffi.dart                dart:ffi + package:ffi, or their web stand-in (ADR 0015).
+lib/src/ffi/bindings.dart           the bindings of the platform.
 lib/src/ffi/bindings.g.dart         raw ffigen bindings. Never edited by hand.
+lib/src/ffi/web/**                  the web side; bindings.g.dart there is generated too
+                                    (mise run ffigen:web).
 lib/src/terminal/terminal.dart      VtTerminal AND the terminal module barrel (same file).
 test/<module>/                      tests of a module (test/core, test/terminal, test/render, ...)
 test/support/terminal_support.dart  shared test helpers (T01)
@@ -33,19 +37,23 @@ test/support/terminal_support.dart  shared test helpers (T01)
   public.
 - Internal imports, in every module source file that needs FFI:
   ```dart
-  import 'dart:ffi';
   import '../core/internal.dart';
-  import '../ffi/bindings.g.dart';
+  import '../ffi/bindings.dart';
+  import '../ffi/ffi.dart';
   ```
+  Never `dart:ffi`, `package:ffi` or `bindings.g.dart`, which would break the
+  web. Calls with 64-bit integers go through `../ffi/wide_ints.dart`. Bitwise
+  operators keep 32 bits in JavaScript, so never use them on wider values.
   `internal.dart` exports only helpers, not the public core types. Import the
   public core types you need from `'../core/core.dart'` (or the specific file).
 - Do not import another wave's module internals. Cross-module access to native
   handles goes through `handleOf` (§4.2) only.
 - Tests import `package:ghostty_dart/ghostty_dart.dart` for the public API and may
   import `package:ghostty_dart/src/core/internal.dart` and
-  `package:ghostty_dart/src/ffi/bindings.g.dart` for white-box checks.
-- `dart:ffi` exports are currently unconditional from `lib/ghostty_dart.dart`
-  (no web backend yet). Known debt for the wasm milestone (see §12).
+  `package:ghostty_dart/src/ffi/{ffi,bindings}.dart` for white-box checks.
+- Every test file awaits `loadForTest()` (`test/support/load.dart`) first in
+  `main`, so that it also runs in a browser (`mise run test:web`). A test that
+  needs the VM (isolates, garbage collection, files) is `@TestOn('vm')`.
 
 ## 2. Hard rules
 
@@ -99,7 +107,7 @@ final vtCursorStyleCodec = RawEnumCodec<VtCursorStyle>(
 
 - Raw values are **integer literals** copied from the header, not references to
   the bindings constants. This keeps public type files free of `dart:ffi` (the
-  future wasm backend reuses them). Every module adds a test that checks each
+  web shares them). Every module adds a test that checks each
   literal against the bindings constant (see `test/core/enum_codec_test.dart`
   helper `_expectCodec`; copy it).
 - The codec is a public top-level in the enum's file; the module barrel hides it
@@ -448,7 +456,7 @@ final class TerminalMode {
   //        ignoreKeypadWithNumLock altEscPrefix altSendsEscape reverseWrapExtended
   //        altScreen saveCursor altScreenSaveCursorClearEnter bracketedPaste
   //        synchronizedOutput graphemeCluster reportColorScheme reportVisibility
-  //        inBandSizeReports kittyPasteEvents
+  //        inBandSizeReports kittyPasteEvents win32Input
   static const List<TerminalMode> named;   // all of the above, header order
 }
 // internal: int terminalModeToRaw(TerminalMode m)   == ghostty_mode_new(value, ansi)
@@ -656,11 +664,6 @@ Modules may add their own helpers under their own `test/<module>/` directory;
 
 ## 12. Known debt / notes for later tasks
 
-- Conditional export for web (`if (dart.library.js_interop)`) is not in place;
-  `lib/ghostty_dart.dart` exports FFI-backed files unconditionally. The wasm
-  milestone must split public types (pure Dart, already ffi-free in
-  `core/{color,style,point,modifiers,mode,terminal_enums,result,enum_codec}.dart`)
-  from FFI implementations.
 - `NativeHandle` cleanups (e.g. closing `NativeCallable`s) run only on
   `dispose()`, not on GC.
 - `kittyGraphics` is an optional build feature; tests that need it must skip

@@ -9,9 +9,11 @@ import 'package:flutter/widgets.dart';
 import 'package:ghostty_dart/ghostty_dart.dart';
 
 import '../../scroll/row_accumulator.dart';
+import '../../scroll/scroll_inertia.dart';
 import '../../scroll/terminal_scroll_router.dart';
 import '../../seams/terminal_geometry.dart';
 import '../../seams/terminal_seams.dart';
+import '../input_hooks.dart';
 import 'mouse_reports.dart';
 import 'pointer_mapping.dart';
 
@@ -42,9 +44,10 @@ const _arenaDevices = {
 /// arena). While the program tracks the mouse (DEC 9, 1000, 1002, 1003),
 /// presses, releases and motion are reported to it through
 /// [TerminalPointerSink.sendMouse]. Holding Shift bypasses the reports and
-/// selects instead (Ghostty's default). Otherwise the primary button
-/// selects through a [SelectionGesture] that this widget creates and
-/// disposes:
+/// selects instead, unless the program asked for those events too
+/// ([TerminalPointerSink.tracksShiftedMouse]), as in Ghostty by default.
+/// Otherwise the primary button selects through a [SelectionGesture] that
+/// this widget creates and disposes:
 /// - drag selects cells; a double click selects words and a triple click
 ///   lines (the drag then extends by words or lines);
 /// - a block (rectangle) selection is made while Option is held on Apple
@@ -102,7 +105,12 @@ class TerminalPointerScope extends StatefulWidget {
     this.onTapUp,
     this.onSecondaryTapDown,
     this.onSecondaryTapUp,
+    this.onLongPressStart,
     this.reports = MouseReports.none,
+    this.onScroll,
+    this.physics,
+    this.maxProgramInertiaRows,
+    this.touchSelection,
     this.wordBoundaryCodepoints,
     this.rectangleSelection = false,
   });
@@ -148,8 +156,26 @@ class TerminalPointerScope extends StatefulWidget {
   /// The release of a secondary press passed to [onSecondaryTapDown].
   final TerminalTapUpCallback? onSecondaryTapUp;
 
+  /// Called for a long press instead of selecting the word under it.
+  final void Function(LongPressStartDetails details, GridPoint cell)?
+  onLongPressStart;
+
   /// The view's mouse report filter and hook (see the class docs).
   final MouseReports reports;
+
+  /// The app's `VtTerminalView.onTerminalScroll`.
+  final VtTerminalScrollHook? onScroll;
+
+  /// The inertia of a drag, over the ambient [ScrollBehavior]'s physics.
+  final ScrollPhysics? physics;
+
+  /// The most rows one drag's inertia sends to the program; `null` for as
+  /// many as the grid has.
+  final int? maxProgramInertiaRows;
+
+  /// Set to whether the last selection gesture was a touch (or stylus) long
+  /// press rather than a mouse.
+  final ValueNotifier<bool>? touchSelection;
 
   /// The codepoints that end a word for double-click and long-press word
   /// selection; `null` uses libghostty's default set. Changing it creates
@@ -161,7 +187,7 @@ class TerminalPointerScope extends StatefulWidget {
   final bool rectangleSelection;
 
   @override
-  State<TerminalPointerScope> createState() => _TerminalPointerScopeState();
+  State<TerminalPointerScope> createState() => TerminalPointerScopeState();
 }
 
 /// What the mouse button that is down is doing.
@@ -205,7 +231,8 @@ class _TerminalDragRecognizer extends VerticalDragGestureRecognizer {
 
 /// The pointer layer's state: the press in progress, the selection
 /// gesture, the accumulators and timers, and the cursor.
-class _TerminalPointerScopeState extends State<TerminalPointerScope> {
+class TerminalPointerScopeState extends State<TerminalPointerScope>
+    with SingleTickerProviderStateMixin {
   /// Ghostty's default `click-repeat-interval` off macOS
   /// (`src/config/Config.zig` at tag `vt-1.0.0`). Flutter exposes no OS
   /// double-click interval (`kDoubleTapTimeout` is a fixed 300 ms for
@@ -227,8 +254,9 @@ class _TerminalPointerScopeState extends State<TerminalPointerScope> {
   /// filter refused: neither their press nor their release is reported.
   int _refusedButtons = 0;
 
-  /// The last cell a motion report was sent for (motion de-duplication;
-  /// the controller's `setFromTerminal` clears the encoder's own).
+  /// The last cell a motion report was sent for (motion de-duplication,
+  /// done here because the controller's encoder keeps `trackLastCell`
+  /// off).
   GridPoint? _lastMotionCell;
   int _lastMotionButtons = -1;
 
@@ -236,6 +264,29 @@ class _TerminalPointerScopeState extends State<TerminalPointerScope> {
   final _wheelStream = WheelStream();
   final _wheelCols = RowAccumulator();
   final _dragRows = RowAccumulator();
+  Offset _dragLocal = Offset.zero;
+  PointerDeviceKind _dragKind = PointerDeviceKind.touch;
+
+  late final ScrollInertia _inertia;
+  late ScrollBehavior _scrollBehavior;
+  late ScrollPhysics _physics;
+
+  /// What the inertia in progress moves. It stops when any of it changes: a
+  /// fling over the scrollback must not become arrows for the program that
+  /// has just opened.
+  late bool _inertiaToProgram;
+  int _inertiaUserInputs = 0;
+
+  /// The rows the inertia in progress sent to the program.
+  int _inertiaSent = 0;
+
+  /// Whether the press in progress (or the last one) stopped the inertia;
+  /// that touch does nothing else, as in Flutter's scrollables.
+  bool get pressStoppedInertia => _pressStoppedInertia;
+  bool _pressStoppedInertia = false;
+  final _pressed = <int>{};
+
+  DeviceGestureSettings? _gestureSettings;
 
   Timer? _autoscrollTimer;
   Offset _lastLocal = Offset.zero;
@@ -252,15 +303,23 @@ class _TerminalPointerScopeState extends State<TerminalPointerScope> {
     _TerminalDragRecognizer:
         GestureRecognizerFactoryWithHandlers<_TerminalDragRecognizer>(
           () => _TerminalDragRecognizer(
-            canScroll: () => _router.canScroll,
+            canScroll: () => _physics.allowUserScrolling && _router.canScroll,
             debugOwner: this,
             supportedDevices: {..._arenaDevices, PointerDeviceKind.trackpad},
           ),
           (recognizer) => recognizer
+            ..gestureSettings = _gestureSettings
             // Report the slop distance too, so no scroll is lost.
             ..dragStartBehavior = DragStartBehavior.down
+            ..minFlingDistance = _physics.minFlingDistance
+            ..minFlingVelocity = _physics.minFlingVelocity
+            ..maxFlingVelocity = _physics.maxFlingVelocity
+            ..velocityTrackerBuilder = _scrollBehavior.velocityTrackerBuilder(
+              context,
+            )
             ..onStart = _onDragStart
-            ..onUpdate = _onDragUpdate,
+            ..onUpdate = _onDragUpdate
+            ..onEnd = _onDragEnd,
         ),
     LongPressGestureRecognizer:
         GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
@@ -269,6 +328,7 @@ class _TerminalPointerScopeState extends State<TerminalPointerScope> {
             supportedDevices: _arenaDevices,
           ),
           (recognizer) => recognizer
+            ..gestureSettings = _gestureSettings
             ..onLongPressStart = _onLongPressStart
             ..onLongPressMoveUpdate = _onLongPressMove,
         ),
@@ -278,7 +338,9 @@ class _TerminalPointerScopeState extends State<TerminalPointerScope> {
             debugOwner: this,
             supportedDevices: _arenaDevices,
           ),
-          (recognizer) => recognizer.onTapUp = _onTouchTap,
+          (recognizer) => recognizer
+            ..gestureSettings = _gestureSettings
+            ..onTapUp = _onTouchTap,
         ),
   };
 
@@ -291,11 +353,17 @@ class _TerminalPointerScopeState extends State<TerminalPointerScope> {
     keys: widget.keys,
     text: widget.text,
     reports: widget.reports,
+    hook: widget.onScroll,
   );
 
   @override
   void initState() {
     super.initState();
+    _inertia = ScrollInertia(
+      vsync: this,
+      onMove: _onInertiaMove,
+      onDone: _endScroll,
+    );
     widget.viewport.addListener(_onTerminalChanged);
     HardwareKeyboard.instance.addHandler(_onKey);
     _pushGeometry();
@@ -308,6 +376,13 @@ class _TerminalPointerScopeState extends State<TerminalPointerScope> {
     if (!identical(oldWidget.viewport, widget.viewport)) {
       oldWidget.viewport.removeListener(_onTerminalChanged);
       widget.viewport.addListener(_onTerminalChanged);
+      if (_inertia.isActive) {
+        _inertia.stop();
+        // The app's hook may rebuild, which it cannot do from here.
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _endScroll();
+        });
+      }
     }
     final pointerChanged = !identical(oldWidget.pointer, widget.pointer);
     if (pointerChanged ||
@@ -335,6 +410,7 @@ class _TerminalPointerScopeState extends State<TerminalPointerScope> {
     HardwareKeyboard.instance.removeHandler(_onKey);
     _endPointer(cancelled: true, sink: widget.pointer);
     _disposeGesture();
+    _inertia.dispose();
     super.dispose();
   }
 
@@ -396,6 +472,7 @@ class _TerminalPointerScopeState extends State<TerminalPointerScope> {
     if (_pointer.isDisposed) return text;
     return terminalMouseCursor(
       tracking: _pointer.isMouseTracking,
+      tracksShifted: _pointer.tracksShiftedMouse,
       shape: _pointer.mouseShape,
       modifiers: currentKeyModifiers(),
       platform: defaultTargetPlatform,
@@ -445,15 +522,17 @@ class _TerminalPointerScopeState extends State<TerminalPointerScope> {
       event.kind == PointerDeviceKind.mouse ||
       event.kind == PointerDeviceKind.unknown;
 
-  /// Whether mouse events go to the program now (it tracks the mouse and
-  /// Shift is not held).
-  bool _reports(KeyModifiers modifiers) =>
-      !modifiers.hasShift && _pointer.isMouseTracking;
+  /// Whether mouse events go to the program now (it tracks the mouse, and
+  /// Shift is not held or the program wants it).
+  bool _reports(KeyModifiers modifiers) => modifiers.hasShift
+      ? _pointer.tracksShiftedMouse
+      : _pointer.isMouseTracking;
 
   void _onPointerDown(PointerDownEvent event) {
     widget.onPointerDown?.call(event);
     if (_pointer.isDisposed || !_isMouse(event)) return;
     if (_activePointer != null && _activePointer != event.pointer) return;
+    widget.touchSelection?.value = false;
     _activePointer = event.pointer;
     _lastLocal = event.localPosition;
     final modifiers = currentKeyModifiers();
@@ -786,22 +865,154 @@ class _TerminalPointerScopeState extends State<TerminalPointerScope> {
   // Touch, stylus and trackpad (gesture recognizers)
   // -------------------------------------------------------------------
 
-  void _onDragStart(DragStartDetails details) => _dragRows.reset();
+  void _onDragStart(DragStartDetails details) {
+    _dragRows.reset();
+    _dragLocal = details.localPosition;
+    _dragKind = details.kind ?? PointerDeviceKind.unknown;
+    _markScroll(VtTerminalScrollPhase.start);
+  }
 
   void _onDragUpdate(DragUpdateDetails details) {
     if (_pointer.isDisposed) return;
+    _dragLocal = details.localPosition;
     // Moving down drags the content down: it scrolls up.
     final rows = _dragRows.add(-details.delta.dy, _geometry.metrics.height);
-    _router.scroll(
-      rows,
-      surface: _geometry.toSurface(details.localPosition),
+    _scrollDrag(rows, VtTerminalScrollPhase.update);
+  }
+
+  void _onDragEnd(DragEndDetails details) {
+    final nothingLeft =
+        widget.onScroll == null &&
+        _programInertiaRows == 0 &&
+        _router.goesToProgram(currentKeyModifiers());
+    final started =
+        !_pointer.isDisposed &&
+        !nothingLeft &&
+        _inertia.start(
+          -(details.primaryVelocity ?? 0),
+          physics: _physics,
+          viewportHeight: _geometry.viewSize.height,
+          devicePixelRatio: _geometry.metrics.devicePixelRatio,
+        );
+    if (!started) return _endScroll();
+    _inertiaToProgram = _router.goesToProgram(currentKeyModifiers());
+    _inertiaUserInputs = widget.viewport.userInputs;
+    _inertiaSent = 0;
+  }
+
+  void _onInertiaMove(double delta) {
+    final viewport = widget.viewport;
+    if (viewport.isDisposed ||
+        viewport.userInputs != _inertiaUserInputs ||
+        _router.goesToProgram(currentKeyModifiers()) != _inertiaToProgram) {
+      return stopInertia();
+    }
+    final rows = _dragRows.add(delta, _geometry.metrics.height);
+    if (rows == 0) return;
+    // The view may have shrunk since, below what was sent.
+    final left = math.max(0, _programInertiaRows - _inertiaSent);
+    final before = viewport.scrollbar.offset;
+    late final ScrollResult result;
+    _keepingInertia(() {
+      result = _scrollDrag(
+        rows,
+        VtTerminalScrollPhase.inertia,
+        programLimit: left,
+      );
+    });
+    _inertiaSent += result.toProgram;
+    if (result.consumed || viewport.isDisposed) return;
+    final moved = result.toProgram > 0
+        ? result.toProgram < left
+        : viewport.scrollbar.offset != before;
+    if (!moved) stopInertia();
+  }
+
+  int get _programInertiaRows => widget.maxProgramInertiaRows ?? _geometry.rows;
+
+  /// Runs [scroll], whose arrows count as user input, without stopping the
+  /// inertia for it.
+  void _keepingInertia(VoidCallback scroll) {
+    final before = widget.viewport.userInputs;
+    scroll();
+    _inertiaUserInputs += widget.viewport.userInputs - before;
+  }
+
+  /// Stops the inertia where it is, if there is any.
+  void stopInertia() {
+    if (!_inertia.isActive) return;
+    _inertia.stop();
+    _endScroll();
+  }
+
+  /// [pointer] went down anywhere on the view: the selection handles and the
+  /// scrollbar lie over this widget, which does not see their events.
+  void pressed(int pointer) {
+    if (_pressed.isEmpty) _pressStoppedInertia = false;
+    _pressed.add(pointer);
+    if (_inertia.isActive) _pressStoppedInertia = true;
+    stopInertia();
+  }
+
+  /// [pointer] is up again.
+  void released(int pointer) => _pressed.remove(pointer);
+
+  void _endScroll() => _markScroll(VtTerminalScrollPhase.end);
+
+  void _markScroll(VtTerminalScrollPhase phase) {
+    if (_pointer.isDisposed) return;
+    _router.mark(
+      phase,
+      cell: _cellAt(_dragLocal),
+      kind: _dragKind,
       modifiers: currentKeyModifiers(),
-      cell: _cellAt(details.localPosition),
+    );
+  }
+
+  ScrollResult _scrollDrag(
+    int rows,
+    VtTerminalScrollPhase phase, {
+    int? programLimit,
+  }) => _router.scroll(
+    rows,
+    surface: _geometry.toSurface(_dragLocal),
+    modifiers: currentKeyModifiers(),
+    cell: _cellAt(_dragLocal),
+    phase: phase,
+    kind: _dragKind,
+    programLimit: programLimit,
+  );
+
+  /// Scrolls by [rows] at the viewport [cell] as the wheel does with
+  /// [modifiers] held, without asking [TerminalPointerScope.onScroll].
+  void scrollRows(int rows, GridPoint cell, KeyModifiers modifiers) {
+    if (_pointer.isDisposed) return;
+    _keepingInertia(
+      () =>
+          TerminalScrollRouter(
+            viewport: widget.viewport,
+            pointer: widget.pointer,
+            keys: widget.keys,
+            text: widget.text,
+            reports: widget.reports,
+          ).scroll(
+            rows,
+            surface: _geometry.toSurface(
+              _geometry.cellRect(cell.x, cell.y).center,
+            ),
+            modifiers: modifiers,
+            cell: cell,
+          ),
     );
   }
 
   void _onLongPressStart(LongPressStartDetails details) {
-    if (_pointer.isDisposed) return;
+    _wordStart = _wordEnd = null;
+    if (_pointer.isDisposed || _pressStoppedInertia) return;
+    if (widget.onLongPressStart case final callback?) {
+      callback(details, _cellAt(details.localPosition));
+      return;
+    }
     final word = _guarded(
       () => _pointer.terminal.selectWord(
         _cellAt(details.localPosition),
@@ -810,7 +1021,9 @@ class _TerminalPointerScopeState extends State<TerminalPointerScope> {
     );
     _wordStart = word?.start.pointIn(PointSpace.screen);
     _wordEnd = word?.end.pointIn(PointSpace.screen);
-    if (word != null) _pointer.selection = word;
+    if (word == null) return;
+    _pointer.selection = word;
+    widget.touchSelection?.value = true;
   }
 
   /// Extends the long-pressed word to the pointer, from the word's far end
@@ -822,13 +1035,18 @@ class _TerminalPointerScopeState extends State<TerminalPointerScope> {
         .gridRef(_cellAt(details.localPosition))
         ?.pointIn(PointSpace.screen);
     if (target == null) return;
-    final before =
-        target.y < start.y || (target.y == start.y && target.x < start.x);
-    _select(before ? end : start, target);
+    bool precedes(GridPoint a, GridPoint b) =>
+        a.y < b.y || (a.y == b.y && a.x < b.x);
+    if (precedes(target, start)) {
+      _select(end, target);
+    } else {
+      // A finger is never still: over the word, the word stays whole.
+      _select(start, precedes(target, end) ? end : target);
+    }
   }
 
   void _onTouchTap(TapUpDetails details) {
-    if (_pointer.isDisposed) return;
+    if (_pointer.isDisposed || _pressStoppedInertia) return;
     if (_reports(KeyModifiers.none)) {
       final position = _geometry.toSurface(details.localPosition);
       final cell = _cellAt(details.localPosition);
@@ -875,13 +1093,30 @@ class _TerminalPointerScopeState extends State<TerminalPointerScope> {
     }
   }
 
+  /// Whether the program gets a step of the wheel with [modifiers]: it tracks
+  /// the mouse, and the app does not keep the step from it.
+  bool _reportsWheel(PointerScrollEvent event, KeyModifiers modifiers) {
+    if (!_reports(modifiers)) return false;
+    final position = _geometry.toSurface(event.localPosition);
+    return widget.reports.allows(
+      VtMouseEvent(
+        action: MouseAction.press,
+        button: MouseButton.four,
+        modifiers: modifiers,
+        x: position.x,
+        y: position.y,
+      ),
+    );
+  }
+
   void _onWheel(PointerScrollEvent event) {
     if (_pointer.isDisposed) return;
     final modifiers = currentKeyModifiers();
     var delta = event.scrollDelta;
     // Some platforms turn Shift+wheel into a horizontal scroll; with Shift
-    // the wheel always scrolls the scrollback.
-    if (modifiers.hasShift && delta.dy == 0) delta = Offset(0, delta.dx);
+    // the wheel scrolls the scrollback, unless the program wants it.
+    final shiftScrolls = modifiers.hasShift && !_reportsWheel(event, modifiers);
+    if (shiftScrolls && delta.dy == 0) delta = Offset(0, delta.dx);
     final rowExtent = _geometry.metrics.height;
     final rows = _wheelRows.add(
       wheelScrollExtent(
@@ -893,7 +1128,7 @@ class _TerminalPointerScopeState extends State<TerminalPointerScope> {
       ),
       rowExtent,
     );
-    final cols = modifiers.hasShift
+    final cols = shiftScrolls
         ? 0
         : _wheelCols.add(delta.dx, _geometry.metrics.width);
     _router.scroll(
@@ -902,11 +1137,16 @@ class _TerminalPointerScopeState extends State<TerminalPointerScope> {
       surface: _geometry.toSurface(event.localPosition),
       modifiers: modifiers,
       cell: _cellAt(event.localPosition),
+      kind: event.kind,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    _scrollBehavior = ScrollConfiguration.of(context);
+    final ambient = _scrollBehavior.getScrollPhysics(context);
+    _physics = widget.physics?.applyTo(ambient) ?? ambient;
+    _gestureSettings = MediaQuery.maybeGestureSettingsOf(context);
     // The terminal owns its selection: an ancestor SelectionArea must not
     // take part in drags over it.
     return SelectionContainer.disabled(

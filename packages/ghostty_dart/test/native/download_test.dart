@@ -2,6 +2,9 @@
 // through the test-only `PrebuiltFetcher.insecureForTesting` seam. No
 // network access.
 
+@TestOn('vm')
+library;
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';

@@ -1,6 +1,6 @@
 /// The terminal widgets the frame benchmarks compare, behind one
 /// interface: ghostty_dart_flutter on both text paths (ADR 0012), xterm
-/// 4.0.0 and xterm2 5.4.0.
+/// 4.0.0 and xterm2 5.6.0.
 library;
 
 import 'dart:convert';
@@ -14,13 +14,14 @@ import 'package:xterm2/xterm.dart' as xterm2;
 
 import 'frame_streams.dart';
 
-/// A terminal widget under test, fixed at [benchCols] × [benchRows].
+/// A terminal widget under test, fixed at one [BenchGrid].
 abstract interface class BenchSubject {
   /// The name used in reports and report keys.
   String get name;
 
-  /// The widget, sized to hold the whole grid.
-  Widget build(TextStyle style, double devicePixelRatio);
+  /// The widget, sized to hold the whole grid. [zoom] is the scale an
+  /// ancestor shows it at; only ghostty_dart_flutter can use it.
+  Widget build(TextStyle style, double devicePixelRatio, {double zoom = 1});
 
   /// Feeds program output. The xterm engines take text, so their bytes are
   /// UTF-8 decoded here; this runs between frames, not inside one, so it
@@ -35,24 +36,31 @@ abstract interface class BenchSubject {
   void dispose();
 }
 
-/// Every subject, in report order.
-List<BenchSubject Function()> get allSubjects => [
-  GhosttySubject.new,
-  () => GhosttySubject(textRendering: VtTextRendering.paragraphs),
-  XtermSubject.new,
-  Xterm2Subject.new,
+/// Every subject on the desktop grid, in report order.
+List<BenchSubject Function()> get allSubjects => subjectsOn(desktopGrid);
+
+/// Every subject on [grid], in report order.
+List<BenchSubject Function()> subjectsOn(BenchGrid grid) => [
+  () => GhosttySubject(grid: grid),
+  () => GhosttySubject(grid: grid, textRendering: VtTextRendering.paragraphs),
+  () => XtermSubject(grid: grid),
+  () => Xterm2Subject(grid: grid),
 ];
 
 /// The grid's size in logical pixels for [style] by the measurement
 /// ghostty_dart_flutter uses (device-pixel-aligned cells).
-Size ghosttyGridSize(TextStyle style, double devicePixelRatio) {
+Size ghosttyGridSize(
+  TextStyle style,
+  double devicePixelRatio, {
+  BenchGrid grid = desktopGrid,
+}) {
   final metrics = VtCellMetrics.measure(
     style,
     devicePixelRatio: devicePixelRatio,
   );
   return Size(
-    metrics.widthPx * benchCols / devicePixelRatio,
-    metrics.heightPx * benchRows / devicePixelRatio,
+    metrics.widthPx * grid.cols / devicePixelRatio,
+    metrics.heightPx * grid.rows / devicePixelRatio,
   );
 }
 
@@ -60,14 +68,14 @@ Size ghosttyGridSize(TextStyle style, double devicePixelRatio) {
 /// from the font's advance and line height without pixel alignment. A
 /// little slack keeps the last row and column inside the viewport, so they
 /// are painted.
-Size _xtermGridSize(TextStyle style) {
+Size _xtermGridSize(TextStyle style, BenchGrid grid) {
   final painter = TextPainter(
     text: TextSpan(text: 'M' * 100, style: style.copyWith(height: 1)),
     textDirection: TextDirection.ltr,
   )..layout();
   final size = Size(
-    painter.width / 100 * benchCols * 1.02 + 2,
-    painter.height * benchRows * 1.02 + 2,
+    painter.width / 100 * grid.cols * 1.02 + 2,
+    painter.height * grid.rows * 1.02 + 2,
   );
   painter.dispose();
   return size;
@@ -76,11 +84,15 @@ Size _xtermGridSize(TextStyle style) {
 /// ghostty_dart_flutter's `VtTerminalView`, drawing text with
 /// [textRendering].
 final class GhosttySubject implements BenchSubject {
-  /// Creates the 200×60 controller.
+  /// Creates the controller for [grid].
   GhosttySubject({
+    this.grid = desktopGrid,
     this.textRendering = VtTextRendering.atlas,
     this.floodPacing = VtFloodPacing.smooth,
   });
+
+  /// The screen's size in cells.
+  final BenchGrid grid;
 
   /// The text path (the view's default is the atlas).
   final VtTextRendering textRendering;
@@ -89,7 +101,10 @@ final class GhosttySubject implements BenchSubject {
   /// default is [VtFloodPacing.smooth]).
   final VtFloodPacing floodPacing;
 
-  final _controller = VtTerminalController(cols: benchCols, rows: benchRows);
+  late final _controller = VtTerminalController(
+    cols: grid.cols,
+    rows: grid.rows,
+  );
 
   @override
   String get name => switch (textRendering) {
@@ -98,8 +113,8 @@ final class GhosttySubject implements BenchSubject {
   };
 
   @override
-  Widget build(TextStyle style, double devicePixelRatio) {
-    final size = ghosttyGridSize(style, devicePixelRatio);
+  Widget build(TextStyle style, double devicePixelRatio, {double zoom = 1}) {
+    final size = ghosttyGridSize(style, devicePixelRatio, grid: grid);
     return SizedBox.fromSize(
       size: size,
       child: VtTerminalView(
@@ -107,6 +122,7 @@ final class GhosttySubject implements BenchSubject {
         textStyle: style,
         textRendering: textRendering,
         floodPacing: floodPacing,
+        zoom: zoom,
       ),
     );
   }
@@ -131,10 +147,13 @@ final class GhosttySubject implements BenchSubject {
 
 /// xterm 4.0.0's `TerminalView`.
 final class XtermSubject implements BenchSubject {
-  /// Creates the 200×60 terminal.
-  XtermSubject() {
-    _terminal.resize(benchCols, benchRows);
+  /// Creates the terminal for [grid].
+  XtermSubject({this.grid = desktopGrid}) {
+    _terminal.resize(grid.cols, grid.rows);
   }
+
+  /// The screen's size in cells.
+  final BenchGrid grid;
 
   final _terminal = xterm.Terminal(maxLines: 1000);
 
@@ -142,15 +161,18 @@ final class XtermSubject implements BenchSubject {
   String get name => 'xterm 4.0.0';
 
   @override
-  Widget build(TextStyle style, double devicePixelRatio) => SizedBox.fromSize(
-    size: _xtermGridSize(style),
-    child: xterm.TerminalView(
-      _terminal,
-      textStyle: xterm.TerminalStyle.fromTextStyle(style.copyWith(height: 1)),
-      autoResize: false,
-      hardwareKeyboardOnly: true,
-    ),
-  );
+  Widget build(TextStyle style, double devicePixelRatio, {double zoom = 1}) =>
+      SizedBox.fromSize(
+        size: _xtermGridSize(style, grid),
+        child: xterm.TerminalView(
+          _terminal,
+          textStyle: xterm.TerminalStyle.fromTextStyle(
+            style.copyWith(height: 1),
+          ),
+          autoResize: false,
+          hardwareKeyboardOnly: true,
+        ),
+      );
 
   @override
   void write(Uint8List bytes) =>
@@ -163,29 +185,35 @@ final class XtermSubject implements BenchSubject {
   void dispose() {}
 }
 
-/// xterm2 5.4.0's `TerminalView`.
+/// xterm2 5.6.0's `TerminalView`.
 final class Xterm2Subject implements BenchSubject {
-  /// Creates the 200×60 terminal.
-  Xterm2Subject() {
-    _terminal.resize(benchCols, benchRows);
+  /// Creates the terminal for [grid].
+  Xterm2Subject({this.grid = desktopGrid}) {
+    _terminal.resize(grid.cols, grid.rows);
   }
+
+  /// The screen's size in cells.
+  final BenchGrid grid;
 
   final _terminal = xterm2.Terminal(maxLines: 1000);
 
   @override
-  String get name => 'xterm2 5.4.0';
+  String get name => 'xterm2 5.6.0';
 
   @override
-  Widget build(TextStyle style, double devicePixelRatio) => SizedBox.fromSize(
-    size: _xtermGridSize(style),
-    child: xterm2.TerminalView(
-      _terminal,
-      textStyle: xterm2.TerminalStyle.fromTextStyle(style.copyWith(height: 1)),
-      autoResize: false,
-      hardwareKeyboardOnly: true,
-      cursorBlink: false,
-    ),
-  );
+  Widget build(TextStyle style, double devicePixelRatio, {double zoom = 1}) =>
+      SizedBox.fromSize(
+        size: _xtermGridSize(style, grid),
+        child: xterm2.TerminalView(
+          _terminal,
+          textStyle: xterm2.TerminalStyle.fromTextStyle(
+            style.copyWith(height: 1),
+          ),
+          autoResize: false,
+          hardwareKeyboardOnly: true,
+          cursorBlink: false,
+        ),
+      );
 
   @override
   void write(Uint8List bytes) =>

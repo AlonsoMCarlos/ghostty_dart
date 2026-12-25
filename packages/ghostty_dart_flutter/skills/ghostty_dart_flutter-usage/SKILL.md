@@ -8,8 +8,9 @@ description: How to embed a terminal in a Flutter app with ghostty_dart_flutter 
 `ghostty_dart_flutter` is a Flutter terminal widget on top of
 `ghostty_dart`, the Dart bindings for libghostty-vt (Ghostty's terminal
 emulation engine). It is unofficial and not affiliated with the Ghostty
-project. Native platforms only for now (Linux, macOS, Windows, Android,
-iOS); there is no web support until `ghostty_dart` has a wasm backend.
+project. It runs on Linux, macOS, Windows, Android, iOS and the web. An app
+that targets the web must `await ensureVtInitialized()` in `main`, before it
+creates a controller, and bundle a monospace font.
 
 ## The two objects
 
@@ -67,6 +68,9 @@ class _TerminalPageState extends State<TerminalPage> {
 - **Never call `controller.terminal.write`** or dispose
   `controller.terminal`; go through the controller so the view is notified
   and the output callbacks are delivered.
+- **Several terminals on one program** (clients of a shared session): give
+  all but one an `onReply` that drops the bytes, so that only one answers
+  the program's queries. Without `onReply`, replies go to `onOutput`.
 - **Callbacks are never re-entrant.** `onOutput`, `onBell` and
   `onTitleChanged` are delivered after the terminal finishes parsing, so a
   callback may call `write` again (a local echo).
@@ -87,7 +91,7 @@ class _TerminalPageState extends State<TerminalPage> {
   and rows are drawn with `drawRawAtlas`, which makes screens full of new
   text cheap. Pass `textRendering: VtTextRendering.paragraphs` for exact
   paragraph shaping and coverage (fonts that change glyphs by context, a
-  view shown under a scale transform, or to rule the atlas out while
+  view whose scale animates, or to rule the atlas out while
   debugging a rendering difference). Wide characters, emoji, grapheme
   clusters and box drawing are paragraphs on both paths.
 - **Rendering caches are bounded per view** by `cacheBudget` (default
@@ -110,7 +114,17 @@ class _TerminalPageState extends State<TerminalPage> {
 - `readOnly: true` sends nothing to the program; selection and scrolling
   still work.
 - Touch screens: add `VtTerminalKeyToolbar(controller: ...)` for Esc, Ctrl,
-  Alt, Tab and arrows.
+  Alt, Tab and arrows. A long press selects a word and shows handles; pass
+  `selectionControls: materialTextSelectionControls` for your app's look.
+- A drag goes on with inertia, which sends a program one screen of rows at
+  most (`maxProgramInertiaRows`). `onTerminalScroll` sees every scroll by
+  rows first: return `true` to consume it, and give rows back later with
+  `VtTerminalViewState.scrollRows`.
+- Inside an `InteractiveViewer`, set `zoom:` to its scale when the gesture
+  ends, not on every update: each value rasterises the glyphs again.
+- `VtTerminalViewState` has `cellSize`, `cellAt(globalPosition)` and
+  `globalCellRect(cell)` for popups and overlays, and
+  `controller.resizeShift` tells how many rows a resize moved the text.
 
 ## Connecting a real shell
 

@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.1.6](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart-v0.1.5...ghostty_dart-v0.1.6) (2026-12-24)
+
+
+### Features
+
+* **ghostty_dart:** support the web with libghostty-vt's wasm module ([c7e14f4](https://github.com/AlonsoMCarlos/ghostty_dart/commit/c7e14f4837ba0d1d7492735eb80542eb60cea01a))
+
+## [0.1.5](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart-v0.1.4...ghostty_dart-v0.1.5) (2026-12-24)
+
+
+### Documentation
+
+* **ghostty_dart:** correct the README and refresh its benchmarks ([5a294f1](https://github.com/AlonsoMCarlos/ghostty_dart/commit/5a294f122e7d3088ae1d5acb2ff88ce29cbcff05))
+
+## [0.1.4](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart-v0.1.3...ghostty_dart-v0.1.4) (2026-12-24)
+
+
+### Features
+
+* **ghostty_dart:** win32-input-mode keys and the new 1.1.0 terminal state ([1a15506](https://github.com/AlonsoMCarlos/ghostty_dart/commit/1a155068dd32eee203250f4e1a81fc7cfcd1af44))
+
+## [0.1.3](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart-v0.1.2...ghostty_dart-v0.1.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **ghostty_dart:** download libghostty-vt 1.1.0 prebuilt binaries ([7fa19e3](https://github.com/AlonsoMCarlos/ghostty_dart/commit/7fa19e36fdf5ac32698c38a797fca47ae7b4954c))
+
+## [0.1.2](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart-v0.1.1...ghostty_dart-v0.1.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* **ghostty_dart:** download libghostty-vt 1.0.2 prebuilt binaries ([#41](https://github.com/AlonsoMCarlos/ghostty_dart/issues/41)) ([9950b41](https://github.com/AlonsoMCarlos/ghostty_dart/commit/9950b417ce39061858d80e941d3e130eadcbd218))
+
 ## [0.1.1](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart-v0.1.0...ghostty_dart-v0.1.1) (2026-11-12)
 
 

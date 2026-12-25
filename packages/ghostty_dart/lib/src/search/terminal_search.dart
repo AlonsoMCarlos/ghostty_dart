@@ -1,14 +1,12 @@
 /// Searching terminal content (`search.h`): [TerminalSearch].
 library;
 
-import 'dart:ffi';
 import 'dart:math' as math;
-
-import 'package:ffi/ffi.dart';
 
 import '../core/core.dart';
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import '../selection/selection_native.dart'
     show checkNotInTerminalCallback, isLiveGridRef;
 import '../selection/vt_selection.dart'

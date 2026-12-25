@@ -5,12 +5,12 @@
 /// None of them needs a terminal or creates a native object.
 library;
 
-import 'dart:ffi';
 import 'dart:typed_data';
 
 import '../core/core.dart';
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import '../terminal/terminal.dart' show VtTerminal;
 import 'reports.dart';
 

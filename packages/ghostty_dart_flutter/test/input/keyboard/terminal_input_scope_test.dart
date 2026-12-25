@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,6 +89,18 @@ void main() {
       expect(h.sent, '\t');
     });
 
+    testWidgets('Android-plane keys fall back to their logical key', (
+      tester,
+    ) async {
+      final h = await InputHarness.pump(tester);
+      // Gboard sends Backspace as KEYCODE_DEL without a USB HID scan code:
+      // Flutter then reports a physical key in its Android plane instead of
+      // PhysicalKeyboardKey.backspace.
+      await sendAndroidKey(tester, type: 'keydown', keyCode: 67, scanCode: 0);
+      await sendAndroidKey(tester, type: 'keyup', keyCode: 67, scanCode: 0);
+      expect(h.sent, '\x7f');
+    }, skip: kIsWeb); // raw Android key messages
+
     testWidgets('cursor keys follow DECCKM', (tester) async {
       final h = await InputHarness.pump(tester);
       h.controller.write('\x1b[?1h');
@@ -118,6 +131,35 @@ void main() {
       expect(h.output.first, '\x1b[57441;2u');
       expect(h.output.last, startsWith('\x1b[57441;'));
       expect(h.output.last, endsWith(':3u'));
+    });
+
+    testWidgets('win32-input-mode: keys go as records, text stays with the '
+        'platform', (tester) async {
+      final h = await InputHarness.pump(tester);
+      h.controller.write('\x1b[?9001h');
+      // Plain text is the text input's, so IMEs and dead keys keep working.
+      await tapKey(tester, LogicalKeyboardKey.keyA, character: 'a');
+      expect(h.output, isEmpty);
+      await tester.pump(const Duration(seconds: 1));
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      expect(h.output, [
+        '\x1b[16;42;0;1;16;1_',
+        '\x1b[13;28;13;1;16;1_',
+        '\x1b[13;28;13;0;16;1_',
+        '\x1b[16;42;0;0;0;1_',
+      ]);
+    });
+
+    testWidgets('win32-input-mode: printable keys are records without a text '
+        'input connection', (tester) async {
+      final h = await InputHarness.pump(tester, hardwareKeyboardOnly: true);
+      h.controller.write('\x1b[?9001h');
+      await tapKey(tester, LogicalKeyboardKey.keyA, character: 'a');
+      expect(h.output, ['\x1b[65;30;97;1;0;1_', '\x1b[65;30;97;0;0;1_']);
     });
 
     testWidgets('Kitty 2/8 with a text input connection: printable keys are '
@@ -459,4 +501,36 @@ void main() {
       expect(h.output, isEmpty);
     });
   });
+}
+
+/// Sends an Android key event through `flutter/keyevent`, as the engine does.
+///
+/// [scanCode] stays out of Flutter's Android scan-code map, so the framework
+/// reports an Android-plane physical key — what a virtual keyboard's
+/// `sendKeyEvent` produces.
+Future<void> sendAndroidKey(
+  WidgetTester tester, {
+  required String type,
+  required int keyCode,
+  int scanCode = 0,
+}) async {
+  await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+    SystemChannels.keyEvent.name,
+    SystemChannels.keyEvent.codec.encodeMessage(<String, Object?>{
+      'type': type,
+      'keymap': 'android',
+      'keyCode': keyCode,
+      'scanCode': scanCode,
+      'metaState': 0,
+      'source': 0,
+      'deviceId': 0,
+      'repeatCount': 0,
+      'codePoint': 0,
+      'plainCodePoint': 0,
+      'vendorId': 0,
+      'productId': 0,
+    }),
+    (_) {},
+  );
+  await tester.pump();
 }

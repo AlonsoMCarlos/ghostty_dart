@@ -4,8 +4,10 @@
 import 'dart:convert';
 
 import 'package:ghostty_dart/ghostty_dart.dart';
+import 'package:ghostty_dart/src/ffi/wide_ints.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 import 'kitty_support.dart';
 
@@ -15,7 +17,8 @@ void _send(VtTerminal terminal, String keys) => writeText(
   '\x1b_Ga=T,f=32,s=1,v=1,q=2,$keys;${base64.encode([1, 2, 3, 4])}\x1b\\',
 );
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('layer filter', skip: skipWithoutKitty, () {
     test('z-index boundaries land in the documented layers', () {
       withKittyTerminal((terminal) {
@@ -135,9 +138,8 @@ void main() {
           '${base64.encode([0, 0, 255, 255])}\x1b\\',
         );
         writeText(terminal, '\x1b_Ga=a,i=1,s=3,v=1,q=2\x1b\\');
-        const maxInt = 0x7FFFFFFFFFFFFFFF;
-        final next = terminal.tickKittyAnimations(maxInt);
-        expect(next, maxInt);
+        final next = terminal.tickKittyAnimations(maxExactInt);
+        expect(next, maxExactInt);
       });
     });
   });

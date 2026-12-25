@@ -26,13 +26,13 @@ Symbols and members per library (a symbol counts once, plus one per member).
 | Library | ✅ | ⚠️ | ❌ | 🚫 | Total |
 |---|---:|---:|---:|---:|---:|
 | `core.dart` | 747 | 51 | 0 | 109 | 907 |
-| `ui.dart` | 120 | 13 | 0 | 1 | 134 |
+| `ui.dart` | 120 | 14 | 0 | 0 | 134 |
 | `zmodem.dart` | 0 | 0 | 35 | 0 | 35 |
 | `suggestion.dart` | 26 | 0 | 0 | 0 | 26 |
 | `utils.dart` | 0 | 0 | 0 | 25 | 25 |
-| **All** | **893** | **64** | **35** | **135** | **1127** |
+| **All** | **893** | **65** | **35** | **134** | **1127** |
 
-Additions beyond xterm: 3.
+Additions beyond xterm: 128.
 
 ## `core.dart`
 
@@ -114,7 +114,7 @@ class, `src/core/buffer/buffer.dart`. ⚠️ differs: a view of a libghostty-vt 
 
 ### `BufferLine`
 
-class, `src/core/buffer/line.dart`. ⚠️ differs: a line read from a terminal is a snapshot: its setters change the snapshot only; a grapheme cluster keeps its first code point; every underline style reads as underline and overline is dropped (ADR 0013).
+class, `src/core/buffer/line.dart`. ⚠️ differs: a line read from a terminal is a snapshot: its setters change the snapshot only; a grapheme cluster keeps its first code point (getCombiningCharacters has the rest); every kind of underline also reads as underline (ADR 0013, ADR 0016).
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
@@ -314,7 +314,7 @@ class, `src/core/cell.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `CellData()` | constructor | ✅ |  |
+| `CellData()` | constructor | ✅ | adds `underlineColor` |
 | `CellData.empty()` | constructor | ✅ |  |
 | `background` | property | ✅ |  |
 | `content` | property | ✅ |  |
@@ -393,7 +393,7 @@ class, `src/core/cursor.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `CursorStyle()` | constructor | ✅ |  |
+| `CursorStyle()` | constructor | ✅ | adds `underlineColor` |
 | `attrs` | property | ✅ |  |
 | `background` | property | ✅ |  |
 | `empty` | static property | ✅ |  |
@@ -615,7 +615,7 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `Terminal()` | constructor | ✅ | adds `onOutputBytes` |
+| `Terminal()` | constructor | ✅ | adds `onOutputBytes`; adds `onCurrentDirectoryChange`; adds `onNotification`; adds `onProgressReport`; adds `onSemanticPrompt`; adds `onMouseShapeChange`; adds `onColorSchemeQuery`; adds `onXtVersionQuery`; adds `onEnquiry`; adds `onClipboardStore`; adds `onClipboardQuery` |
 | `addListener()` | method | ✅ |  |
 | `altBuffer` | property | ⚠️ | while the main screen is active it reads as blank lines (cursor at 0, 0) and its mutators throw StateError: libghostty-vt 1.0.0 exposes only the active screen (ADR 0013 known limits) |
 | `altBufferMouseScrollMode` | property | ✅ |  |
@@ -653,7 +653,7 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 | `insertLines()` | method | ✅ |  |
 | `insertMode` | property | ✅ |  |
 | `isUsingAltBuffer` | property | ✅ |  |
-| `keyInput()` | method | ✅ |  |
+| `keyInput()` | method | ✅ | adds `superKey`; adds `capsLock`; adds `numLock`; adds `type`; adds `text` |
 | `lineFeed()` | method | ✅ |  |
 | `lineFeedMode` | property | ✅ |  |
 | `lines` | property | ⚠️ | a read-only view: lines are snapshots made on first access (one native read per cell, about 50 us per 80-column line in a debug build) and are no longer attached once the terminal changes (ADR 0013) |
@@ -661,7 +661,7 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 | `mainBuffer` | property | ⚠️ | while the alternate screen is active it reads as blank lines (cursor at 0, 0) and its mutators throw StateError: libghostty-vt 1.0.0 exposes only the active screen (ADR 0013 known limits) |
 | `maxLines` | property | ⚠️ | approximate: libghostty-vt drops scrollback in whole pages, so more lines are kept (about 300 at 80 columns with maxLines: 30); there is no byte limit |
 | `mouseHandler` | property | ✅ |  |
-| `mouseInput()` | method | ✅ |  |
+| `mouseInput()` | method | ✅ | adds `motion`; adds `modifiers`; adds `pixelPosition` |
 | `mouseMode` | property | ✅ |  |
 | `mouseReportMode` | property | ✅ |  |
 | `moveCursorX()` | method | ✅ |  |
@@ -784,10 +784,10 @@ class, `src/core/input/handler.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `TerminalKeyboardEvent()` | constructor | ✅ |  |
+| `TerminalKeyboardEvent()` | constructor | ✅ | adds `superKey`; adds `capsLock`; adds `numLock`; adds `type`; adds `text` |
 | `alt` | property | ✅ |  |
 | `altBuffer` | property | ✅ |  |
-| `copyWith()` | method | ✅ |  |
+| `copyWith()` | method | ✅ | adds `superKey`; adds `capsLock`; adds `numLock`; adds `type`; adds `text` |
 | `ctrl` | property | ✅ |  |
 | `key` | property | ✅ |  |
 | `platform` | property | ✅ |  |
@@ -825,7 +825,7 @@ class, `src/core/mouse/handler.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `TerminalMouseEvent()` | constructor | ✅ |  |
+| `TerminalMouseEvent()` | constructor | ✅ | adds `motion`; adds `modifiers`; adds `pixelPosition` |
 | `button` | property | ✅ |  |
 | `buttonState` | property | ✅ |  |
 | `platform` | property | ✅ |  |
@@ -1010,14 +1010,14 @@ class, `src/ui/terminal_text_style.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `TerminalStyle()` | constructor | ✅ |  |
+| `TerminalStyle()` | constructor | ✅ | adds `fontWeight` |
 | `TerminalStyle.fromTextStyle()` | constructor | ✅ |  |
-| `copyWith()` | method | ✅ |  |
+| `copyWith()` | method | ✅ | adds `fontWeight` |
 | `fontFamily` | property | ✅ |  |
 | `fontFamilyFallback` | property | ✅ |  |
 | `fontSize` | property | ✅ |  |
 | `height` | property | ✅ |  |
-| `toTextStyle()` | method | ✅ |  |
+| `toTextStyle()` | method | ✅ | adds `decorationColor`; adds `doubleUnderline`; adds `decorationStyle`; adds `strikethrough`; adds `overline` |
 
 ### `TerminalTheme`
 
@@ -1066,7 +1066,7 @@ class, `src/terminal_view.dart`. ⚠️ differs: keys typed into the view are en
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `TerminalView()` | constructor | ✅ |  |
+| `TerminalView()` | constructor | ✅ | adds `onPaste`; adds `onCopy`; adds `onHover`; adds `onExit`; adds `onHyperlinkTap`; adds `onLongPressStart`; adds `cursorBlink`; adds `mouseWheelSensitivity`; adds `touchScrollLinesPerWheelEvent`; adds `shiftOverridesMouseReporting`; adds `dragOverridesMouseReporting` |
 | `alwaysShowCursor` | property | ✅ |  |
 | `autoResize` | property | ✅ |  |
 | `autofocus` | property | ✅ |  |
@@ -1086,7 +1086,7 @@ class, `src/terminal_view.dart`. ⚠️ differs: keys typed into the view are en
 | `onTapUp` | property | ⚠️ | called for a click that selected nothing and was not reported to the program (xterm calls it for every tap) |
 | `padding` | property | ✅ |  |
 | `readOnly` | property | ✅ |  |
-| `scrollController` | property | ⚠️ | accepted and ignored: libghostty-vt owns scrolling (ADR 0011, ADR 0013) |
+| `scrollController` | property | ⚠️ | libghostty-vt owns the scrollback, so the terminal shows the row nearest to the controller's position; each scroll by the user arrives as a jump (start, update and end) after the frame that shows it (ADR 0016) |
 | `shortcuts` | property | ⚠️ | the select-all action (Ctrl+A, Cmd+A) selects the whole buffer, scrollback included (xterm: the screen); paste never asks before pasting, as in xterm |
 | `simulateScroll` | property | ⚠️ | sets the default of DEC mode 1007 (alternate scroll): a program that turns 1007 on still gets arrow keys when it is false |
 | `terminal` | property | ✅ |  |
@@ -1109,7 +1109,7 @@ class, `src/terminal_view.dart`. ✅ same.
 | `globalCursorRect` | property | ⚠️ | Rect.zero before the first layout or while the cursor is scrolled out of view (xterm throws or returns an off-screen rectangle) |
 | `hasInputConnection` | property | ✅ |  |
 | `initState()` | method | ✅ |  |
-| `renderTerminal` | property | 🚫 | xterm's render object (RenderTerminal, not exported); the view renders through ghostty_dart_flutter (ADR 0011) |
+| `renderTerminal` | property | ⚠️ | not a render object: it has the members that relate cells and positions (cellSize, cursorOffset, getOffset, getCellOffset, globalToLocal, localToGlobal) (ADR 0016); type `TerminalViewGeometry` (xterm: `RenderTerminal`) |
 | `requestKeyboard()` | method | ✅ |  |
 
 ### `defaultTerminalShortcuts`
@@ -1293,6 +1293,131 @@ class, `src/utils/debugger_view.dart`. 🚫 won't support: the debugger is built
 
 | Member | Kind |
 |---|---|
+| `Buffer.getLineBoundary` | method |
+| `Buffer.ownsAnchor` | method |
+| `BufferLine.getCombiningCharacters` | method |
+| `BufferLine.getSemanticContent` | method |
+| `BufferLine.getUnderlineColor` | method |
+| `BufferLine.hasCombiningCharacters` | property |
+| `BufferLine.isProtected` | method |
+| `CellAttr.dashedUnderline` | property |
+| `CellAttr.dottedUnderline` | property |
+| `CellAttr.doubleUnderline` | property |
+| `CellAttr.overline` | property |
+| `CellAttr.protected` | property |
+| `CellAttr.semanticInput` | property |
+| `CellAttr.semanticMask` | property |
+| `CellAttr.semanticPrompt` | property |
+| `CellAttr.undercurl` | property |
+| `CellAttr.underlineMask` | property |
+| `CellAttr.visualMask` | property |
+| `CellData.underlineColor` | property |
+| `CellFlags.overline` | property |
+| `CursorStyle.isDashedUnderline` | property |
+| `CursorStyle.isDottedUnderline` | property |
+| `CursorStyle.isDoubleUnderline` | property |
+| `CursorStyle.isOverline` | property |
+| `CursorStyle.isProtected` | property |
+| `CursorStyle.isUndercurl` | property |
+| `CursorStyle.resetUnderlineColor` | method |
+| `CursorStyle.setDashedUnderline` | method |
+| `CursorStyle.setDottedUnderline` | method |
+| `CursorStyle.setDoubleUnderline` | method |
+| `CursorStyle.setOverline` | method |
+| `CursorStyle.setProtected` | method |
+| `CursorStyle.setUndercurl` | method |
+| `CursorStyle.setUnderlineColor256` | method |
+| `CursorStyle.setUnderlineColorRgb` | method |
+| `CursorStyle.underlineColor` | property |
+| `CursorStyle.unsetOverline` | method |
+| `CursorStyle.unsetProtected` | method |
+| `LineExtras` | class |
+| `Terminal.altEscPrefixMode` | property |
+| `Terminal.altSendsEscapeMode` | property |
+| `Terminal.backarrowKeyMode` | property |
+| `Terminal.backgroundColorOverride` | property |
+| `Terminal.clear` | method |
+| `Terminal.clearListeners` | method |
+| `Terminal.cursorColorOverride` | property |
 | `Terminal.dispose` | method |
+| `Terminal.focusInput` | method |
+| `Terminal.foregroundColorOverride` | property |
+| `Terminal.graphemeClusterMode` | property |
+| `Terminal.hyperlinkAt` | method |
+| `Terminal.ignoreKeypadWithNumLockMode` | property |
+| `Terminal.inBandSizeReportMode` | property |
+| `Terminal.indexedColorOverrides` | property |
+| `Terminal.isPasteSafe` | method |
+| `Terminal.isSemanticPromptLine` | method |
+| `Terminal.keyOutput` | method |
+| `Terminal.kittyKeyboardMode` | property |
+| `Terminal.mouseShiftCaptureMode` | property |
+| `Terminal.onClipboardQuery` | property |
+| `Terminal.onClipboardStore` | property |
+| `Terminal.onColorSchemeQuery` | property |
+| `Terminal.onCurrentDirectoryChange` | property |
+| `Terminal.onEnquiry` | property |
+| `Terminal.onMouseShapeChange` | property |
+| `Terminal.onNotification` | property |
 | `Terminal.onOutputBytes` | property |
+| `Terminal.onProgressReport` | property |
+| `Terminal.onSemanticPrompt` | property |
+| `Terminal.onXtVersionQuery` | property |
+| `Terminal.reportColorSchemeChange` | method |
+| `Terminal.reportColorSchemeMode` | property |
+| `Terminal.reset` | method |
+| `Terminal.reverseWrapExtendedMode` | property |
+| `Terminal.reverseWrapMode` | property |
+| `Terminal.semanticPromptLineAfter` | method |
+| `Terminal.semanticPromptLineBefore` | method |
+| `Terminal.semanticPromptState` | property |
+| `Terminal.softReset` | method |
+| `Terminal.synchronizedUpdateMode` | property |
 | `Terminal.writeBytes` | method |
+| `TerminalColorScheme` | enum |
+| `TerminalController.clearSearchHighlights` | method |
+| `TerminalController.currentSearchHighlight` | property |
+| `TerminalController.searchHighlights` | property |
+| `TerminalController.selectionFor` | method |
+| `TerminalController.setCurrentSearchHighlight` | method |
+| `TerminalController.setSearchHighlights` | method |
+| `TerminalController.underline` | method |
+| `TerminalController.underlines` | property |
+| `TerminalHighlight.rangeFor` | method |
+| `TerminalKeyEventType` | enum |
+| `TerminalKeyboardEvent.capsLock` | property |
+| `TerminalKeyboardEvent.numLock` | property |
+| `TerminalKeyboardEvent.superKey` | property |
+| `TerminalKeyboardEvent.text` | property |
+| `TerminalKeyboardEvent.type` | property |
+| `TerminalMouseEvent.modifiers` | property |
+| `TerminalMouseEvent.motion` | property |
+| `TerminalMouseEvent.pixelPosition` | property |
+| `TerminalMouseModifiers` | class |
+| `TerminalProgressReport` | class |
+| `TerminalProgressState` | enum |
+| `TerminalSearch` | extension |
+| `TerminalSearchHighlight` | class |
+| `TerminalSearchMatch` | class |
+| `TerminalSemanticPromptContent` | enum |
+| `TerminalSemanticPromptKind` | enum |
+| `TerminalSemanticPromptState` | class |
+| `TerminalStyle.fontWeight` | property |
+| `TerminalStyle.measureCellSize` | method |
+| `TerminalUnderline` | class |
+| `TerminalView.cursorBlink` | property |
+| `TerminalView.dragOverridesMouseReporting` | property |
+| `TerminalView.mouseWheelSensitivity` | property |
+| `TerminalView.onCopy` | property |
+| `TerminalView.onExit` | property |
+| `TerminalView.onHover` | property |
+| `TerminalView.onHyperlinkTap` | property |
+| `TerminalView.onLongPressStart` | property |
+| `TerminalView.onPaste` | property |
+| `TerminalView.shiftOverridesMouseReporting` | property |
+| `TerminalView.touchScrollLinesPerWheelEvent` | property |
+| `TerminalViewGeometry` | class |
+| `clipboardTerminalShortcuts` | variable |
+| `ensureVtInitialized` | function |
+| `isFingerPointer` | function |
+| `setLineExtras` | function |

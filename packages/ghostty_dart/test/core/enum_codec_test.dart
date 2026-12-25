@@ -1,9 +1,10 @@
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart/src/core/internal.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
 import 'package:test/test.dart';
 
 import '../support/expect_support.dart';
+import '../support/load.dart';
 
 enum _Sparse {
   a(-5),
@@ -17,7 +18,8 @@ enum _Sparse {
 /// Checks that [codec] maps exactly [expected] (member -> raw constant) and
 /// sends every other value to [unknown].
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   test('sparse codecs fall back to a map', () {
     final codec = RawEnumCodec<_Sparse>(
       _Sparse.values,

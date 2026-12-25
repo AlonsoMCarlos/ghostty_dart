@@ -5,7 +5,7 @@
 #     smoke-test; no attestation, no release.
 #   - Dry run: Actions > Native release > Run workflow, `publish` unticked.
 #   - Release: push a tag native-v<upstream version>-r<n> (e.g.
-#     native-v1.0.0-r1) on a commit of main. The release job then waits for
+#     native-v1.1.0-r1) on a commit of main. The release job then waits for
 #     approval in the protected `native-release` environment. A dispatch with
 #     `publish` ticked on such a tag does the same.
 #
@@ -74,7 +74,7 @@ jobs:
         with:
           fetch-depth: 0 # origin/main, to prove the tagged commit is on it
           persist-credentials: false
-      - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         # Installing takes 15-80 s; a stalled download (seen once, 30 min) fails fast.
         timeout-minutes: 10
         with:
@@ -123,7 +123,7 @@ jobs:
         with:
           persist-credentials: false
       # Flutter only where it exists; elsewhere smoke.sh uses the pinned Dart SDK.
-      - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         # Installing takes 15-80 s; a stalled download (seen once, 30 min) fails fast.
         timeout-minutes: 10
         with:
@@ -162,7 +162,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         # Installing takes 15-80 s; a stalled download (seen once, 30 min) fails fast.
         timeout-minutes: 10
         with:
@@ -200,7 +200,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         # Installing takes 15-80 s; a stalled download (seen once, 30 min) fails fast.
         timeout-minutes: 10
         with:

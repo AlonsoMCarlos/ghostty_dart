@@ -33,6 +33,37 @@ void main() {
     expect(copy.fontFamily, 'monospace');
   });
 
+  testWidgets('the members of xterm2', (tester) async {
+    const style = TerminalStyle(fontWeight: 500);
+    expect(style.toTextStyle().fontWeight, FontWeight.w500);
+    expect(style.toTextStyle(bold: true).fontWeight, FontWeight.w700);
+    expect(style.copyWith(fontSize: 9).fontWeight, 500);
+    expect(const TerminalStyle().toTextStyle().fontWeight, FontWeight.w400);
+
+    final text = style.toTextStyle(
+      doubleUnderline: true,
+      strikethrough: true,
+      overline: true,
+    );
+    expect(text.decorationStyle, TextDecorationStyle.double);
+    for (final line in [
+      TextDecoration.underline,
+      TextDecoration.lineThrough,
+      TextDecoration.overline,
+    ]) {
+      expect(text.decoration!.contains(line), isTrue);
+    }
+
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    const block = TerminalStyle(fontFamily: 'FlutterTest', fontSize: 10);
+    expect(block.measureCellSize(), const Size(10, 12));
+    expect(
+      block.measureCellSize(textScaler: const TextScaler.linear(1.5)),
+      const Size(15, 18),
+    );
+  });
+
   test('TerminalThemes keep xterm colours', () {
     const theme = TerminalThemes.defaultTheme;
     expect(theme.background, const Color(0XFF1E1E1E));

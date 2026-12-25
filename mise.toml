@@ -7,12 +7,12 @@ minimum_release_age = "3d"
 lockfile = true
 
 [tools]
-flutter = "3.47.9"     # bundles Dart 3.13.x
+flutter = "3.50.4"     # bundles Dart 3.14.4; SDK hotfix adopted before its 3-day cooldown at the maintainer's request, 2026-12-23 (published 2026-12-21 22:22 UTC)
 zig = "0.17.1"         # libghostty-vt 1.x requires Zig 0.17.x exactly
 minisign = "0.12"      # verifies upstream libghostty-vt release signatures
 jq = "1.8.2"           # reads native/*.json in tool/native/*.sh
 actionlint = "1.7.12"  # lints .github/workflows/ (lint:ci)
-shellcheck = "0.11.0"  # lints the repo's shell scripts (lint:ci)
+shellcheck = "0.12.0"  # lints the repo's shell scripts (lint:ci)
 
 [env]
 # Zig's global cache can break libghostty-vt builds when reused; keep it in-repo.
@@ -235,6 +235,30 @@ depends = ["native:require-host"]
 dir = "{{config_root}}/packages/ghostty_dart_xterm"
 run = "flutter test"
 
+# The same suites in headless Chrome (CHROME_EXECUTABLE picks another
+# Chromium), without the tests that need the VM. dart2js and dart2wasm have
+# different integers and JS interop, so ghostty_dart runs under both.
+[tasks."test:web"]
+description = "Run the ghostty_dart, ghostty_dart_flutter and ghostty_dart_xterm tests in Chrome"
+depends = ["native:require-host"]
+dir = "{{config_root}}/packages"
+shell = "bash -c"
+# flutter test compiles every file it is given for the web, so the tests that
+# import files outside test/ (the example, the screenshot fonts) or simulate
+# dart:io programs stay out. Goldens are Linux's own renderer's.
+run = '''
+set -euo pipefail
+(cd ghostty_dart && dart test -p chrome -c dart2js,dart2wasm)
+for package in ghostty_dart_flutter ghostty_dart_xterm; do
+  (
+    cd "$package"
+    find test -name '*_test.dart' -not -path 'test/example/*' -not -path 'test/screenshot/*' \
+      -not -path 'test/migration/*' -not -path 'test/spike/*' -print0 |
+      xargs -0 flutter test --platform chrome --exclude-tags golden
+  )
+done
+'''
+
 [tasks."test:goldens:update"]
 description = "Regenerate the ghostty_dart_flutter goldens and the doc/screenshot.png of ghostty_dart_flutter and ghostty_dart_xterm (Linux only; review the image diff)"
 depends = ["native:require-host"]
@@ -270,7 +294,8 @@ run = "flutter test"
 
 # A real shell in a real pty, in the built app (integration_test). Needs a
 # display: on a headless Linux machine run it under xvfb-run. Not in CI or
-# `check`: demo:test covers the wiring with fakes.
+# `check`: demo:test covers the wiring with fakes (and, on Windows, keys through
+# a real console: apps/demo/test/conpty_test.dart).
 [tasks."demo:integration"]
 description = "Run the demo against a real pty on a desktop device (default: linux; needs a display)"
 depends = ["native:require-host"]
@@ -296,21 +321,15 @@ depends = ["native:require-host"]
 dir = "{{config_root}}/apps/demo"
 run = "flutter build linux"
 
-# The live demo needs ghostty_dart's wasm backend (ADR 0011), which does not
-# exist yet: until lib/ghostty_dart.dart exports one under
-# `dart.library.js_interop`, stop with that message instead of dart2wasm's
-# wall of dart:ffi errors.
+# `--wasm` builds both versions: browsers without WasmGC load the JavaScript
+# one. The library travels as a web-only asset (ADR 0015). Flutter's renderers
+# are served with the site instead of from Google's CDN.
 [tasks."demo:build-web"]
-description = "Build the demo for the web with WebAssembly (needs ghostty_dart's wasm backend, not implemented yet)"
+description = "Build the demo for the web, in JavaScript and WebAssembly"
+usage = 'flag "--base-href <path>" default="/" help="path the site is served under, with a slash at both ends"'
 dir = "{{config_root}}/apps/demo"
 shell = "bash -c"
-run = '''
-if ! grep -q "dart.library.js_interop" ../../packages/ghostty_dart/lib/ghostty_dart.dart; then
-  echo "error: the web demo needs ghostty_dart's wasm backend, not implemented yet (ADR 0011)" >&2
-  exit 1
-fi
-flutter build web --wasm
-'''
+run = 'flutter build web --wasm --no-web-resources-cdn --base-href "$usage_base_href"'
 
 # Frame-time benchmark of the widget against xterm 4.0.0 and xterm2 5.4.0
 # (benchmarks/widget, benchmarks/README.md). Needs a display (xvfb-run on a
@@ -333,6 +352,7 @@ flag "--font-size <px>" default="12" help="font size in logical px (smaller only
 flag "--renderer <renderer>" default="impeller" help="impeller or skia" {
   choices "impeller" "skia"
 }
+flag "--max-foreign-cpu <cores>" default="0" help="Linux: wait for a machine whose other processes use less than this, and repeat the runs they disturb (0: off)"
 '''
 dir = "{{config_root}}/benchmarks/widget"
 shell = "bash -c"
@@ -342,6 +362,7 @@ impeller=--enable-impeller
 flutter drive --profile -d "$usage_device" "$impeller" --endless-trace-buffer \
   --driver test_driver/perf_driver.dart \
   --target integration_test/frame_bench_test.dart \
+  --dart-define=BENCH_MAX_FOREIGN_CPU="$usage_max_foreign_cpu" \
   --dart-define=BENCH_FRAMES="$usage_frames" \
   --dart-define=BENCH_PASSES="$usage_passes" \
   --dart-define=BENCH_FONT_SIZE="$usage_font_size" \
@@ -349,6 +370,15 @@ flutter drive --profile -d "$usage_device" "$impeller" --endless-trace-buffer \
   --dart-define=BENCH_OUT_DIR="{{config_root}}/benchmarks/widget/build" \
   --dart-define=BENCH_FONT_DIR="{{config_root}}/packages/ghostty_dart_flutter/test/fonts"
 '''
+
+[tasks."bench:phone"]
+description = "Frame benchmark on an Android phone (profile build, adb): ghostty_dart_flutter, xterm and xterm2 on a 50x40 grid and on 200x60 zoomed to fit"
+usage = '''
+flag "--passes <n>" default="3" help="passes over every grid, scenario and widget (widget order rotates)"
+flag "--updates <n>" default="120" help="measured screen updates per run, 60 a second"
+'''
+shell = "bash -c"
+run = 'tool/bench_phone.sh "$usage_passes" "$usage_updates"'
 
 # Firehose benchmark: `tree -C`-like output fed like a pty (4 KiB chunks,
 # 256 KiB window, fixed rate) with and without the view; reports process
@@ -400,7 +430,7 @@ flag "--layers <list>" default="pty,parser,blank,view" help="layers, comma-separ
 flag "--pacing <list>" default="smooth,balanced" help="VtFloodPacing policies of the blank and view layers"
 flag "--variants <list>" default="impeller:2:1800x1100,skia:2:1800x1100,impeller:1:1800x1100,impeller:2:900x550,impeller:2:1800x1100:x11,impeller:2:1800x1100:uithread" help="renderer:GDK_SCALE:window logical size[:options], comma-separated; options joined by +: x11 or wayland (GDK_BACKEND), uithread (UI isolate on its own thread)"
 flag "--fork-ref <sha>" default="e533eba00ac578ba37979059e5eb5a802f92b65e" help="full commit sha of the flutter_pty2 fork to measure (default: perf/coalesce-output, batched + coalesced reads)"
-flag "--pty <which>" default="both" help="flutter_pty2 build: upstream (3.0.0), fork (pinned commit, first variant only) or both" {
+flag "--pty <which>" default="both" help="flutter_pty2 build: upstream (4.0.0), fork (pinned commit, first variant only) or both" {
   choices "upstream" "fork" "both"
 }
 '''
@@ -452,7 +482,7 @@ run_variants() { # <pty label> <variant>...
 IFS=, read -r -a variants <<<"$usage_variants"
 if [[ "$usage_pty" != fork ]]; then
   build
-  run_variants "flutter_pty2 3.0.0" "${variants[@]}"
+  run_variants "flutter_pty2 4.0.0" "${variants[@]}"
 fi
 if [[ "$usage_pty" != upstream ]]; then
   if [[ -e "$root/pubspec_overrides.yaml" ]]; then
@@ -600,6 +630,38 @@ depends = ["native:require-host"]
 dir = "{{config_root}}/benchmarks"
 run = "dart run bin/parser_bench.dart"
 
+[tasks."native:fetch-wasm"]
+description = "Download and verify upstream's libghostty-vt wasm modules (minisign signature and pinned sha256)"
+shell = "bash -c"
+run = """
+version="$(jq -r .version native/upstream.json)"
+bash tool/native/fetch_upstream.sh "ghostty-vt-$version.wasm" "ghostty-vt-$version-small.wasm"
+"""
+
+# The web side of `ffigen`, and of a new pinned version: copies the verified
+# module into the package and derives its bindings (ADR 0015).
+[tasks."ffigen:web"]
+description = "Update the web's libghostty-vt module in ghostty_dart and regenerate its bindings"
+depends = ["native:fetch-wasm"]
+shell = "bash -c"
+run = """
+set -euo pipefail
+source tool/native/lib.sh
+work="$(build_work_dir "$PWD")"
+trap 'rm -rf "$work"' EXIT
+src="$(extract_upstream_src "$PWD" "$work/src")"
+module="lib/assets/ghostty-vt.wasm"
+cp ".native-cache/ghostty-vt-$(jq -r .version native/upstream.json).wasm" "packages/ghostty_dart/$module"
+cd packages/ghostty_dart
+dart run tool/web_bindings.dart "$src/src/terminal/c/abi/wasm32-freestanding.json" "$module"
+"""
+
+[tasks."bench:web"]
+description = "libghostty-vt's wasm module driven from Dart in a real browser, vs xterm and xterm2_core on the web (options: see benchmarks/README.md)"
+depends = ["native:require-host", "native:fetch-wasm"]
+dir = "{{config_root}}/benchmarks"
+run = "dart run bin/web_bench.dart"
+
 # Bilingual docs (AGENTS.md "Docs and language"): every X.es.md names the
 # English blob it translates. Stale pairs print GitHub ::warning:: lines and
 # exit 0; broken pairs exit 1.
@@ -668,23 +730,24 @@ description = "Test the DCO check and the release scripts (temp git repos, stubs
 shell = "bash -c"
 run = ["bash tool/check_dco_test.sh", "bash tool/release/test/release_test.sh"]
 
-# COMPATIBILITY.md of ghostty_dart_xterm (ADR 0013, "Evidence"):
-# tool/xterm_compat compares xterm 4.0.0's API (a committed analyzer snapshot)
-# with the adapter's, merged with the hand-kept tool/xterm_compat/status.json.
-# The snapshot is retaken only by hand and reviewed, like native:pin; it fails
-# closed unless the locked xterm archive sha256 and the hash of its lib/ tree
-# match the pins in tool/xterm_compat/src/pin.dart. compat and compat:check
-# read only the snapshot and the adapter's sources (no network).
+# COMPATIBILITY.md and COMPATIBILITY_XTERM2.md of ghostty_dart_xterm (ADR 0013,
+# "Evidence", and ADR 0016): tool/xterm_compat compares the API of xterm 4.0.0
+# and of xterm2 5.6.0 (committed analyzer snapshots) with the adapter's, merged
+# with the hand-kept tool/xterm_compat/status*.json. The snapshots are retaken
+# only by hand and reviewed, like native:pin; that fails closed unless the
+# locked archives' sha256 and the hashes of their lib/ trees match the pins in
+# tool/xterm_compat/src/pin.dart. compat and compat:check read only the
+# snapshots and the adapter's sources (no network).
 [tasks."compat:snapshot"]
-description = "Re-take tool/xterm_compat/xterm-4.0.0.api.json from the locked xterm 4.0.0 (fail-closed pins; review the diff)"
+description = "Re-take tool/xterm_compat/*.api.json from the locked xterm 4.0.0 and xterm2 5.6.0 (fail-closed pins; review the diff)"
 run = "dart tool/xterm_compat/compat.dart snapshot"
 
 [tasks.compat]
-description = "Regenerate packages/ghostty_dart_xterm/COMPATIBILITY.md from the snapshot, the adapter and status.json"
+description = "Regenerate COMPATIBILITY.md and COMPATIBILITY_XTERM2.md of ghostty_dart_xterm from the snapshots, the adapter and status*.json"
 run = "dart tool/xterm_compat/compat.dart write"
 
 [tasks."compat:check"]
-description = "Fail if COMPATIBILITY.md is stale or tool/xterm_compat/status.json is inconsistent"
+description = "Fail if a COMPATIBILITY file is stale or a tool/xterm_compat/status*.json is inconsistent"
 run = "dart tool/xterm_compat/compat.dart check"
 
 [tasks.check]

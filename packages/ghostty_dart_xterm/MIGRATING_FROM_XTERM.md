@@ -134,7 +134,10 @@ TerminalInputHandler with ChangeNotifier` and passed as
   same as xterm's keytab. They differ where libghostty-vt follows a
   protocol the program asked for (the Kitty keyboard protocol,
   `modifyOtherKeys`) or a common terminal convention, for example
-  Ctrl+Backspace. AltGr and IME input work as on any desktop terminal.
+  Ctrl+Backspace. On Windows, where the console (ConPTY) asks for them, keys
+  go as Windows key records, as in Windows Terminal, so PowerShell and cmd
+  also get Ctrl+Enter and Shift+Enter. AltGr and IME input work as on any
+  desktop terminal.
 - **With your own `inputHandler`** (a virtual keyboard, remapped keys):
   every key goes to it, as in xterm, and its output is sent unchanged.
 - **`terminal.keyInput(...)`** always runs xterm's handler chain, so its
@@ -191,8 +194,9 @@ the shell, pass your own `shortcuts:`.
 
 - Events raised by output (`onBell`, `onTitleChange`, replies on
   `onOutput`, `onPrivateOSC`, `onResize`) are delivered in order **after**
-  the chunk passed to `write` is parsed, not in the middle of it. A
-  callback may call `write` again.
+  the chunk passed to `write` is parsed, not in the middle of it, with the
+  replies on `onOutput` first. A callback may call `write` again, and one
+  that throws does not hold back the others.
 - `onIconChange` only fires from `setIconName`: libghostty-vt 1.0.0 does
   not report the icon name of OSC 0 and OSC 1.
 - `onPrivateOSC` only sees OSC sequences libghostty-vt does not implement
@@ -215,21 +219,91 @@ the shell, pass your own `shortcuts:`.
   nothing.
 - `Buffer.clear()` and `setCursor()` work through sequences on the active
   buffer; `Buffer.resize` is not supported (resize the terminal instead).
-- `TerminalViewState.renderTerminal` does not exist: the render object is
-  `ghostty_dart_flutter`'s. `TerminalView.scrollController` is accepted and
-  ignored, because libghostty-vt owns scrolling.
+- `TerminalViewState.renderTerminal` is not a render object. It has the
+  members that relate cells and positions: `cellSize`, `cursorOffset`,
+  `getOffset`, `getCellOffset`, `globalToLocal` and `localToGlobal`.
+- `TerminalView.scrollController` reads and moves the position in the
+  scrollback, but the terminal scrolls by whole rows: it shows the nearest
+  one. A scroll by the user reaches the controller after the frame that
+  shows it, as a jump.
 
-### One view, native platforms
+### One view, and one line more on the web
 
 - Show a `Terminal` in **one `TerminalView` at a time**.
-- **No web yet.** The package runs on Linux, macOS, Windows, Android and
-  iOS. Web needs a wasm backend in `ghostty_dart`; until then, an app that
-  targets the web has to keep `xterm` there.
+- **On the web, load the engine first.** A browser can only load
+  libghostty-vt's WebAssembly module asynchronously, and `Terminal()` is
+  synchronous as in xterm. Without this line it throws a `StateError` there;
+  on native platforms the line is harmless:
+
+  ```dart
+  Future<void> main() async {
+    await ensureVtInitialized(); // not in xterm
+    runApp(const MyApp());
+  }
+  ```
+
+  The module adds about 380 KB (compressed) to a web build.
 - Cells are measured from the font and snapped to device pixels, so a
   cell can be slightly larger or smaller than xterm's for the same
   `TerminalStyle`, and a screen can fit one column more or less.
 
-## 5. If something does not work
+## 5. Coming from `xterm2`
+
+[`xterm2`](https://pub.dev/packages/xterm2) is a maintained fork of xterm
+with a larger API. This package adds members of xterm2 5.6.0 with the same
+names, and keeps xterm 4.0.0's behaviour where the two differ. The list,
+member by member, is
+[`COMPATIBILITY_XTERM2.md`](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/COMPATIBILITY_XTERM2.md).
+
+What you can use today, besides everything xterm has:
+
+| Member | What to know |
+|---|---|
+| `Terminal.onClipboardStore`, `onClipboardQuery` | Your app decides: without a callback, programs can neither write nor read the clipboard. A refused read gets an empty answer; xterm2 stays silent |
+| `Terminal.isPasteSafe` | The same rule |
+| `TerminalView.onPaste`, `onCopy` | They also apply to a shortcut of your own that sends `PasteTextIntent` or `CopySelectionTextIntent` |
+| `TerminalController.selectionFor`, `Buffer.ownsAnchor` | The same |
+| `terminal.search(...)` | The active buffer, scrollback included; at most 1000 matches unless you pass `maxResults` |
+| `TerminalController.setSearchHighlights`, `setCurrentSearchHighlight`, `underline` | The same |
+| `TerminalView.onHyperlinkTap`, `Terminal.hyperlinkAt` | Ctrl+click (Cmd on Apple platforms) on an OSC 8 link. The app opens it: check the address first, because the program chose it |
+| `TerminalView.onHover`, `onExit`, `onLongPressStart`, `cursorBlink`, `mouseWheelSensitivity`, `touchScrollLinesPerWheelEvent` | The same |
+| `TerminalView.shiftOverridesMouseReporting`, `dragOverridesMouseReporting` | The same |
+| `Terminal.onCurrentDirectoryChange`, `onNotification`, `onProgressReport`, `onSemanticPrompt` | Called once the written output is parsed, like the callbacks of xterm |
+| `Terminal.onColorSchemeQuery`, `onXtVersionQuery`, `onEnquiry` | They answer the program, so they run inside `write` and must not use the terminal |
+
+What to check in your code:
+
+- **Copying from a program (OSC 52, for example from tmux or Vim) needs a
+  callback.** xterm2's view writes to the clipboard by itself while it has
+  the focus. Here, as in xterm 4.0.0, nothing is written unless you ask:
+
+  ```dart
+  terminal.onClipboardStore = (selector, text) {
+    if (focusNode.hasFocus) Clipboard.setData(ClipboardData(text: text));
+  };
+  ```
+- **`Terminal.paste` sends the text as it is**, as xterm 4.0.0 does. xterm2
+  replaces control characters and sends line feeds as carriage returns.
+  Pasting from the view's own shortcut does clean the text.
+- **The default shortcuts are xterm 4.0.0's**: Ctrl+V pastes and Ctrl+A
+  selects all, where xterm2 also wants Shift, and no keys scroll or go to a
+  prompt. Pass your own `shortcuts:` to change them.
+- **A program that asks for light or dark** gets an answer only if you set
+  `onColorSchemeQuery`; call `reportColorSchemeChange` when it changes.
+- **`Buffer.clear` clears everything**, as in xterm 4.0.0. xterm2 keeps the
+  line of the prompt.
+- **`TerminalController()` reports taps by default**, not taps and scrolls;
+  the wheel always reaches a program that asks for it.
+- **`buffer.lines.evictedCount` does not exist.** The view keeps the
+  reader's place while old lines are dropped; to follow a cell, use
+  `buffer.createAnchor`.
+- **There is no paint extension** (`TerminalView.paintExtension`): it runs
+  your code for every cell of every frame. Highlights and underlines cover
+  most uses; for the rest, paint over the view with a `CustomPaint` and
+  `TerminalViewState.renderTerminal`.
+- ZModem (`zmodem.dart`) is not included.
+
+## 6. If something does not work
 
 Check the member in
 [`COMPATIBILITY.md`](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/COMPATIBILITY.md).

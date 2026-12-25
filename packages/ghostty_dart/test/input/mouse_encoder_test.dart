@@ -2,6 +2,7 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:test/test.dart';
 
 import '../support/expect_support.dart';
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 
 /// The encoded bytes as a readable string (`ESC` for 0x1b).
@@ -22,7 +23,8 @@ const _press = VtMouseEvent(
   y: 25,
 );
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   late MouseEncoder encoder;
 
   setUp(() => encoder = MouseEncoder()..configure(size: _size));

@@ -1,6 +1,6 @@
 /// Enums of grid rows (`screen.h`).
 ///
-/// Pure Dart (no `dart:ffi`), so a future web backend can reuse them. The
+/// Pure Dart (no `dart:ffi`), so native platforms and the web share them. The
 /// codec is a public top-level hidden from the module barrel.
 library;
 

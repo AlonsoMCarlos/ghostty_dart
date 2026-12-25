@@ -106,23 +106,25 @@ MouseCursor mouseCursorForShape(
 ///
 /// Follows Ghostty (`keyToMouseShape` in `src/surface_mouse.zig` at
 /// tag `vt-1.0.0`): a drag that would make a block selection shows a crosshair,
-/// Shift (which selects instead of reporting) shows the I-beam, and
-/// otherwise the program's shape wins. One difference: while the program
-/// tracks the mouse and keeps the default text shape, the arrow is shown,
-/// so the user sees that clicks go to the program. [text] replaces the
-/// I-beam (the view's `mouseCursor`).
+/// Shift (which selects instead of reporting, unless [tracksShifted]) shows
+/// the I-beam, and otherwise the program's shape wins. One difference: while
+/// the program tracks the mouse and keeps the default text shape, the arrow
+/// is shown, so the user sees that clicks go to the program. [text] replaces
+/// the I-beam (the view's `mouseCursor`).
 MouseCursor terminalMouseCursor({
   required bool tracking,
+  bool tracksShifted = false,
   required MouseShape shape,
   required KeyModifiers modifiers,
   required TargetPlatform platform,
   MouseCursor text = SystemMouseCursors.text,
 }) {
-  final selects = !tracking || modifiers.hasShift;
+  final shiftSelects = modifiers.hasShift && !(tracking && tracksShifted);
+  final selects = !tracking || shiftSelects;
   if (selects && isRectangleSelect(modifiers, platform)) {
     return SystemMouseCursors.precise;
   }
-  if (modifiers.hasShift) return text;
+  if (shiftSelects) return text;
   if (tracking && shape == MouseShape.text) return SystemMouseCursors.basic;
   return mouseCursorForShape(shape, text: text);
 }

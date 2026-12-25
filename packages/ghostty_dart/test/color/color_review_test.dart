@@ -3,10 +3,13 @@
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
+
 const _black = RgbColor(0, 0, 0);
 const _white = RgbColor(255, 255, 255);
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('parsing (review)', () {
     test('empty, non-ASCII and partial input is not a colour', () {
       expect(tryParseColor('rgb:'), isNull);

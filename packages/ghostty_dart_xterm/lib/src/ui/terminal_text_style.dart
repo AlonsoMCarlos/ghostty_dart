@@ -1,7 +1,11 @@
 // Ported from package:xterm 4.0.0 (lib/src/ui/terminal_text_style.dart).
 // Copyright (c) 2020 xuty. MIT License, see LICENSE.xterm.
+// Changed: has the font weight, the decorations and measureCellSize of xterm2
+// (ADR 0016).
 
 import 'package:flutter/widgets.dart';
+import 'package:ghostty_dart_flutter/ghostty_dart_flutter.dart'
+    show VtCellMetrics;
 
 const _kDefaultFontSize = 13.0;
 
@@ -39,10 +43,11 @@ class TerminalStyle {
     this.height = _kDefaultHeight,
     this.fontFamily = _kDefaultFontFamily,
     this.fontFamilyFallback = _kDefaultFontFamilyFallback,
+    this.fontWeight,
   });
 
   /// The size, height and families of [textStyle], with the defaults for
-  /// what it leaves unset.
+  /// what it leaves unset. Its weight is ignored, as in xterm.
   factory TerminalStyle.fromTextStyle(TextStyle textStyle) {
     return TerminalStyle(
       fontSize: textStyle.fontSize ?? _kDefaultFontSize,
@@ -68,6 +73,10 @@ class TerminalStyle {
   /// The families tried, in order, for glyphs [fontFamily] lacks.
   final List<String> fontFamilyFallback;
 
+  /// The weight of text that is not bold, from 100 to 900; `null` is 400.
+  /// From xterm2.
+  final int? fontWeight;
+
   /// A [TextStyle] with this font and the given colours and attributes.
   TextStyle toTextStyle({
     Color? color,
@@ -75,7 +84,16 @@ class TerminalStyle {
     bool bold = false,
     bool italic = false,
     bool underline = false,
+    Color? decorationColor,
+    bool doubleUnderline = false,
+    TextDecorationStyle decorationStyle = TextDecorationStyle.solid,
+    bool strikethrough = false,
+    bool overline = false,
   }) {
+    final weight = switch (fontWeight) {
+      null => bold ? 700 : 400,
+      final weight => bold ? weight + 200 : weight,
+    };
     return TextStyle(
       fontSize: fontSize,
       height: height,
@@ -83,10 +101,32 @@ class TerminalStyle {
       fontFamilyFallback: fontFamilyFallback,
       color: color,
       backgroundColor: backgroundColor,
-      fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+      fontWeight: FontWeight.values[(weight / 100).round().clamp(1, 9) - 1],
       fontStyle: italic ? FontStyle.italic : FontStyle.normal,
-      decoration: underline ? TextDecoration.underline : TextDecoration.none,
+      decoration: TextDecoration.combine([
+        if (underline || doubleUnderline) TextDecoration.underline,
+        if (strikethrough) TextDecoration.lineThrough,
+        if (overline) TextDecoration.overline,
+      ]),
+      decorationStyle: doubleUnderline
+          ? TextDecorationStyle.double
+          : decorationStyle,
+      decorationColor: decorationColor,
     );
+  }
+
+  /// The size of a cell of a `TerminalView` in this style, to know how many
+  /// columns and rows would fit. It is a whole number of the pixels of the
+  /// app's display. From xterm2.
+  Size measureCellSize({TextScaler textScaler = TextScaler.noScaling}) {
+    final dispatcher = WidgetsBinding.instance.platformDispatcher;
+    final view = dispatcher.implicitView ?? dispatcher.views.firstOrNull;
+    return VtCellMetrics.measure(
+      toTextStyle(),
+      devicePixelRatio: view?.devicePixelRatio ?? 1,
+      textScaler: textScaler,
+      lineHeight: height,
+    ).size;
   }
 
   /// A copy with the given fields replaced.
@@ -95,12 +135,14 @@ class TerminalStyle {
     double? height,
     String? fontFamily,
     List<String>? fontFamilyFallback,
+    int? fontWeight,
   }) {
     return TerminalStyle(
       fontSize: fontSize ?? this.fontSize,
       height: height ?? this.height,
       fontFamily: fontFamily ?? this.fontFamily,
       fontFamilyFallback: fontFamilyFallback ?? this.fontFamilyFallback,
+      fontWeight: fontWeight ?? this.fontWeight,
     );
   }
 }

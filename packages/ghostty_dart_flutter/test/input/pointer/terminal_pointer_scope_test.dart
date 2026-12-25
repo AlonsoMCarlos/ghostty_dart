@@ -241,6 +241,40 @@ void main() {
       expect(h.controller.selectedText, 'hello');
     });
 
+    testWidgets('Shift does not bypass a program that asked for it', (
+      tester,
+    ) async {
+      final h = await pumpPointerScope(tester);
+      h.controller.write('hello world\r\n$_sgrClicks\x1b[>1s');
+      final mouse = await _mouse(tester, h.cell(0, 0));
+      Future<void> shiftClick() =>
+          _withKeys(tester, [LogicalKeyboardKey.shiftLeft], () async {
+            await _click(mouse, h.cell(2, 0));
+          });
+      await shiftClick();
+      // 4 is the Shift bit of the button code.
+      expect(h.takeOutput(), '\x1b[<4;3;1M\x1b[<4;3;1m');
+      expect(h.controller.selection, isNull);
+
+      // `CSI > 0 s` gives Shift back to the terminal.
+      h.controller.write('\x1b[>0s');
+      await shiftClick();
+      expect(h.takeOutput(), isEmpty);
+    });
+
+    testWidgets('asking for Shift changes nothing without tracking', (
+      tester,
+    ) async {
+      final h = await pumpPointerScope(tester);
+      h.controller.write('hello world\x1b[>1s');
+      final mouse = await _mouse(tester, h.cell(0, 0));
+      await _withKeys(tester, [LogicalKeyboardKey.shiftLeft], () async {
+        await _drag(mouse, h.cell(0, 0, dx: 0.1), h.cell(4, 0, dx: 0.9));
+      });
+      expect(h.takeOutput(), isEmpty);
+      expect(h.controller.selectedText, 'hello');
+    });
+
     testWidgets('onPointerDown runs for presses the program consumes', (
       tester,
     ) async {
@@ -610,6 +644,22 @@ void main() {
         expect(h.bar.offset, bottom - 4);
       });
       expect(h.takeOutput(), isEmpty);
+    });
+
+    testWidgets('Shift+wheel is reported to a program that asked for it', (
+      tester,
+    ) async {
+      final h = await pumpPointerScope(tester);
+      writeLines(h.controller, 30);
+      final bottom = h.bar.offset;
+      h.controller.write('$_sgrClicks\x1b[>1s');
+      await _withKeys(tester, [LogicalKeyboardKey.shiftLeft], () async {
+        await sendWheel(tester, h.cell(2, 1), const Offset(0, -20));
+        expect(h.takeOutput(), '\x1b[<68;3;2M');
+        await sendWheel(tester, h.cell(2, 1), const Offset(-10, 0));
+        expect(h.takeOutput(), '\x1b[<70;3;2M');
+      });
+      expect(h.bar.offset, bottom);
     });
 
     testWidgets('alternate screen + DEC 1007 writes raw cursor keys, as '

@@ -2,12 +2,9 @@
 /// `VtTerminal.scrollViewport`. Not exported.
 library;
 
-import 'dart:ffi';
-
-import 'package:ffi/ffi.dart';
-
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import 'terminal_native.dart';
 import 'viewport.dart';
 

@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 
 /// Every cell of the active screen of [t]: its text, style and link.
@@ -40,7 +41,8 @@ const _styled =
     '\x1b]8;;https://x.test/a?b=1&c="d"\x1b\\link\x1b]8;;\x1b\\\r\n'
     '日本 é \x1b[31mred\x1b[39m';
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('VT round trip', () {
     test('recreates every cell: text, style and hyperlink', () {
       withTerminal(40, 4, (t) {
@@ -142,6 +144,22 @@ void main() {
         expect(html, contains('&lt;script&gt;&amp;amp;'));
         expect(html, isNot(contains('"d"')));
         expect(html, isNot(contains('<b>')));
+      });
+    });
+
+    // Since 1.1.0. Before, the URI was written as sent, so a program could
+    // print a link that ran script when clicked in the HTML output.
+    test('links only to http, https, mailto and file URIs', () {
+      withTerminal(60, 3, (t) {
+        writeText(
+          t,
+          '\x1b]8;;javascript:alert(1)\x1b\\bad\x1b]8;;\x1b\\ '
+          '\x1b]8;;https://ok.test/\x1b\\good\x1b]8;;\x1b\\',
+        );
+        final html = TerminalFormatter(t, format: TextFormat.html).formatText();
+        expect(html, isNot(contains('javascript:')));
+        expect(html, contains('bad'));
+        expect(html, contains('https://ok.test/'));
       });
     });
 

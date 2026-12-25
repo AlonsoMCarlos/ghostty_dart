@@ -196,6 +196,14 @@ class TerminalInputScopeState extends State<TerminalInputScope>
     sequencer: this,
   );
 
+  // An ancestor's Actions can replace these two, as with a TextField.
+  late final Action<CopySelectionTextIntent> _overridableCopy =
+      Action.overridable(defaultAction: _copyAction, context: context);
+  late final Action<PasteTextIntent> _overridablePaste = Action.overridable(
+    defaultAction: _pasteAction,
+    context: context,
+  );
+
   /// Physical keys whose press went to the encoder, so their repeats and
   /// release do too (the Kitty protocol pairs them) and no other release
   /// is sent.
@@ -588,15 +596,27 @@ class TerminalInputScopeState extends State<TerminalInputScope>
     }
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return;
+    var size = box.size;
     final transform = box.getTransformTo(null);
-    if (box.size != _sentSize || transform != _sentTransform) {
-      _sentSize = box.size;
-      _sentTransform = transform;
-      connection.setEditableSizeAndTransform(box.size, transform);
+    final caret = cell == null
+        ? null
+        : widget.geometry.cellRect(cell.x, cell.y);
+    if (kIsWeb && caret != null) {
+      // A browser shows the IME's candidates at the caret of its own hidden
+      // text field, and Flutter's web engine ignores the caret rect. So the
+      // field covers the row from the cursor on, less the sentinel it
+      // starts with.
+      final left = caret.left - _textInput.editor.sentinel.length * caret.width;
+      transform.translateByDouble(left, caret.top, 0, 1);
+      size = Size(size.width - left, caret.height);
     }
-    if (cell == null) return;
+    if (size != _sentSize || transform != _sentTransform) {
+      _sentSize = size;
+      _sentTransform = transform;
+      connection.setEditableSizeAndTransform(size, transform);
+    }
+    if (caret == null) return;
     // The connection drops rects equal to the last one sent.
-    final caret = widget.geometry.cellRect(cell.x, cell.y);
     connection
       ..setComposingRect(caret)
       ..setCaretRect(caret);
@@ -744,7 +764,7 @@ class TerminalInputScopeState extends State<TerminalInputScope>
     if (!_acceptsInput) return KeyEventResult.ignored;
 
     final physical = event.physicalKey;
-    final key = vtKeyForPhysicalKey(physical);
+    final key = vtKeyForEvent(event);
     final isModifier = modifierVtKeys.contains(key);
     final mapper = KeyEventMapper(
       keyboard: HardwareKeyboard.instance,
@@ -874,9 +894,9 @@ class TerminalInputScopeState extends State<TerminalInputScope>
     final cell = _cursorCell;
     return Actions(
       actions: <Type, Action<Intent>>{
-        CopySelectionTextIntent: _copyAction,
+        CopySelectionTextIntent: _overridableCopy,
         CopyIfSelectedIntent: _copyIfSelectedAction,
-        PasteTextIntent: _pasteAction,
+        PasteTextIntent: _overridablePaste,
       },
       child: Focus(
         focusNode: widget.focusNode,

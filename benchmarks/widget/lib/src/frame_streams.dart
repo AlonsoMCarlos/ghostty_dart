@@ -10,11 +10,20 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
-/// Grid width of every benchmark (ADR 0011: 200×60).
+/// Grid width of the desktop benchmarks (ADR 0011: 200×60).
 const benchCols = 200;
 
-/// Grid height of every benchmark.
+/// Grid height of the desktop benchmarks.
 const benchRows = 60;
+
+/// The cells of a benchmark's screen.
+typedef BenchGrid = ({int cols, int rows});
+
+/// The grid of the desktop benchmarks.
+const BenchGrid desktopGrid = (cols: benchCols, rows: benchRows);
+
+/// About what a phone held upright shows at a readable size.
+const BenchGrid phoneGrid = (cols: 50, rows: 40);
 
 /// The frame scenarios: ADR 0011's performance targets plus the scroll,
 /// htop-like and cache-replay workloads.
@@ -28,13 +37,13 @@ enum Scenario {
   /// Every row rewritten per frame with new text that never repeats.
   fullScreenFresh('full screen, fresh'),
 
-  /// `cat` of a large text file: [scrollLinesPerFrame] new lines arrive at
+  /// `cat` of a large text file: a tenth of a screen of new lines arrives at
   /// the bottom each frame and the screen scrolls.
   scroll('scroll (cat)'),
 
-  /// A fixed layout (the setup screen) in which [htopFieldsPerRow] numeric
-  /// fields of [htopFieldWidth] cells per row get new values every frame:
-  /// 20 % of the cells, every row changed.
+  /// A fixed layout (the setup screen) in which numeric fields
+  /// ([htopFields]) get new values every frame: 20 % of the cells, every row
+  /// changed.
   htop('htop-like (20 % of cells)'),
 
   /// Every row rewritten per frame, from a repeating set of
@@ -53,19 +62,18 @@ enum Scenario {
 const fullScreenCycle = 8;
 
 /// New lines per frame in the scroll scenario (a tenth of the screen).
-const scrollLinesPerFrame = 6;
+int scrollLinesPerFrame(BenchGrid grid) => grid.rows ~/ 10;
 
-/// Numeric fields rewritten per row and frame in the htop-like scenario.
-const htopFieldsPerRow = 5;
-
-/// Cells per htop-like field: 5 × 8 = 40 of 200 cells per row, 20 %.
-const htopFieldWidth = 8;
-
-/// The first column (1-based) of each htop-like field, evenly spread.
-List<int> get htopFieldColumns => [
-  for (var i = 0; i < htopFieldsPerRow; i++)
-    1 + i * benchCols ~/ htopFieldsPerRow + 12,
-];
+/// The numeric fields rewritten in every row and frame of the htop-like
+/// scenario: the first column (1-based) of each, evenly spread, one per 40
+/// columns, and their width in cells. Together they are 20 % of the row.
+({List<int> columns, int width}) htopFields(BenchGrid grid) {
+  final count = grid.cols ~/ 40;
+  return (
+    columns: [for (var i = 0; i < count; i++) 1 + i * grid.cols ~/ count + 12],
+    width: grid.cols ~/ 5 ~/ count,
+  );
+}
 
 const _textWords = [
   'the',
@@ -122,17 +130,18 @@ const _textWords = [
   'path/to/file.dart',
 ];
 
-/// One line of a plain text file (no escape sequences), 0 to 160 columns:
-/// shorter than the screen, so nothing wraps.
-String _textLine(Random random) {
-  final target = random.nextInt(8) == 0 ? 0 : 10 + random.nextInt(150);
+/// One line of a plain text file (no escape sequences), 0 to 80 % of
+/// [cols]: shorter than the screen, so nothing wraps.
+String _textLine(Random random, int cols) {
+  final longest = cols * 4 ~/ 5;
+  final target = random.nextInt(8) == 0 ? 0 : 10 + random.nextInt(longest - 10);
   final out = StringBuffer(' ' * (random.nextInt(4) * 2));
   while (out.length < target) {
     if (out.isNotEmpty) out.write(' ');
     out.write(_textWords[random.nextInt(_textWords.length)]);
   }
   final line = out.toString();
-  return line.length > 160 ? line.substring(0, 160) : line;
+  return line.length > longest ? line.substring(0, longest) : line;
 }
 
 const _htopSgrs = ['32', '31', '33', '36', '1;37', '34'];
@@ -146,21 +155,21 @@ const _sgrs = [
   '30;42', '97;44', '48;5;236', '48;2;40;42;54', // backgrounds
 ];
 
-/// One styled row of exactly [benchCols] printable columns.
-String _row(Random random) {
+/// One styled row of exactly [cols] printable columns.
+String _row(Random random, int cols) {
   final out = StringBuffer();
   var columns = 0;
-  while (columns < benchCols) {
-    var len = min(1 + random.nextInt(14), benchCols - columns);
+  while (columns < cols) {
+    var len = min(1 + random.nextInt(14), cols - columns);
     // Never end a row on the separator space (trimmed when compared).
-    if (benchCols - columns - len == 1) len++;
+    if (cols - columns - len == 1) len++;
     final word = String.fromCharCodes([
       for (var i = 0; i < len; i++) 0x21 + random.nextInt(94),
     ]);
     final sgr = _sgrs[random.nextInt(_sgrs.length)];
     out.write(sgr.isEmpty ? '\x1b[0m$word' : '\x1b[0;${sgr}m$word');
     columns += len;
-    if (columns < benchCols) {
+    if (columns < cols) {
       out.write('\x1b[0m ');
       columns++;
     }
@@ -171,23 +180,28 @@ String _row(Random random) {
 
 /// A whole screen: every row drawn at its own position (CUP), so nothing
 /// scrolls.
-String _screen(Random random) {
+String _screen(Random random, BenchGrid grid) {
   final out = StringBuffer('\x1b[H');
-  for (var row = 1; row <= benchRows; row++) {
-    out.write('\x1b[$row;1H${_row(random)}');
+  for (var row = 1; row <= grid.rows; row++) {
+    out.write('\x1b[$row;1H${_row(random, grid.cols)}');
   }
   return out.toString();
 }
 
 /// The bytes written once before a scenario: reset, clear, hide the cursor
 /// (no blink differences between widgets), fill every row.
-Uint8List setupBytes({int seed = 42}) =>
-    utf8.encode('\x1bc\x1b[2J\x1b[?25l${_screen(Random(seed))}');
+Uint8List setupBytes({int seed = 42, BenchGrid grid = desktopGrid}) =>
+    utf8.encode('\x1bc\x1b[2J\x1b[?25l${_screen(Random(seed), grid)}');
 
 /// [count] per-frame writes for [scenario]; an empty list element means
 /// "write nothing this frame". The same arguments always give the same
 /// bytes.
-List<Uint8List> frameWrites(Scenario scenario, int count, {int seed = 42}) {
+List<Uint8List> frameWrites(
+  Scenario scenario,
+  int count, {
+  int seed = 42,
+  BenchGrid grid = desktopGrid,
+}) {
   final random = Random(seed + scenario.index);
   switch (scenario) {
     case Scenario.idle:
@@ -198,40 +212,44 @@ List<Uint8List> frameWrites(Scenario scenario, int count, {int seed = 42}) {
           utf8.encode(
             [
               // Three distinct rows, spread over the screen, moving each frame.
-              for (final offset in const [0, 20, 40])
-                '\x1b[${(i + offset) % benchRows + 1};1H${_row(random)}',
+              for (var third = 0; third < 3; third++)
+                '\x1b[${(i + third * (grid.rows ~/ 3)) % grid.rows + 1};1H'
+                    '${_row(random, grid.cols)}',
             ].join(),
           ),
       ];
     case Scenario.fullScreenFresh:
-      return [for (var i = 0; i < count; i++) utf8.encode(_screen(random))];
+      return [
+        for (var i = 0; i < count; i++) utf8.encode(_screen(random, grid)),
+      ];
     case Scenario.scroll:
       return [
         for (var i = 0; i < count; i++)
           utf8.encode(
             [
-              for (var l = 0; l < scrollLinesPerFrame; l++)
-                '\r\n${_textLine(random)}',
+              for (var l = 0; l < scrollLinesPerFrame(grid); l++)
+                '\r\n${_textLine(random, grid.cols)}',
             ].join(),
           ),
       ];
     case Scenario.htop:
-      final columns = htopFieldColumns;
+      final (:columns, :width) = htopFields(grid);
       return [
         for (var i = 0; i < count; i++)
           utf8.encode(
             [
-              for (var row = 1; row <= benchRows; row++)
+              for (var row = 1; row <= grid.rows; row++)
                 for (final column in columns)
                   '\x1b[$row;${column}H'
                       '\x1b[0;${_htopSgrs[random.nextInt(_htopSgrs.length)]}m'
-                      '${random.nextInt(100000000).toString().padLeft(htopFieldWidth)}',
+                      '${random.nextInt(100000000).toString().padLeft(width)}',
             ].join(),
           ),
       ];
     case Scenario.fullScreen:
       final screens = [
-        for (var i = 0; i < fullScreenCycle; i++) utf8.encode(_screen(random)),
+        for (var i = 0; i < fullScreenCycle; i++)
+          utf8.encode(_screen(random, grid)),
       ];
       return [for (var i = 0; i < count; i++) screens[i % fullScreenCycle]];
   }
@@ -246,7 +264,8 @@ List<Uint8List> frameWrites(Scenario scenario, int count, {int seed = 42}) {
   required int warmUp,
   required int count,
   int seed = 42,
+  BenchGrid grid = desktopGrid,
 }) {
-  final all = frameWrites(scenario, warmUp + count, seed: seed);
+  final all = frameWrites(scenario, warmUp + count, seed: seed, grid: grid);
   return (warmUp: all.sublist(0, warmUp), measured: all.sublist(warmUp));
 }

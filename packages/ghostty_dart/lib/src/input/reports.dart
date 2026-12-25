@@ -2,7 +2,7 @@
 /// mode report states (`modes.h`), colour schemes (`device.h`,
 /// `color_scheme.h`) and size reports (`size_report.h`).
 ///
-/// Pure Dart: no `dart:ffi`, so a future web backend can reuse it.
+/// Pure Dart: no `dart:ffi`, so native platforms and the web share it.
 library;
 
 import '../core/enum_codec.dart';

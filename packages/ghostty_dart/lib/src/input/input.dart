@@ -16,7 +16,7 @@ export 'encoders.dart'
         encodePaste,
         encodeSizeReport,
         isPasteSafe;
-export 'key.dart' show KeyAction, OptionAsAlt, VtKey, VtKeyEvent;
+export 'key.dart' show KeyAction, OptionAsAlt, VtKey, VtKeyEvent, Win32KeyData;
 export 'key_encoder.dart' show KeyEncoder;
 export 'mouse.dart'
     show

@@ -5,8 +5,10 @@
 // so Terminal is not an EscapeHandler; its handler methods write the
 // equivalent escape sequence while the parser is at ground and throw
 // StateError otherwise (ADR 0013). Adds dispose, writeBytes and
-// onOutputBytes (ADR 0013, additive).
+// onOutputBytes (ADR 0013, additive), and members of xterm2 5.6.0 with that
+// package's names and types (ADR 0016).
 
+import 'dart:async' show FutureOr;
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:math' show max, min;
@@ -14,13 +16,27 @@ import 'dart:typed_data';
 
 import 'package:ghostty_dart/ghostty_dart.dart'
     show
+        GridPoint,
+        MouseShape,
+        ProgressReport,
+        ProgressState,
+        PromptKind,
         ResizeWindowRequest,
+        RgbColor,
+        RowSemanticPrompt,
+        SemanticPromptEvent,
+        SemanticPromptKind,
         TerminalMode,
         TerminalScreen,
         UnknownOscSequence,
         UnknownSequence,
+        VtColorScheme,
+        VtFocusEvent,
         VtTerminal,
-        VtTerminalEffects;
+        VtTerminalEffects,
+        VtTerminalGrid,
+        encodeColorSchemeReport,
+        encodeFocusEvent;
 import 'package:ghostty_dart_flutter/ghostty_dart_flutter.dart'
     show VtTerminalController;
 
@@ -30,6 +46,7 @@ import 'core/buffer/buffer_lines.dart' show packAttributes, packColor;
 import 'core/buffer/cell_offset.dart';
 import 'core/buffer/line.dart';
 import 'core/buffer/terminal_engine.dart';
+import 'core/color_scheme.dart';
 import 'core/cursor.dart';
 import 'core/escape/emitter.dart';
 import 'core/input/handler.dart';
@@ -38,8 +55,12 @@ import 'core/mouse/button.dart';
 import 'core/mouse/button_state.dart';
 import 'core/mouse/handler.dart';
 import 'core/mouse/mode.dart';
+import 'core/mouse/modifiers.dart';
 import 'core/platform.dart';
+import 'core/progress.dart';
+import 'core/semantic_prompt.dart';
 import 'core/state.dart';
+import 'internal/clipboard_bridge.dart';
 import 'internal/terminal_internals.dart';
 import 'utils/ascii.dart';
 import 'utils/circular_buffer.dart';
@@ -137,6 +158,79 @@ class Terminal with Observable implements TerminalState {
   /// split at `;` into the code and its arguments, as in xterm.
   void Function(String code, List<String> args)? onPrivateOSC;
 
+  /// Called when the program tells its working directory (OSC 7, OSC 9;9 and
+  /// OSC 1337 `CurrentDir`). [uri] is what the program sent: usually a
+  /// `file://` URI with OSC 7, else a path. From xterm2.
+  void Function(String uri)? onCurrentDirectoryChange;
+
+  /// Called when the program asks for a desktop notification (OSC 9, which
+  /// has no title, and OSC 777). Both texts are the program's: do not trust
+  /// them. From xterm2.
+  void Function(String title, String body)? onNotification;
+
+  /// Called when the program reports the progress of a task (OSC 9;4). From
+  /// xterm2.
+  void Function(TerminalProgressReport report)? onProgressReport;
+
+  /// Called when the shell reports that a prompt, the user's input or a
+  /// command starts or ends (OSC 133). [semanticPromptState] is already
+  /// [state]. From xterm2.
+  void Function(TerminalSemanticPromptState state)? onSemanticPrompt;
+
+  /// Called when the program changes the shape of the mouse pointer (OSC 22),
+  /// with its name in CSS, such as `pointer`. From xterm2.
+  ///
+  /// It is called once after a [write], and only if the shape is another than
+  /// before. `TerminalView` does not change its `mouseCursor` by itself.
+  void Function(String shape)? onMouseShapeChange;
+
+  /// Answers whether the terminal looks dark or light (`CSI ? 996 n`). `null`,
+  /// here or as the answer, leaves the program without one. Call
+  /// [reportColorSchemeChange] when the answer changes. From xterm2.
+  ///
+  /// It runs inside [write], so it must not use this terminal.
+  TerminalColorScheme? Function()? onColorSchemeQuery;
+
+  /// Answers the name and version of the terminal (XTVERSION). `null` or an
+  /// empty text, here or as the answer, says `libghostty`. From xterm2.
+  ///
+  /// It runs inside [write], so it must not use this terminal.
+  String? Function()? onXtVersionQuery;
+
+  /// Answers ENQ, the answerback message. `null` or an empty text, here or as
+  /// the answer, sends nothing. From xterm2.
+  ///
+  /// It runs inside [write], so it must not use this terminal.
+  String? Function()? onEnquiry;
+
+  /// Called when the program copies text to the clipboard (OSC 52, and also
+  /// iTerm2's `Copy` and Kitty's OSC 5522). [selector] is `c` for the
+  /// clipboard or `s` for the primary selection, and [text] is empty when the
+  /// program clears it. From xterm2.
+  ///
+  /// `null`, the default, refuses every write.
+  void Function(String selector, String text)? get onClipboardStore =>
+      _clipboard.onStore;
+  set onClipboardStore(void Function(String selector, String text)? callback) =>
+      _clipboard.onStore = callback;
+
+  /// Called when the program asks for the clipboard's text (OSC 52, Kitty's
+  /// OSC 5522). [selector] is as in [onClipboardStore]. Return the text, now
+  /// or later, or `null` to refuse. From xterm2.
+  ///
+  /// `null`, the default, answers nothing. Anything the program prints can
+  /// ask, and the text goes to the program, which may be on another machine:
+  /// ask the user first.
+  ///
+  /// It runs inside [write], so it must not use this terminal before its
+  /// first `await`. A refused OSC 52 read is answered with an empty clipboard
+  /// (xterm2 stays silent), and a Kitty read must be answered at once: one
+  /// answered with a `Future` is refused.
+  FutureOr<String?> Function(String selector)? get onClipboardQuery =>
+      _clipboard.onQuery;
+  set onClipboardQuery(FutureOr<String?> Function(String selector)? callback) =>
+      _clipboard.onQuery = callback;
+
   /// Flag to toggle os specific behaviors.
   final TerminalTargetPlatform platform;
 
@@ -159,6 +253,16 @@ class Terminal with Observable implements TerminalState {
     this.reflowEnabled = true,
     this.wordSeparators,
     this.onOutputBytes,
+    this.onCurrentDirectoryChange,
+    this.onNotification,
+    this.onProgressReport,
+    this.onSemanticPrompt,
+    this.onMouseShapeChange,
+    this.onColorSchemeQuery,
+    this.onXtVersionQuery,
+    this.onEnquiry,
+    void Function(String selector, String text)? onClipboardStore,
+    FutureOr<String?> Function(String selector)? onClipboardQuery,
   }) {
     final controller = VtTerminalController(
       cols: _initialCols,
@@ -175,20 +279,62 @@ class Terminal with Observable implements TerminalState {
     controller
       ..onOutput = _onEngineOutput
       ..onResize = _onEngineResize
-      ..onBell = _onEngineBell
-      ..onTitleChanged = _onEngineTitle
       ..addListener(_engine.invalidate);
     // The native callables are GC roots: capture the terminal weakly so a
     // forgotten terminal can still be collected and finalized.
     final self = WeakReference(this);
+    // The controller delivers these two before `write` is over: they join the
+    // other events here, to keep the program's order.
+    final onEngineBell = controller.terminal.onBell;
+    final onEngineTitle = controller.terminal.onTitleChanged;
     controller.terminal
+      ..onBell = () {
+        onEngineBell?.call();
+        self.target?._queue((terminal) => terminal.onBell?.call());
+      }
+      ..onTitleChanged = (title) {
+        onEngineTitle?.call(title);
+        self.target?._queue((terminal) => terminal.onTitleChange?.call(title));
+      }
+      ..onReset = () {
+        self.target?._queue((terminal) => terminal._forgetSemanticPrompt());
+      }
       ..setUnknownSequenceMaxBytes(_unknownSequenceMaxBytes)
       ..onUnknownSequence = (sequence) {
         self.target?._queueUnknownSequence(sequence);
       }
       ..onResizeWindow = (request) {
         self.target?._queueResizeWindow(request);
-      };
+      }
+      ..onPwdChanged = (pwd) {
+        self.target?._queue(
+          (terminal) => terminal.onCurrentDirectoryChange?.call(pwd),
+        );
+      }
+      ..onDesktopNotification = (notification) {
+        self.target?._queue(
+          (terminal) => terminal.onNotification?.call(
+            notification.title,
+            notification.body,
+          ),
+        );
+      }
+      ..onProgressReport = (report) {
+        self.target?._queueProgress(report);
+      }
+      ..onSemanticPrompt = (event) {
+        self.target?._queueSemanticPrompt(event);
+      }
+      ..onColorSchemeQuery = (() => self.target?._colorScheme)
+      ..onXtversion = (() => self.target?.onXtVersionQuery?.call() ?? '')
+      ..onEnquiry = (() => self.target?.onEnquiry?.call() ?? '');
+    _clipboard = ClipboardBridge(
+      controller.terminal,
+      send: _emit,
+      defer: _pending.add,
+    );
+    if (onClipboardStore != null) this.onClipboardStore = onClipboardStore;
+    if (onClipboardQuery != null) this.onClipboardQuery = onClipboardQuery;
   }
 
   static const _initialCols = 80;
@@ -201,6 +347,7 @@ class Terminal with Observable implements TerminalState {
   late final VtTerminalController _controller;
   late final TerminalEngine _engine;
   late final _TerminalInternals _internals;
+  late final ClipboardBridge _clipboard;
 
   final _emitter = const EscapeEmitter();
 
@@ -250,6 +397,7 @@ class Terminal with Observable implements TerminalState {
       foreground: packColor(style.foreground),
       background: packColor(style.background),
       attrs: packAttributes(style),
+      underlineColor: packColor(style.underlineColor),
     );
   }
 
@@ -328,6 +476,130 @@ class Terminal with Observable implements TerminalState {
   @override
   bool get bracketedPasteMode => _mode(TerminalMode.bracketedPaste);
 
+  /// Whether Backspace sends BS instead of DEL (DECBKM, DEC mode 67). From
+  /// xterm2.
+  bool get backarrowKeyMode => _mode(TerminalMode.backarrowKey);
+
+  /// Whether the cursor moves back over a soft wrap (DEC mode 45). From
+  /// xterm2.
+  bool get reverseWrapMode => _mode(TerminalMode.reverseWrap);
+
+  /// Whether the cursor also moves back over the top of the screen (DEC mode
+  /// 1045). From xterm2.
+  bool get reverseWrapExtendedMode => _mode(TerminalMode.reverseWrapExtended);
+
+  /// Whether the application keypad is ignored while Num Lock is on (DEC mode
+  /// 1035). From xterm2.
+  bool get ignoreKeypadWithNumLockMode =>
+      _mode(TerminalMode.ignoreKeypadWithNumLock);
+
+  /// Whether Alt sends ESC before the key (DEC mode 1036). From xterm2.
+  bool get altEscPrefixMode => _mode(TerminalMode.altEscPrefix);
+
+  /// Whether Alt sends ESC even if it is not Meta (DEC mode 1039). From
+  /// xterm2.
+  bool get altSendsEscapeMode => _mode(TerminalMode.altSendsEscape);
+
+  /// Whether the program wants to know about every resize (DEC mode 2048).
+  /// From xterm2.
+  bool get inBandSizeReportMode => _mode(TerminalMode.inBandSizeReports);
+
+  /// Whether the program wants to know when the terminal turns dark or light
+  /// (DEC mode 2031); see [reportColorSchemeChange]. From xterm2.
+  bool get reportColorSchemeMode => _mode(TerminalMode.reportColorScheme);
+
+  /// Whether a grapheme cluster takes the width it is drawn with (DEC mode
+  /// 2027). From xterm2.
+  bool get graphemeClusterMode => _mode(TerminalMode.graphemeCluster);
+
+  /// Whether the program is in the middle of an update of the screen (DEC
+  /// mode 2026). From xterm2.
+  bool get synchronizedUpdateMode => _mode(TerminalMode.synchronizedOutput);
+
+  /// Whether the program wants the mouse while Shift is held, too
+  /// (XTSHIFTESCAPE). From xterm2.
+  bool get mouseShiftCaptureMode => _vt.isMouseShiftCaptured ?? false;
+
+  /// The flags of the Kitty keyboard protocol that the program turned on, or
+  /// 0. From xterm2.
+  int get kittyKeyboardMode => _vt.kittyKeyboardFlags.value;
+
+  /// The colour the program set for the text (OSC 10), as 0xRRGGBB, or `null`
+  /// while it is the theme's. From xterm2.
+  int? get foregroundColorOverride =>
+      _override(_vt.colorForeground, _vt.colorForegroundDefault);
+
+  /// The colour the program set for the background (OSC 11); see
+  /// [foregroundColorOverride]. From xterm2.
+  int? get backgroundColorOverride =>
+      _override(_vt.colorBackground, _vt.colorBackgroundDefault);
+
+  /// The colour the program set for the cursor (OSC 12); see
+  /// [foregroundColorOverride]. From xterm2.
+  int? get cursorColorOverride =>
+      _override(_vt.colorCursor, _vt.colorCursorDefault);
+
+  /// The entries of the palette that the program changed (OSC 4), as index and
+  /// 0xRRGGBB. From xterm2.
+  Iterable<MapEntry<int, int>> get indexedColorOverrides {
+    final colors = _vt.colorPalette;
+    final defaults = _vt.colorPaletteDefault;
+    return [
+      for (final (index, color) in colors.indexed)
+        if (_override(color, defaults[index]) case final int color)
+          MapEntry(index, color),
+    ];
+  }
+
+  static int? _override(RgbColor? color, RgbColor? theme) =>
+      color == null || color == theme
+      ? null
+      : color.r << 16 | color.g << 8 | color.b;
+
+  /// Where the shell is, as it last reported it (see [onSemanticPrompt]). From
+  /// xterm2.
+  TerminalSemanticPromptState get semanticPromptState => _semanticPromptState;
+  var _semanticPromptState = _noSemanticPrompt;
+
+  static const _noSemanticPrompt = TerminalSemanticPromptState(
+    content: TerminalSemanticPromptContent.output,
+  );
+
+  void _forgetSemanticPrompt() => _semanticPromptState = _noSemanticPrompt;
+
+  /// Whether a prompt of the shell starts at [line] of [buffer] (OSC 133).
+  /// From xterm2.
+  bool isSemanticPromptLine(int line) =>
+      line >= 0 &&
+      _vt.gridRef(GridPoint.screen(0, line))?.row.semanticPrompt ==
+          RowSemanticPrompt.prompt;
+
+  /// The nearest line before [line] where a prompt starts, or `null`. From
+  /// xterm2.
+  int? semanticPromptLineBefore(int line) {
+    for (var y = min(line, buffer.height) - 1; y >= 0; y--) {
+      if (isSemanticPromptLine(y)) return y;
+    }
+    return null;
+  }
+
+  /// The nearest line after [line] where a prompt starts, or `null`. From
+  /// xterm2.
+  int? semanticPromptLineAfter(int line) {
+    final height = buffer.height;
+    for (var y = max(line, -1) + 1; y < height; y++) {
+      if (isSemanticPromptLine(y)) return y;
+    }
+    return null;
+  }
+
+  /// The address of the hyperlink (OSC 8) at [position] of [buffer], or `null`.
+  /// It is the program's: check it before you open it. From xterm2.
+  String? hyperlinkAt(CellOffset position) {
+    if (position.x < 0 || position.y < 0) return null;
+    return _vt.gridRef(GridPoint.screen(position.x, position.y))?.hyperlinkUri;
+  }
+
   /// Current active buffer of the terminal. This is initially [mainBuffer] and
   /// can be switched back and forth from [altBuffer] to [mainBuffer] when
   /// the underlying program requests it.
@@ -372,7 +644,16 @@ class Terminal with Observable implements TerminalState {
     notifyListeners();
   }
 
+  /// Removes the text of the active buffer and its scrollback. From xterm2.
+  void clear() {
+    buffer.clear();
+    notifyListeners();
+  }
+
   /// Sends a key event to the underlying program.
+  ///
+  /// [superKey], [capsLock], [numLock], [type] and [text], from xterm2, are for
+  /// an [inputHandler] of your own; the default one ignores them.
   ///
   /// See also:
   /// - [charInput]
@@ -383,26 +664,78 @@ class Terminal with Observable implements TerminalState {
     bool shift = false,
     bool alt = false,
     bool ctrl = false,
+    bool superKey = false,
+    bool capsLock = false,
+    bool numLock = false,
+    TerminalKeyEventType type = TerminalKeyEventType.press,
+    String? text,
   }) {
-    final output = inputHandler?.call(
-      TerminalKeyboardEvent(
-        key: key,
-        shift: shift,
-        alt: alt,
-        ctrl: ctrl,
-        state: this,
-        altBuffer: isUsingAltBuffer,
-        platform: platform,
-      ),
+    final output = keyOutput(
+      key,
+      shift: shift,
+      alt: alt,
+      ctrl: ctrl,
+      superKey: superKey,
+      capsLock: capsLock,
+      numLock: numLock,
+      type: type,
+      text: text,
     );
-
-    if (output != null) {
-      _emit(output);
-      return true;
-    }
-
-    return false;
+    if (output == null) return false;
+    _emit(output);
+    return true;
   }
+
+  /// What [keyInput] would send for a key, without sending it, or `null` if it
+  /// would send nothing. From xterm2.
+  String? keyOutput(
+    TerminalKey key, {
+    bool shift = false,
+    bool alt = false,
+    bool ctrl = false,
+    bool superKey = false,
+    bool capsLock = false,
+    bool numLock = false,
+    TerminalKeyEventType type = TerminalKeyEventType.press,
+    String? text,
+  }) => inputHandler?.call(
+    TerminalKeyboardEvent(
+      key: key,
+      shift: shift,
+      alt: alt,
+      ctrl: ctrl,
+      superKey: superKey,
+      capsLock: capsLock,
+      numLock: numLock,
+      state: this,
+      altBuffer: isUsingAltBuffer,
+      platform: platform,
+      type: type,
+      text: text,
+    ),
+  );
+
+  /// Tells the program that the terminal got or lost the focus, if it asked
+  /// ([reportFocusMode]). `TerminalView` does it by itself. From xterm2.
+  void focusInput(bool focused) {
+    if (!reportFocusMode) return;
+    final event = focused ? VtFocusEvent.gained : VtFocusEvent.lost;
+    _emit(latin1.decode(encodeFocusEvent(event)));
+  }
+
+  /// Tells the program the new answer of [onColorSchemeQuery], if it asked
+  /// ([reportColorSchemeMode]). Call it when your theme changes. From xterm2.
+  void reportColorSchemeChange() {
+    final scheme = _colorScheme;
+    if (!reportColorSchemeMode || scheme == null) return;
+    _emit(latin1.decode(encodeColorSchemeReport(scheme)));
+  }
+
+  VtColorScheme? get _colorScheme => switch (onColorSchemeQuery?.call()) {
+    TerminalColorScheme.dark => VtColorScheme.dark,
+    TerminalColorScheme.light => VtColorScheme.light,
+    null => null,
+  };
 
   /// Similary to [keyInput], but takes a character as input instead of a
   /// [TerminalKey].
@@ -465,15 +798,26 @@ class Terminal with Observable implements TerminalState {
     }
   }
 
+  /// Whether pasting [text] cannot run anything by itself: it has no line
+  /// break, no other control character except tabs, and not the end marker of
+  /// a bracketed paste. Ask the user before you [paste] text that is not
+  /// safe. From xterm2.
+  static bool isPasteSafe(String text) =>
+      !text.runes.any((rune) => rune != 0x09 && isControlCharacter(rune));
+
   /// Handle a mouse event and return true if it was handled.
   ///
   /// [position] is a buffer position (row 0 is the oldest scrollback
-  /// line), passed to [mouseHandler] unchanged, as in xterm.
+  /// line), passed to [mouseHandler] unchanged, as in xterm. [motion],
+  /// [modifiers] and [pixelPosition] are from xterm2.
   bool mouseInput(
     TerminalMouseButton button,
     TerminalMouseButtonState buttonState,
-    CellOffset position,
-  ) {
+    CellOffset position, {
+    bool motion = false,
+    TerminalMouseModifiers modifiers = TerminalMouseModifiers.none,
+    CellOffset? pixelPosition,
+  }) {
     final output = mouseHandler?.call(
       TerminalMouseEvent(
         button: button,
@@ -481,6 +825,9 @@ class Terminal with Observable implements TerminalState {
         position: position,
         state: this,
         platform: platform,
+        motion: motion,
+        modifiers: modifiers,
+        pixelPosition: pixelPosition,
       ),
     );
     if (output != null) {
@@ -1121,11 +1468,35 @@ class Terminal with Observable implements TerminalState {
 
   /* Engine plumbing */
 
-  /// Writes [data] to libghostty-vt, then delivers the events it raised.
+  /// Writes [data] to libghostty-vt, then delivers the events it raised, also
+  /// if a callback throws.
   void _feed(Uint8List data) {
-    _controller.writeBytes(data);
-    _engine.invalidate();
-    _drain();
+    // A callback that writes again leaves the delivery to the first write.
+    final isFirst = !_feeding;
+    _feeding = true;
+    try {
+      _controller.writeBytes(data);
+    } finally {
+      _engine.invalidate();
+      if (isFirst) {
+        _feeding = false;
+        _queueMouseShape();
+        _drain();
+      }
+    }
+  }
+
+  bool _feeding = false;
+
+  /// Resets the terminal, as the program does with RIS (`ESC c`): the screen,
+  /// the scrollback and every mode. From xterm2.
+  void reset() => _seq('\x1bc');
+
+  /// Resets the modes and the text style, but not the screen (DECSTR). From
+  /// xterm2.
+  void softReset() {
+    _seq('\x1b[!p');
+    _forgetSemanticPrompt();
   }
 
   /// Emulates an xterm handler method with [sequence]; see
@@ -1215,14 +1586,80 @@ class Terminal with Observable implements TerminalState {
     onResize?.call(cols, rows, cell(pixelWidth, cols), cell(pixelHeight, rows));
   }
 
-  void _onEngineBell() => onBell?.call();
-
-  void _onEngineTitle(String title) => onTitleChange?.call(title);
+  /// Delivers an event with [deliver] once the current write is over.
+  void _queue(void Function(Terminal terminal) deliver) {
+    _pending.add(() => deliver(this));
+  }
 
   void _queueUnknownSequence(UnknownSequence sequence) {
     if (sequence is! UnknownOscSequence) return;
     final parts = sequence.text.split(';');
     _pending.add(() => onPrivateOSC?.call(parts.first, parts.sublist(1)));
+  }
+
+  void _queueProgress(ProgressReport report) {
+    final state = switch (report.state) {
+      ProgressState.remove => TerminalProgressState.remove,
+      ProgressState.set => TerminalProgressState.set,
+      ProgressState.error => TerminalProgressState.error,
+      ProgressState.indeterminate => TerminalProgressState.indeterminate,
+      ProgressState.pause => TerminalProgressState.pause,
+      ProgressState.unknown => null,
+    };
+    if (state == null) return;
+    final progress = TerminalProgressReport(
+      state: state,
+      progress: report.progress,
+    );
+    _pending.add(() => onProgressReport?.call(progress));
+  }
+
+  void _queueSemanticPrompt(SemanticPromptEvent event) {
+    final content = switch (event.kind) {
+      SemanticPromptKind.promptStart => TerminalSemanticPromptContent.prompt,
+      SemanticPromptKind.inputStart => TerminalSemanticPromptContent.input,
+      SemanticPromptKind.outputStart ||
+      SemanticPromptKind.commandEnd => TerminalSemanticPromptContent.output,
+      SemanticPromptKind.unknown => null,
+    };
+    if (content == null) return;
+    _pending.add(() {
+      final state = TerminalSemanticPromptState(
+        content: content,
+        lastCommandExitCode: event.kind == SemanticPromptKind.commandEnd
+            ? event.exitCode
+            : _semanticPromptState.lastCommandExitCode,
+        promptKind: content == TerminalSemanticPromptContent.prompt
+            ? switch (event.promptKind) {
+                PromptKind.primary => TerminalSemanticPromptKind.initial,
+                PromptKind.right => TerminalSemanticPromptKind.right,
+                PromptKind.continuation =>
+                  TerminalSemanticPromptKind.continuation,
+                PromptKind.secondary => TerminalSemanticPromptKind.secondary,
+                PromptKind.unknown => null,
+              }
+            : null,
+        commandLine: event.command.isEmpty ? null : event.command,
+      );
+      _semanticPromptState = state;
+      onSemanticPrompt?.call(state);
+    });
+  }
+
+  MouseShape _mouseShape = MouseShape.text;
+
+  void _queueMouseShape() {
+    if (_engine.isDisposed) return;
+    final shape = _vt.mouseShape;
+    if (shape == _mouseShape || shape == MouseShape.unknown) return;
+    _mouseShape = shape;
+    final name = shape == MouseShape.defaultShape
+        ? 'default'
+        : shape.name.replaceAllMapped(
+            RegExp('[A-Z]'),
+            (match) => '-${match[0]!.toLowerCase()}',
+          );
+    _pending.add(() => onMouseShapeChange?.call(name));
   }
 
   void _queueResizeWindow(ResizeWindowRequest request) {
@@ -1233,16 +1670,23 @@ class Terminal with Observable implements TerminalState {
   }
 
   /// Delivers the events queued during writes, in order. Events raised by
-  /// a callback (one that writes again) are delivered by the same loop.
+  /// a callback (one that writes again) are delivered by the same loop. A
+  /// callback that throws does not hold back the events after its own; the
+  /// first error is thrown at the end.
   void _drain() {
     if (_draining) return;
     _draining = true;
-    try {
-      while (_pending.isNotEmpty && !_engine.isDisposed) {
+    (Object, StackTrace)? failure;
+    while (_pending.isNotEmpty && !_engine.isDisposed) {
+      try {
         _pending.removeFirst()();
+      } catch (error, stack) {
+        failure ??= (error, stack);
       }
-    } finally {
-      _draining = false;
+    }
+    _draining = false;
+    if (failure case (final error, final stack)?) {
+      Error.throwWithStackTrace(error, stack);
     }
   }
 }

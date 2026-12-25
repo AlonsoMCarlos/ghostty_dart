@@ -78,11 +78,13 @@ void main() {
   group('terminalMouseCursor', () {
     MouseCursor cursor({
       bool tracking = false,
+      bool tracksShifted = false,
       MouseShape shape = MouseShape.text,
       KeyModifiers modifiers = KeyModifiers.none,
       TargetPlatform platform = TargetPlatform.linux,
     }) => terminalMouseCursor(
       tracking: tracking,
+      tracksShifted: tracksShifted,
       shape: shape,
       modifiers: modifiers,
       platform: platform,
@@ -101,6 +103,25 @@ void main() {
       expect(
         cursor(shape: MouseShape.wait, modifiers: KeyModifiers.shift),
         SystemMouseCursors.text,
+      );
+    });
+
+    test('Shift keeps the program cursor when the program wants Shift', () {
+      expect(
+        cursor(
+          tracking: true,
+          tracksShifted: true,
+          modifiers: KeyModifiers.shift,
+        ),
+        SystemMouseCursors.basic,
+      );
+      expect(
+        cursor(
+          tracking: true,
+          tracksShifted: true,
+          modifiers: KeyModifiers.ctrl | KeyModifiers.alt | KeyModifiers.shift,
+        ),
+        SystemMouseCursors.basic,
       );
     });
 

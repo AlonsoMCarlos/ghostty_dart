@@ -3,13 +3,14 @@
 library;
 
 import 'dart:convert';
-import 'dart:ffi';
-import 'dart:typed_data';
 
 import '../core/core.dart';
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
+import '../ffi/wide_ints.dart';
 import '../render/cell_layout.dart';
+import '../render/cell_list.dart';
 import '../terminal/terminal.dart' show VtTerminal;
 import '../terminal/terminal_native.dart' show checkNotInCallback, readUint16;
 import 'grid_enums.dart';
@@ -148,7 +149,7 @@ final class GridRef implements Finalizable {
   GridRow get row => _withNativeRef(_RowKeys.bytes, (ref, out) {
     final row = out.cast<Uint64>();
     checkResult(ghostty_grid_ref_row(ref, row), 'ghostty_grid_ref_row');
-    return _RowKeys.read(row.value, out + sizeOf<Uint64>());
+    return _RowKeys.read(row, out + sizeOf<Uint64>());
   });
 
   /// The cell's style (colours and attributes). [CellStyle.isDefault] for
@@ -313,14 +314,14 @@ int _align8(int bytes) => (bytes + 7) & ~7;
 /// Decodes the packed cell at [cell], transcoding it first when the loaded
 /// library does not use the canonical layout (see `cell_layout.dart`).
 GridCell _decodeCell(Pointer<Uint64> cell) {
-  final int bits;
+  final CellList cells;
   if (nativeCellLayoutIsCanonical) {
-    bits = cell.value;
+    cells = readCells(cell, 1, _oneCell);
   } else {
-    _transcoder.transcode(cell, 1, _transcoded);
-    bits = _transcoded[0];
+    _transcoder.transcode(cell, 1, _oneCell);
+    cells = _oneCell;
   }
-  final packed = PackedCell(bits);
+  final packed = PackedCell(cells[0]);
   return GridCell(
     codepoint: packed.codepoint,
     hasGrapheme: packed.hasGrapheme,
@@ -336,7 +337,7 @@ GridCell _decodeCell(Pointer<Uint64> cell) {
 /// Only used for libraries with a non-canonical cell layout; created on
 /// first use and kept for the isolate (it owns a small native block).
 final _transcoder = CellTranscoder();
-final _transcoded = Uint64List(1);
+final _oneCell = CellList(1);
 
 /// The `ghostty_row_get_multi` batch behind [GridRef.row]: the keys, their
 /// value slots and the decoding.
@@ -375,7 +376,7 @@ abstract final class _RowKeys {
       _count * _slotSize;
 
   /// Reads every key of [row] in one call, using the memory at [block].
-  static GridRow read(int row, Pointer<Uint8> block) {
+  static GridRow read(Pointer<Uint64> row, Pointer<Uint8> block) {
     assert(_keys.length == _count);
     final values = block.cast<Pointer<Void>>();
     final keys = (block + _count * sizeOf<Pointer<Void>>()).cast<UnsignedInt>();
@@ -388,7 +389,7 @@ abstract final class _RowKeys {
       values[i] = (slots + i * _slotSize).cast();
     }
     checkResult(
-      ghostty_row_get_multi(row, _count, keys, values, nullptr),
+      rowGetMulti(row, _count, keys, values),
       'ghostty_row_get_multi',
     );
     bool flag(int slot) => slots[slot * _slotSize] != 0;

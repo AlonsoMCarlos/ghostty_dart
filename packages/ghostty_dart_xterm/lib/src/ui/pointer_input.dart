@@ -1,6 +1,8 @@
 // Ported from package:xterm 4.0.0 (lib/src/ui/pointer_input.dart).
 // Copyright (c) 2020 xuty. MIT License, see LICENSE.xterm.
 
+import 'dart:ui' show PointerDeviceKind;
+
 /// A kind of pointer event that `TerminalView` may report to the program
 /// while it tracks the mouse (see `TerminalController.setPointerInputs`).
 enum PointerInput {
@@ -37,3 +39,12 @@ class PointerInputs {
         PointerInput.move,
       };
 }
+
+/// Whether [kind] is a finger or a pen on a touch screen, whose taps act when
+/// they lift and not when they press. From xterm2.
+bool isFingerPointer(PointerDeviceKind? kind) => switch (kind) {
+  PointerDeviceKind.touch ||
+  PointerDeviceKind.stylus ||
+  PointerDeviceKind.invertedStylus => true,
+  _ => false,
+};

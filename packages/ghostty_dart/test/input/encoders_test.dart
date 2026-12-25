@@ -4,10 +4,12 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:test/test.dart';
 
 import '../support/expect_support.dart';
+import '../support/load.dart';
 
 /// The encoded bytes as a readable string (`ESC` for 0x1b).
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('focus', () {
     test('gained is CSI I and lost is CSI O', () {
       expect(showEscapes(encodeFocusEvent(VtFocusEvent.gained)), 'ESC[I');

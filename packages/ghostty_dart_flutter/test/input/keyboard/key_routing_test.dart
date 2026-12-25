@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -136,8 +137,15 @@ void main() {
 
     testWidgets('media and volume keys reach the platform', (tester) async {
       final h = await InputHarness.pump(tester, hardwareKeyboardOnly: true);
-      expect(await tapKey(tester, LogicalKeyboardKey.audioVolumeUp), isFalse);
-      expect(await tapKey(tester, LogicalKeyboardKey.mediaPlayPause), isFalse);
+      // Also behind ConPTY, whose key records include them.
+      for (final mode in ['', '\x1b[?9001h']) {
+        h.controller.write(mode);
+        expect(await tapKey(tester, LogicalKeyboardKey.audioVolumeUp), isFalse);
+        expect(
+          await tapKey(tester, LogicalKeyboardKey.mediaPlayPause),
+          isFalse,
+        );
+      }
       expect(h.output, isEmpty);
       // The volume rocker of an Android device with a hardware keyboard.
     }, variant: const TargetPlatformVariant({TargetPlatform.android}));
@@ -239,20 +247,24 @@ void main() {
     }, variant: const TargetPlatformVariant({TargetPlatform.macOS}));
   });
 
-  testWidgets('Windows: Ctrl+right Alt without a character is not AltGr', (
-    tester,
-  ) async {
-    final h = await InputHarness.pump(tester, hardwareKeyboardOnly: true);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.altRight);
-    // A US layout has no AltGr: Win32 produces no character (the
-    // simulator would invent one from the logical key otherwise).
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyX, character: '');
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyX);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.altRight);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    expect(h.output, ['\x1b\x18']);
-  }, variant: const TargetPlatformVariant({TargetPlatform.windows}));
+  testWidgets(
+    'Windows: Ctrl+right Alt without a character is not AltGr',
+    (tester) async {
+      final h = await InputHarness.pump(tester, hardwareKeyboardOnly: true);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altRight);
+      // A US layout has no AltGr: Win32 produces no character (the
+      // simulator would invent one from the logical key otherwise).
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyX, character: '');
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyX);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altRight);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      expect(h.output, ['\x1b\x18']);
+      // On the web flutter_test cannot simulate a key without a character.
+    },
+    skip: kIsWeb,
+    variant: const TargetPlatformVariant({TargetPlatform.windows}),
+  );
 
   group('releases, repeats and focus', () {
     testWidgets('releases are sent while the IME composes', (tester) async {

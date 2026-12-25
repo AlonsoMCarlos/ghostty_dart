@@ -6,7 +6,7 @@
 #
 # Why: release-please finds the last release of a package by the tag of the
 # version in .release-please-manifest.json (Manifest.backfillReleasesFromTags,
-# release-please 17.6.0, src/manifest.ts). For a component without that tag
+# release-please 17.13.1, src/manifest.ts). For a component without that tag
 # it falls back to every commit after the shared `bootstrap-sha` that touches
 # the package, and builds a release PR on top of the manifest version (the
 # backfilled "previous version" in buildPullRequests): a bogus release of a

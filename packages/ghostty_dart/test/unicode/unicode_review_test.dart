@@ -3,7 +3,10 @@
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:test/test.dart';
 
-void main() {
+import '../support/load.dart';
+
+Future<void> main() async {
+  await loadForTest();
   group('firstGraphemeCellWidth (review)', () {
     test('lengths count codepoints, not UTF-16 units', () {
       // 👍🏽 is 2 codepoints (4 UTF-16 units).

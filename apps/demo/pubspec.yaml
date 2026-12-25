@@ -12,14 +12,17 @@ resolution: workspace
 # flutter_pty2 is a native-assets package: its hook/build.dart compiles its
 # own C sources (forkpty/posix on Unix, ConPTY on Windows) with
 # native_toolchain_c, and downloads and runs nothing else at build time
-# (archive sha256 9802f793..., read 2026-11-10; ADR 0011, "Demo app").
+# (archive sha256 e8a44611..., read 2026-12-23; ADR 0011, "Demo app").
 # Building it needs a C compiler: clang on Linux, Xcode on macOS, MSVC on
 # Windows. Exact pin: a newer release must be reviewed again before it is
 # adopted.
 dependencies:
+  # Flutter 3.50 deprecates package:flutter/material.dart in favour of the
+  # decoupled package (flutter.dev).
+  material_ui: ^1.11.0
   flutter:
     sdk: flutter
-  flutter_pty2: 3.0.0
+  flutter_pty2: 4.0.0
   ghostty_dart: any
   ghostty_dart_flutter: any
 
@@ -32,3 +35,22 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # JetBrains Mono 2.304 (OFL-1.1, fonts/OFL.txt), the same files as
+  # packages/ghostty_dart_flutter/test/fonts. Flutter on the web cannot use
+  # the fonts installed on the machine.
+  fonts:
+    - family: JetBrains Mono
+      fonts:
+        - asset: fonts/JetBrainsMono-Regular.ttf
+        - asset: fonts/JetBrainsMono-Bold.ttf
+          weight: 700
+        - asset: fonts/JetBrainsMono-Italic.ttf
+          style: italic
+        - asset: fonts/JetBrainsMono-BoldItalic.ttf
+          weight: 700
+          style: italic
+  assets:
+    - fonts/OFL.txt
+  config:
+    # Wins over a machine's `flutter config --no-enable-web`.
+    enable-web: true

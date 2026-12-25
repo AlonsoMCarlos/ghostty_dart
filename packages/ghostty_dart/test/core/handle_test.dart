@@ -1,10 +1,10 @@
-import 'dart:ffi';
-
-import 'package:ffi/ffi.dart';
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart/src/core/internal.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
+import 'package:ghostty_dart/src/ffi/ffi.dart';
 import 'package:test/test.dart';
+
+import '../support/load.dart';
 
 final _mallocFinalizer = NativeFinalizer(malloc.nativeFree);
 
@@ -20,7 +20,8 @@ NativeHandle<Uint8> _handle(List<String> log, {String name = 'Thing'}) =>
       finalizer: _mallocFinalizer,
     );
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('NativeHandle', () {
     test('rejects NULL', () {
       expect(

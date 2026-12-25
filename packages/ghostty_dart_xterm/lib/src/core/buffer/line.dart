@@ -4,7 +4,8 @@
 // row (its setters change the snapshot only), and createAnchor on such a
 // line returns an anchor that libghostty-vt tracks (ADR 0013). dispose()
 // iterates over a copy of the anchors (xterm's threw a concurrent
-// modification error for a line with anchors).
+// modification error for a line with anchors). A line read from a terminal
+// also has what xterm2 adds to a cell (ADR 0016).
 
 import 'dart:math' show min;
 import 'dart:typed_data';
@@ -43,6 +44,10 @@ class BufferLine with IndexedItem {
   int _length;
 
   Uint32List _data;
+
+  /// What the four words of a cell do not hold, by cell, for a line read from
+  /// a terminal. Changing a cell of the line drops it.
+  LineExtras? _extras;
 
   /// The raw cell storage, four words per cell (see [BufferLine]).
   Uint32List get data => _data;
@@ -89,6 +94,26 @@ class BufferLine with IndexedItem {
     return _data[index * _cellSize + _cellContent] >> CellContent.widthShift;
   }
 
+  /// The characters that cell [index] has after its first one, or `null` if it
+  /// has only one. Only for a line read from a terminal. From xterm2.
+  String? getCombiningCharacters(int index) => _extras?.combining[index];
+
+  /// Whether a cell has more than one character; see
+  /// [getCombiningCharacters]. From xterm2.
+  bool get hasCombiningCharacters => _extras?.combining.isNotEmpty ?? false;
+
+  /// The packed colour of the underline of cell [index], or 0 for the text's.
+  /// Only for a line read from a terminal. From xterm2.
+  int getUnderlineColor(int index) => _extras?.underlineColors[index] ?? 0;
+
+  /// What the shell says that cell [index] is (OSC 133):
+  /// [CellAttr.semanticPrompt], [CellAttr.semanticInput], or 0 for the output
+  /// of a command. Only for a line read from a terminal. From xterm2.
+  int getSemanticContent(int index) => _extras?.semantic[index] ?? 0;
+
+  /// Whether cell [index] is protected from a selective erase. From xterm2.
+  bool isProtected(int index) => getAttributes(index) & CellAttr.protected != 0;
+
   /// Copies cell [index] into [cellData].
   void getCellData(int index, CellData cellData) {
     final offset = index * _cellSize;
@@ -96,10 +121,12 @@ class BufferLine with IndexedItem {
     cellData.background = _data[offset + _cellBackground];
     cellData.flags = _data[offset + _cellAttributes];
     cellData.content = _data[offset + _cellContent];
+    cellData.underlineColor = getUnderlineColor(index);
   }
 
   /// Resets cell [index] and returns an empty [CellData], as xterm does.
   CellData createCellData(int index) {
+    _extras = null;
     final cellData = CellData.empty();
     final offset = index * _cellSize;
     _data[offset + _cellForeground] = cellData.foreground;
@@ -126,6 +153,7 @@ class BufferLine with IndexedItem {
 
   /// Sets the packed content of cell [index].
   void setContent(int index, int value) {
+    _extras = null;
     _data[index * _cellSize + _cellContent] = value;
   }
 
@@ -138,6 +166,7 @@ class BufferLine with IndexedItem {
   /// Sets cell [index] to [char] of width [witdh] (sic, xterm's name) in
   /// [style].
   void setCell(int index, int char, int witdh, CursorStyle style) {
+    _extras = null;
     final offset = index * _cellSize;
     _data[offset + _cellForeground] = style.foreground;
     _data[offset + _cellBackground] = style.background;
@@ -147,6 +176,7 @@ class BufferLine with IndexedItem {
 
   /// Sets cell [index] from [cellData].
   void setCellData(int index, CellData cellData) {
+    _extras = null;
     final offset = index * _cellSize;
     _data[offset + _cellForeground] = cellData.foreground;
     _data[offset + _cellBackground] = cellData.background;
@@ -156,6 +186,7 @@ class BufferLine with IndexedItem {
 
   /// Empties cell [index], keeping [style]'s colours and attributes.
   void eraseCell(int index, CursorStyle style) {
+    _extras = null;
     final offset = index * _cellSize;
     _data[offset + _cellForeground] = style.foreground;
     _data[offset + _cellBackground] = style.background;
@@ -165,6 +196,7 @@ class BufferLine with IndexedItem {
 
   /// Resets cell [index] to an empty, unstyled cell.
   void resetCell(int index) {
+    _extras = null;
     final offset = index * _cellSize;
     _data[offset + _cellForeground] = 0;
     _data[offset + _cellBackground] = 0;
@@ -194,6 +226,7 @@ class BufferLine with IndexedItem {
   /// Remove [count] cells starting at [start]. Cells that are empty after the
   /// removal are filled with [style].
   void removeCells(int start, int count, [CursorStyle? style]) {
+    _extras = null;
     assert(start >= 0 && start < _length);
     assert(count >= 0 && start + count <= _length);
 
@@ -231,6 +264,7 @@ class BufferLine with IndexedItem {
 
   /// Inserts [count] cells at [start]. New cells are initialized with [style].
   void insertCells(int start, int count, [CursorStyle? style]) {
+    _extras = null;
     style ??= CursorStyle.empty;
 
     if (start > 0 && getWidth(start - 1) == 2) {
@@ -328,6 +362,7 @@ class BufferLine with IndexedItem {
   /// Copies [len] cells from [src] starting at [srcCol] to [dstCol] at this
   /// line.
   void copyFrom(BufferLine src, int srcCol, int dstCol, int len) {
+    _extras = null;
     resize(dstCol + len);
 
     var srcOffset = srcCol * _cellSize;
@@ -476,4 +511,25 @@ class CellAnchor {
       return 'CellAnchor($x, detached)';
     }
   }
+}
+
+/// See [BufferLine.getCombiningCharacters], [BufferLine.getUnderlineColor] and
+/// [BufferLine.getSemanticContent]. Never exported.
+final class LineExtras {
+  /// The characters after the first one, by cell.
+  final combining = <int, String>{};
+
+  /// The packed colours of the underlines, by cell.
+  final underlineColors = <int, int>{};
+
+  /// What the shell says of the cells that are not output.
+  final semantic = <int, int>{};
+
+  bool get _isEmpty =>
+      combining.isEmpty && underlineColors.isEmpty && semantic.isEmpty;
+}
+
+/// Gives [line], which was just read from a terminal, its [extras].
+void setLineExtras(BufferLine line, LineExtras extras) {
+  line._extras = extras._isEmpty ? null : extras;
 }
