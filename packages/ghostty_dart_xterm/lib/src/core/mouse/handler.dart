@@ -7,6 +7,7 @@ import '../state.dart';
 import 'button.dart';
 import 'button_state.dart';
 import 'mode.dart';
+import 'modifiers.dart';
 import 'reporter.dart';
 
 /// A mouse button press or release (or a wheel step) at a cell, with the
@@ -27,13 +28,26 @@ class TerminalMouseEvent {
   /// The platform of the terminal.
   final TerminalTargetPlatform platform;
 
-  /// Creates a mouse event; every field is required.
+  /// Whether the pointer moved, rather than a button changing. From xterm2.
+  final bool motion;
+
+  /// The modifier keys held. From xterm2.
+  final TerminalMouseModifiers modifiers;
+
+  /// The pointer's position in pixels, for a handler of your own. From
+  /// xterm2.
+  final CellOffset? pixelPosition;
+
+  /// Creates a mouse event; every field of xterm 4.0.0 is required.
   TerminalMouseEvent({
     required this.button,
     required this.buttonState,
     required this.position,
     required this.state,
     required this.platform,
+    this.motion = false,
+    this.modifiers = TerminalMouseModifiers.none,
+    this.pixelPosition,
   });
 }
 
@@ -89,6 +103,7 @@ class ClickMouseHandler implements TerminalMouseHandler {
   String? call(TerminalMouseEvent event) {
     switch (event.state.mouseMode) {
       case MouseMode.clickOnly:
+        if (event.motion) return null;
         // Only clicks and only the first 3 buttons are reported.
         if (event.buttonState == TerminalMouseButtonState.down &&
             (event.button.id < 3)) {
@@ -125,6 +140,9 @@ class UpDownMouseHandler implements TerminalMouseHandler {
       case MouseMode.upDownScroll:
       case MouseMode.upDownScrollDrag:
       case MouseMode.upDownScrollMove:
+        if (event.motion && event.state.mouseMode == MouseMode.upDownScroll) {
+          return null;
+        }
         // Up events are never reported for mouse wheel buttons.
         if (event.button.isWheel &&
             event.buttonState == TerminalMouseButtonState.up) {
@@ -135,6 +153,8 @@ class UpDownMouseHandler implements TerminalMouseHandler {
           event.buttonState,
           event.position,
           event.state.mouseReportMode,
+          motion: event.motion,
+          modifiers: event.modifiers,
         );
     }
   }

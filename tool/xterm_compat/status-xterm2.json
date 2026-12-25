@@ -12,6 +12,54 @@
     "Terminal.paste": {
       "status": "differs",
       "reason": "sends the text as it is, as xterm 4.0.0 does; xterm2 replaces control characters and turns line feeds into carriage returns (ADR 0016)"
+    },
+    "Terminal.allowKittyClipboard": {
+      "status": "wont",
+      "reason": "onClipboardStore and onClipboardQuery decide on every request, whatever its protocol"
+    },
+    "Terminal.allowITerm2ClipboardCapture": {
+      "status": "wont",
+      "reason": "libghostty-vt implements iTerm2's Copy, not its capture of the output (CopyToClipboard)"
+    },
+    "Terminal.clipboardDecoder": {
+      "status": "wont",
+      "reason": "libghostty-vt decodes the clipboard requests"
+    },
+    "Terminal.colorRevision": {
+      "status": "wont",
+      "reason": "a cache key of xterm2's painter; the view follows the colours by itself"
+    },
+    "Terminal.applicationCursorType": {
+      "status": "wont",
+      "reason": "the view draws the shape the program asks for (DECSCUSR); it is in the render state of ghostty_dart, not in the terminal"
+    },
+    "Terminal.cursorLineHighlightMode": {
+      "status": "wont",
+      "reason": "libghostty-vt does not implement iTerm2's HighlightCursorLine"
+    },
+    "Terminal.modifyOtherKeysMode": {
+      "status": "wont",
+      "reason": "libghostty-vt tells only whether it is 2, not the number; the view encodes keys for it"
+    },
+    "Terminal.hyperlinkIdAt": {
+      "status": "wont",
+      "reason": "libghostty-vt does not give the number of a link; compare what hyperlinkAt returns"
+    },
+    "Terminal.onMouseShapeChange": {
+      "status": "differs",
+      "reason": "called once after a write, and only when the shape is another; xterm2 calls it for every OSC 22"
+    },
+    "Terminal.onColorSchemeQuery": {
+      "status": "differs",
+      "reason": "null gives the program no answer; xterm2's TerminalView answers from its theme (ADR 0016)"
+    },
+    "Terminal.onXtVersionQuery": {
+      "status": "differs",
+      "reason": "the default answer is libghostty"
+    },
+    "Terminal.onSemanticPrompt": {
+      "status": "differs",
+      "reason": "also VS Code's OSC 633 in xterm2; here it goes to onPrivateOSC"
     }
   },
   "groups": [
@@ -48,7 +96,6 @@
         "Terminal.queryDynamicColor",
         "Terminal.queryIndexedColor",
         "Terminal.querySpecialColor",
-        "Terminal.reportColorSchemeChange",
         "Terminal.reportITerm2CellSize",
         "Terminal.reportITerm2Variable",
         "Terminal.reportKittyKeyboardMode",
@@ -247,6 +294,59 @@
       "keys": [
         "UnicodeV11",
         "unicodeV11"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0)",
+      "keys": [
+        "Terminal.onRemoteHostChange",
+        "Terminal.onUserVariableChange",
+        "Terminal.onITerm2VariableQuery",
+        "Terminal.onITerm2BadgeFormatChange",
+        "Terminal.onITerm2ShellIntegrationVersionChange",
+        "Terminal.onITerm2Mark",
+        "Terminal.onITerm2ProfileChange",
+        "Terminal.onFocusRequest",
+        "Terminal.onOpenUrl",
+        "Terminal.onAttentionRequest",
+        "Terminal.onContextSignal",
+        "TerminalContextSignal",
+        "TerminalContextSignalAction",
+        "TerminalContextType",
+        "TerminalContextExitStatus"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "libghostty-vt does not report these options of OSC 133",
+      "keys": [
+        "TerminalSemanticPromptState.aid",
+        "TerminalSemanticPromptState.clickMode",
+        "TerminalSemanticPromptState.redraw",
+        "TerminalSemanticPromptState.specialKey",
+        "TerminalSemanticPromptClickMode",
+        "TerminalSemanticPromptRedraw"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "a new value would break an exhaustive switch written for xterm 4.0.0 (ADR 0016)",
+      "keys": [
+        "TerminalMouseButton.none",
+        "TerminalMouseButton.back",
+        "TerminalMouseButton.forward",
+        "MouseReportMode.sgrPixels"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "libghostty-vt answers colour queries (OSC 4, 10, 11 and 12) itself, with the view's theme and the program's changes, and does not implement the selection and special colours (OSC 5, 17 and 19)",
+      "keys": [
+        "Terminal.onColorQuery",
+        "Terminal.selectionColorOverride",
+        "Terminal.selectionForegroundColorOverride",
+        "Terminal.specialColorOverrides"
       ]
     }
   ]

@@ -32,7 +32,7 @@ Symbols and members per library (a symbol counts once, plus one per member).
 | `utils.dart` | 0 | 0 | 0 | 25 | 25 |
 | **All** | **893** | **65** | **35** | **134** | **1127** |
 
-Additions beyond xterm: 12.
+Additions beyond xterm: 64.
 
 ## `core.dart`
 
@@ -615,7 +615,7 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `Terminal()` | constructor | ✅ | adds `onOutputBytes`; adds `onClipboardStore`; adds `onClipboardQuery` |
+| `Terminal()` | constructor | ✅ | adds `onOutputBytes`; adds `onCurrentDirectoryChange`; adds `onNotification`; adds `onProgressReport`; adds `onSemanticPrompt`; adds `onMouseShapeChange`; adds `onColorSchemeQuery`; adds `onXtVersionQuery`; adds `onEnquiry`; adds `onClipboardStore`; adds `onClipboardQuery` |
 | `addListener()` | method | ✅ |  |
 | `altBuffer` | property | ⚠️ | while the main screen is active it reads as blank lines (cursor at 0, 0) and its mutators throw StateError: libghostty-vt 1.0.0 exposes only the active screen (ADR 0013 known limits) |
 | `altBufferMouseScrollMode` | property | ✅ |  |
@@ -653,7 +653,7 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 | `insertLines()` | method | ✅ |  |
 | `insertMode` | property | ✅ |  |
 | `isUsingAltBuffer` | property | ✅ |  |
-| `keyInput()` | method | ✅ |  |
+| `keyInput()` | method | ✅ | adds `superKey`; adds `capsLock`; adds `numLock`; adds `type`; adds `text` |
 | `lineFeed()` | method | ✅ |  |
 | `lineFeedMode` | property | ✅ |  |
 | `lines` | property | ⚠️ | a read-only view: lines are snapshots made on first access (one native read per cell, about 50 us per 80-column line in a debug build) and are no longer attached once the terminal changes (ADR 0013) |
@@ -661,7 +661,7 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 | `mainBuffer` | property | ⚠️ | while the alternate screen is active it reads as blank lines (cursor at 0, 0) and its mutators throw StateError: libghostty-vt 1.0.0 exposes only the active screen (ADR 0013 known limits) |
 | `maxLines` | property | ⚠️ | approximate: libghostty-vt drops scrollback in whole pages, so more lines are kept (about 300 at 80 columns with maxLines: 30); there is no byte limit |
 | `mouseHandler` | property | ✅ |  |
-| `mouseInput()` | method | ✅ |  |
+| `mouseInput()` | method | ✅ | adds `motion`; adds `modifiers`; adds `pixelPosition` |
 | `mouseMode` | property | ✅ |  |
 | `mouseReportMode` | property | ✅ |  |
 | `moveCursorX()` | method | ✅ |  |
@@ -784,10 +784,10 @@ class, `src/core/input/handler.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `TerminalKeyboardEvent()` | constructor | ✅ |  |
+| `TerminalKeyboardEvent()` | constructor | ✅ | adds `superKey`; adds `capsLock`; adds `numLock`; adds `type`; adds `text` |
 | `alt` | property | ✅ |  |
 | `altBuffer` | property | ✅ |  |
-| `copyWith()` | method | ✅ |  |
+| `copyWith()` | method | ✅ | adds `superKey`; adds `capsLock`; adds `numLock`; adds `type`; adds `text` |
 | `ctrl` | property | ✅ |  |
 | `key` | property | ✅ |  |
 | `platform` | property | ✅ |  |
@@ -825,7 +825,7 @@ class, `src/core/mouse/handler.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `TerminalMouseEvent()` | constructor | ✅ |  |
+| `TerminalMouseEvent()` | constructor | ✅ | adds `motion`; adds `modifiers`; adds `pixelPosition` |
 | `button` | property | ✅ |  |
 | `buttonState` | property | ✅ |  |
 | `platform` | property | ✅ |  |
@@ -1294,13 +1294,65 @@ class, `src/utils/debugger_view.dart`. 🚫 won't support: the debugger is built
 | Member | Kind |
 |---|---|
 | `Buffer.ownsAnchor` | method |
+| `Terminal.altEscPrefixMode` | property |
+| `Terminal.altSendsEscapeMode` | property |
+| `Terminal.backarrowKeyMode` | property |
+| `Terminal.backgroundColorOverride` | property |
+| `Terminal.clear` | method |
+| `Terminal.clearListeners` | method |
+| `Terminal.cursorColorOverride` | property |
 | `Terminal.dispose` | method |
+| `Terminal.focusInput` | method |
+| `Terminal.foregroundColorOverride` | property |
+| `Terminal.graphemeClusterMode` | property |
+| `Terminal.hyperlinkAt` | method |
+| `Terminal.ignoreKeypadWithNumLockMode` | property |
+| `Terminal.inBandSizeReportMode` | property |
+| `Terminal.indexedColorOverrides` | property |
 | `Terminal.isPasteSafe` | method |
+| `Terminal.isSemanticPromptLine` | method |
+| `Terminal.keyOutput` | method |
+| `Terminal.kittyKeyboardMode` | property |
+| `Terminal.mouseShiftCaptureMode` | property |
 | `Terminal.onClipboardQuery` | property |
 | `Terminal.onClipboardStore` | property |
+| `Terminal.onColorSchemeQuery` | property |
+| `Terminal.onCurrentDirectoryChange` | property |
+| `Terminal.onEnquiry` | property |
+| `Terminal.onMouseShapeChange` | property |
+| `Terminal.onNotification` | property |
 | `Terminal.onOutputBytes` | property |
+| `Terminal.onProgressReport` | property |
+| `Terminal.onSemanticPrompt` | property |
+| `Terminal.onXtVersionQuery` | property |
+| `Terminal.reportColorSchemeChange` | method |
+| `Terminal.reportColorSchemeMode` | property |
+| `Terminal.reset` | method |
+| `Terminal.reverseWrapExtendedMode` | property |
+| `Terminal.reverseWrapMode` | property |
+| `Terminal.semanticPromptLineAfter` | method |
+| `Terminal.semanticPromptLineBefore` | method |
+| `Terminal.semanticPromptState` | property |
+| `Terminal.softReset` | method |
+| `Terminal.synchronizedUpdateMode` | property |
 | `Terminal.writeBytes` | method |
+| `TerminalColorScheme` | enum |
 | `TerminalController.selectionFor` | method |
+| `TerminalKeyEventType` | enum |
+| `TerminalKeyboardEvent.capsLock` | property |
+| `TerminalKeyboardEvent.numLock` | property |
+| `TerminalKeyboardEvent.superKey` | property |
+| `TerminalKeyboardEvent.text` | property |
+| `TerminalKeyboardEvent.type` | property |
+| `TerminalMouseEvent.modifiers` | property |
+| `TerminalMouseEvent.motion` | property |
+| `TerminalMouseEvent.pixelPosition` | property |
+| `TerminalMouseModifiers` | class |
+| `TerminalProgressReport` | class |
+| `TerminalProgressState` | enum |
+| `TerminalSemanticPromptContent` | enum |
+| `TerminalSemanticPromptKind` | enum |
+| `TerminalSemanticPromptState` | class |
 | `TerminalView.onCopy` | property |
 | `TerminalView.onPaste` | property |
 | `TerminalViewGeometry` | class |

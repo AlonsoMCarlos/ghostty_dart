@@ -2,11 +2,24 @@
 // Copyright (c) 2020 xuty. MIT License, see LICENSE.xterm.
 // Changed: KeytabInputHandler matches the keytab's AppCuKeys mode against
 // `state.cursorKeysMode` (DECCKM); xterm passes `state.appKeypadMode`.
+// TerminalKeyboardEvent has the additional fields of xterm2 (ADR 0016).
 
 import '../platform.dart';
 import '../state.dart';
 import 'keys.dart';
 import 'keytab/keytab.dart';
+
+/// What happened to a key. From xterm2.
+enum TerminalKeyEventType {
+  /// It went down.
+  press,
+
+  /// It is held down and repeats.
+  repeat,
+
+  /// It went up.
+  release,
+}
 
 /// The key event received from the keyboard, along with the state of the
 /// modifier keys and state of the terminal. Typically consumed by the
@@ -28,6 +41,15 @@ class TerminalKeyboardEvent {
   /// Whether Alt (Option on macOS) is held.
   final bool alt;
 
+  /// Whether Super (Command on macOS, the Windows key) is held. From xterm2.
+  final bool superKey;
+
+  /// Whether Caps Lock is on. From xterm2.
+  final bool capsLock;
+
+  /// Whether Num Lock is on. From xterm2.
+  final bool numLock;
+
   /// The terminal's modes when the key was pressed.
   final TerminalState state;
 
@@ -37,7 +59,13 @@ class TerminalKeyboardEvent {
   /// The platform the terminal behaves as.
   final TerminalTargetPlatform platform;
 
-  /// Creates a key event; every field is required.
+  /// What happened to the key. From xterm2.
+  final TerminalKeyEventType type;
+
+  /// The text the key types, if known. From xterm2.
+  final String? text;
+
+  /// Creates a key event; every field of xterm 4.0.0 is required.
   TerminalKeyboardEvent({
     required this.key,
     required this.shift,
@@ -46,6 +74,11 @@ class TerminalKeyboardEvent {
     required this.state,
     required this.altBuffer,
     required this.platform,
+    this.superKey = false,
+    this.capsLock = false,
+    this.numLock = false,
+    this.type = TerminalKeyEventType.press,
+    this.text,
   });
 
   /// Returns a copy with the given fields replaced.
@@ -57,6 +90,11 @@ class TerminalKeyboardEvent {
     TerminalState? state,
     bool? altBuffer,
     TerminalTargetPlatform? platform,
+    bool? superKey,
+    bool? capsLock,
+    bool? numLock,
+    TerminalKeyEventType? type,
+    String? text,
   }) {
     return TerminalKeyboardEvent(
       key: key ?? this.key,
@@ -66,6 +104,11 @@ class TerminalKeyboardEvent {
       state: state ?? this.state,
       altBuffer: altBuffer ?? this.altBuffer,
       platform: platform ?? this.platform,
+      superKey: superKey ?? this.superKey,
+      capsLock: capsLock ?? this.capsLock,
+      numLock: numLock ?? this.numLock,
+      type: type ?? this.type,
+      text: text ?? this.text,
     );
   }
 }

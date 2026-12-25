@@ -25,12 +25,12 @@ Symbols and members per library (a symbol counts once, plus one per member).
 
 | Library | ✅ | ⚠️ | ❌ | 🚫 | Total |
 |---|---:|---:|---:|---:|---:|
-| `core.dart` | 725 | 83 | 223 | 454 | 1485 |
+| `core.dart` | 808 | 83 | 58 | 536 | 1485 |
 | `ui.dart` | 119 | 19 | 63 | 0 | 201 |
 | `zmodem.dart` | 0 | 0 | 35 | 0 | 35 |
 | `suggestion.dart` | 26 | 0 | 0 | 0 | 26 |
 | `utils.dart` | 0 | 0 | 0 | 26 | 26 |
-| **All** | **870** | **102** | **321** | **480** | **1773** |
+| **All** | **953** | **102** | **156** | **562** | **1773** |
 
 Additions beyond xterm2: 4.
 
@@ -880,7 +880,7 @@ enum, `src/core/mouse/mode.dart`. ✅ same.
 | `normal` | value | ✅ |  |
 | `utf` | value | ✅ |  |
 | `sgr` | value | ✅ |  |
-| `sgrPixels` | value | ❌ | planned |
+| `sgrPixels` | value | 🚫 | a new value would break an exhaustive switch written for xterm 4.0.0 (ADR 0016) |
 | `urxvt` | value | ⚠️ | index 3 (xterm2: 4) |
 
 ### `NamedColor`
@@ -913,21 +913,21 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `Terminal()` | constructor | ⚠️ | named parameter `onCurrentDirectoryChange` missing; named parameter `onRemoteHostChange` missing; named parameter `onUserVariableChange` missing; named parameter `onITerm2VariableQuery` missing; named parameter `onITerm2BadgeFormatChange` missing; named parameter `onITerm2ShellIntegrationVersionChange` missing; named parameter `onITerm2Mark` missing; named parameter `onITerm2ProfileChange` missing; named parameter `onFocusRequest` missing; named parameter `onOpenUrl` missing; named parameter `onAttentionRequest` missing; named parameter `onNotification` missing; named parameter `onMouseShapeChange` missing; named parameter `onProgressReport` missing; named parameter `onSemanticPrompt` missing; named parameter `onContextSignal` missing; named parameter `onColorQuery` missing; named parameter `onColorSchemeQuery` missing; named parameter `onXtVersionQuery` missing; named parameter `onEnquiry` missing; named parameter `clipboardDecoder` missing; named parameter `allowITerm2ClipboardCapture` missing; named parameter `allowKittyClipboard` missing; named parameter `reflowWithHiddenCursor` missing; named parameter `preserveOrphanCombiningMarks` missing; named parameter `windowsPtyMode` missing; adds `onOutputBytes` |
+| `Terminal()` | constructor | ⚠️ | named parameter `onRemoteHostChange` missing; named parameter `onUserVariableChange` missing; named parameter `onITerm2VariableQuery` missing; named parameter `onITerm2BadgeFormatChange` missing; named parameter `onITerm2ShellIntegrationVersionChange` missing; named parameter `onITerm2Mark` missing; named parameter `onITerm2ProfileChange` missing; named parameter `onFocusRequest` missing; named parameter `onOpenUrl` missing; named parameter `onAttentionRequest` missing; named parameter `onContextSignal` missing; named parameter `onColorQuery` missing; named parameter `clipboardDecoder` missing; named parameter `allowITerm2ClipboardCapture` missing; named parameter `allowKittyClipboard` missing; named parameter `reflowWithHiddenCursor` missing; named parameter `preserveOrphanCombiningMarks` missing; named parameter `windowsPtyMode` missing; adds `onOutputBytes` |
 | `addListener()` | method | ✅ |  |
-| `allowITerm2ClipboardCapture` | property | ❌ | planned |
-| `allowKittyClipboard` | property | ❌ | planned |
+| `allowITerm2ClipboardCapture` | property | 🚫 | libghostty-vt implements iTerm2's Copy, not its capture of the output (CopyToClipboard) |
+| `allowKittyClipboard` | property | 🚫 | onClipboardStore and onClipboardQuery decide on every request, whatever its protocol |
 | `altBuffer` | property | ⚠️ | while the main screen is active it reads as blank lines (cursor at 0, 0) and its mutators throw StateError: libghostty-vt 1.0.0 exposes only the active screen (ADR 0013 known limits) |
 | `altBufferMouseScrollMode` | property | ✅ |  |
-| `altEscPrefixMode` | property | ❌ | planned |
-| `altSendsEscapeMode` | property | ❌ | planned |
+| `altEscPrefixMode` | property | ✅ |  |
+| `altSendsEscapeMode` | property | ✅ |  |
 | `appKeypadMode` | property | ✅ |  |
-| `applicationCursorType` | property | ❌ | planned |
+| `applicationCursorType` | property | 🚫 | the view draws the shape the program asks for (DECSCUSR); it is in the render state of ghostty_dart, not in the terminal |
 | `assignUserPreferredSupplementalSet()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `autoWrapMode` | property | ✅ |  |
 | `backIndex()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
-| `backarrowKeyMode` | property | ❌ | planned |
-| `backgroundColorOverride` | property | ❌ | planned |
+| `backarrowKeyMode` | property | ✅ |  |
+| `backgroundColorOverride` | property | ✅ |  |
 | `backspaceReturn()` | method | ✅ |  |
 | `bell()` | method | ✅ |  |
 | `bracketedPasteMode` | property | ✅ |  |
@@ -935,19 +935,19 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 | `carriageReturn()` | method | ✅ |  |
 | `changeRectAttributes()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `charInput()` | method | ✅ |  |
-| `clear()` | method | ❌ | planned |
+| `clear()` | method | ✅ |  |
 | `clearAllTabStops()` | method | ✅ |  |
 | `clearAltBuffer()` | method | ✅ |  |
-| `clearListeners()` | method | ❌ | planned |
+| `clearListeners()` | method | ✅ |  |
 | `clearTabStopUnderCursor()` | method | ✅ |  |
-| `clipboardDecoder` | property | ❌ | planned |
-| `colorRevision` | property | ❌ | planned |
+| `clipboardDecoder` | property | 🚫 | libghostty-vt decodes the clipboard requests |
+| `colorRevision` | property | 🚫 | a cache key of xterm2's painter; the view follows the colours by itself |
 | `copyRect()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `cursor` | property | ⚠️ | a new copy of the SGR pen on every read: changing it does not change the terminal; palette colours 0-15 read as named colours (libghostty-vt does not tell SGR 31 from SGR 38;5;1) |
 | `cursorBlinkMode` | property | ✅ |  |
-| `cursorColorOverride` | property | ❌ | planned |
+| `cursorColorOverride` | property | ✅ |  |
 | `cursorKeysMode` | property | ✅ |  |
-| `cursorLineHighlightMode` | property | ❌ | planned |
+| `cursorLineHighlightMode` | property | 🚫 | libghostty-vt does not implement iTerm2's HighlightCursorLine |
 | `cursorNextLine()` | method | ⚠️ | CUU/CUD stop at the scroll region's margins (xterm clamps to the screen only) |
 | `cursorPrecedingLine()` | method | ⚠️ | CUU/CUD stop at the scroll region's margins (xterm clamps to the screen only) |
 | `cursorVisibleMode` | property | ✅ |  |
@@ -975,73 +975,73 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 | `eraseRect()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `eraseScrollbackOnly()` | method | ✅ |  |
 | `fillRect()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
-| `focusInput()` | method | ❌ | planned |
-| `foregroundColorOverride` | property | ❌ | planned |
+| `focusInput()` | method | ✅ |  |
+| `foregroundColorOverride` | property | ✅ |  |
 | `forwardIndex()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
-| `graphemeClusterMode` | property | ❌ | planned |
-| `hyperlinkAt()` | method | ❌ | planned |
-| `hyperlinkIdAt()` | method | ❌ | planned |
-| `ignoreKeypadWithNumLockMode` | property | ❌ | planned |
-| `inBandSizeReportMode` | property | ❌ | planned |
+| `graphemeClusterMode` | property | ✅ |  |
+| `hyperlinkAt()` | method | ✅ |  |
+| `hyperlinkIdAt()` | method | 🚫 | libghostty-vt does not give the number of a link; compare what hyperlinkAt returns |
+| `ignoreKeypadWithNumLockMode` | property | ✅ |  |
+| `inBandSizeReportMode` | property | ✅ |  |
 | `index()` | method | ✅ |  |
-| `indexedColorOverrides` | property | ❌ | planned |
+| `indexedColorOverrides` | property | ✅ |  |
 | `inputHandler` | property | ✅ |  |
 | `insertBlankChars()` | method | ✅ |  |
 | `insertColumns()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `insertLines()` | method | ✅ |  |
 | `insertMode` | property | ✅ |  |
 | `isPasteSafe()` | static method | ✅ |  |
-| `isSemanticPromptLine()` | method | ❌ | planned |
+| `isSemanticPromptLine()` | method | ✅ |  |
 | `isUsingAltBuffer` | property | ✅ |  |
-| `keyInput()` | method | ⚠️ | named parameter `superKey` missing; named parameter `capsLock` missing; named parameter `numLock` missing; named parameter `type` missing; named parameter `text` missing |
-| `keyOutput()` | method | ❌ | planned |
-| `kittyKeyboardMode` | property | ❌ | planned |
+| `keyInput()` | method | ✅ |  |
+| `keyOutput()` | method | ✅ |  |
+| `kittyKeyboardMode` | property | ✅ |  |
 | `lineFeed()` | method | ✅ |  |
 | `lineFeedMode` | property | ✅ |  |
 | `lines` | property | ⚠️ | a read-only view: lines are snapshots made on first access (one native read per cell, about 50 us per 80-column line in a debug build) and are no longer attached once the terminal changes (ADR 0013) |
 | `listeners` | property | ✅ |  |
 | `mainBuffer` | property | ⚠️ | while the alternate screen is active it reads as blank lines (cursor at 0, 0) and its mutators throw StateError: libghostty-vt 1.0.0 exposes only the active screen (ADR 0013 known limits) |
 | `maxLines` | property | ⚠️ | approximate: libghostty-vt drops scrollback in whole pages, so more lines are kept (about 300 at 80 columns with maxLines: 30); there is no byte limit |
-| `modifyOtherKeysMode` | property | ❌ | planned |
+| `modifyOtherKeysMode` | property | 🚫 | libghostty-vt tells only whether it is 2, not the number; the view encodes keys for it |
 | `mouseHandler` | property | ✅ |  |
-| `mouseInput()` | method | ⚠️ | named parameter `motion` missing; named parameter `modifiers` missing; named parameter `pixelPosition` missing |
+| `mouseInput()` | method | ✅ |  |
 | `mouseMode` | property | ✅ |  |
 | `mouseReportMode` | property | ✅ |  |
-| `mouseShiftCaptureMode` | property | ❌ | planned |
+| `mouseShiftCaptureMode` | property | ✅ |  |
 | `moveBackwardTabs()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `moveCursorX()` | method | ✅ |  |
 | `moveCursorY()` | method | ⚠️ | CUU/CUD stop at the scroll region's margins (xterm clamps to the screen only) |
 | `moveForwardTabs()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `nextLine()` | method | ✅ |  |
 | `notifyListeners()` | method | ✅ |  |
-| `onAttentionRequest` | property | ❌ | planned |
+| `onAttentionRequest` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
 | `onBell` | property | ✅ |  |
 | `onClipboardQuery` | property | ⚠️ | a refused OSC 52 read is answered with an empty clipboard (xterm2 stays silent), and a Kitty read (OSC 5522) must be answered at once: a Future refuses it (ADR 0016) |
 | `onClipboardStore` | property | ⚠️ | null refuses the write; xterm2's TerminalView sets one that writes to the system clipboard while it has the focus (ADR 0016) |
-| `onColorQuery` | property | ❌ | planned |
-| `onColorSchemeQuery` | property | ❌ | planned |
-| `onContextSignal` | property | ❌ | planned |
-| `onCurrentDirectoryChange` | property | ❌ | planned |
-| `onEnquiry` | property | ❌ | planned |
-| `onFocusRequest` | property | ❌ | planned |
-| `onITerm2BadgeFormatChange` | property | ❌ | planned |
-| `onITerm2Mark` | property | ❌ | planned |
-| `onITerm2ProfileChange` | property | ❌ | planned |
-| `onITerm2ShellIntegrationVersionChange` | property | ❌ | planned |
-| `onITerm2VariableQuery` | property | ❌ | planned |
+| `onColorQuery` | property | 🚫 | libghostty-vt answers colour queries (OSC 4, 10, 11 and 12) itself, with the view's theme and the program's changes, and does not implement the selection and special colours (OSC 5, 17 and 19) |
+| `onColorSchemeQuery` | property | ⚠️ | null gives the program no answer; xterm2's TerminalView answers from its theme (ADR 0016) |
+| `onContextSignal` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `onCurrentDirectoryChange` | property | ✅ |  |
+| `onEnquiry` | property | ✅ |  |
+| `onFocusRequest` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `onITerm2BadgeFormatChange` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `onITerm2Mark` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `onITerm2ProfileChange` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `onITerm2ShellIntegrationVersionChange` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `onITerm2VariableQuery` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
 | `onIconChange` | property | ⚠️ | only setIconName calls it: libghostty-vt 1.0.0 does not report the icon name of OSC 0 and OSC 1 (ADR 0013 known limits) |
-| `onMouseShapeChange` | property | ❌ | planned |
-| `onNotification` | property | ❌ | planned |
-| `onOpenUrl` | property | ❌ | planned |
+| `onMouseShapeChange` | property | ⚠️ | called once after a write, and only when the shape is another; xterm2 calls it for every OSC 22 |
+| `onNotification` | property | ✅ |  |
+| `onOpenUrl` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
 | `onOutput` | property | ⚠️ | bytes from libghostty-vt (keys and mouse reports typed into a TerminalView, replies to queries) are decoded as UTF-8, or Latin-1 for a chunk that is not valid UTF-8; onOutputBytes (an addition) has the exact bytes (ADR 0013) |
 | `onPrivateOSC` | property | ⚠️ | only sees OSC sequences that libghostty-vt does not implement itself (ADR 0013 known limits) |
-| `onProgressReport` | property | ❌ | planned |
-| `onRemoteHostChange` | property | ❌ | planned |
+| `onProgressReport` | property | ✅ |  |
+| `onRemoteHostChange` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
 | `onResize` | property | ⚠️ | Terminal.resize passes its own arguments, as in xterm; when a TerminalView resizes the terminal, the pixel arguments are the cell size in logical pixels from the view's device pixel ratio, and it is called only when the size changed (ADR 0013) |
-| `onSemanticPrompt` | property | ❌ | planned |
+| `onSemanticPrompt` | property | ⚠️ | also VS Code's OSC 633 in xterm2; here it goes to onPrivateOSC |
 | `onTitleChange` | property | ✅ |  |
-| `onUserVariableChange` | property | ❌ | planned |
-| `onXtVersionQuery` | property | ❌ | planned |
+| `onUserVariableChange` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `onXtVersionQuery` | property | ⚠️ | the default answer is libghostty |
 | `openUrl()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `originMode` | property | ✅ |  |
 | `paste()` | method | ⚠️ | sends the text as it is, as xterm 4.0.0 does; xterm2 replaces control characters and turns line feeds into carriage returns (ADR 0016) |
@@ -1059,8 +1059,8 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 | `reflowWithHiddenCursor` | property | 🚫 | an option of xterm2's emulator with no equivalent in libghostty-vt |
 | `removeListener()` | method | ✅ |  |
 | `repeatPreviousCharacter()` | method | ✅ |  |
-| `reportColorSchemeChange()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
-| `reportColorSchemeMode` | property | ❌ | planned |
+| `reportColorSchemeChange()` | method | ✅ |  |
+| `reportColorSchemeMode` | property | ✅ |  |
 | `reportFocusMode` | property | ✅ |  |
 | `reportITerm2CellSize()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `reportITerm2Variable()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
@@ -1070,7 +1070,7 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 | `reportTitle()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `requestAttention()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `requestFocus()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
-| `reset()` | method | ❌ | planned |
+| `reset()` | method | ✅ |  |
 | `resetBackground()` | method | ✅ |  |
 | `resetCursorStyle()` | method | ✅ |  |
 | `resetDynamicColor()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
@@ -1085,20 +1085,20 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 | `reverseDisplayMode` | property | ✅ |  |
 | `reverseIndex()` | method | ✅ |  |
 | `reverseRectAttributes()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
-| `reverseWrapExtendedMode` | property | ❌ | planned |
-| `reverseWrapMode` | property | ❌ | planned |
+| `reverseWrapExtendedMode` | property | ✅ |  |
+| `reverseWrapMode` | property | ✅ |  |
 | `saveCursor()` | method | ✅ |  |
 | `saveCursorOrSetLeftRightMargins()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `saveDecMode()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `screenAlignmentTest()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `scrollDown()` | method | ✅ |  |
 | `scrollUp()` | method | ⚠️ | SU: on the main screen with a full-screen scroll region the lines scrolled off go to the scrollback (libghostty-vt); xterm drops them |
-| `selectionColorOverride` | property | ❌ | planned |
-| `selectionForegroundColorOverride` | property | ❌ | planned |
+| `selectionColorOverride` | property | 🚫 | libghostty-vt answers colour queries (OSC 4, 10, 11 and 12) itself, with the view's theme and the program's changes, and does not implement the selection and special colours (OSC 5, 17 and 19) |
+| `selectionForegroundColorOverride` | property | 🚫 | libghostty-vt answers colour queries (OSC 4, 10, 11 and 12) itself, with the view's theme and the program's changes, and does not implement the selection and special colours (OSC 5, 17 and 19) |
 | `selectiveEraseRect()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
-| `semanticPromptLineAfter()` | method | ❌ | planned |
-| `semanticPromptLineBefore()` | method | ❌ | planned |
-| `semanticPromptState` | property | ❌ | planned |
+| `semanticPromptLineAfter()` | method | ✅ |  |
+| `semanticPromptLineBefore()` | method | ✅ |  |
+| `semanticPromptState` | property | ✅ |  |
 | `sendCellSize()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `sendColorScheme()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `sendCursorPosition()` | method | ✅ |  |
@@ -1221,11 +1221,11 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 | `shiftOut()` | method | ✅ |  |
 | `showNotification()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `singleShiftCharset()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
-| `softReset()` | method | ❌ | planned |
-| `specialColorOverrides` | property | ❌ | planned |
+| `softReset()` | method | ✅ |  |
+| `specialColorOverrides` | property | 🚫 | libghostty-vt answers colour queries (OSC 4, 10, 11 and 12) itself, with the view's theme and the program's changes, and does not implement the selection and special colours (OSC 5, 17 and 19) |
 | `startITerm2ClipboardCapture()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `storeClipboard()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
-| `synchronizedUpdateMode` | property | ❌ | planned |
+| `synchronizedUpdateMode` | property | ✅ |  |
 | `tab()` | method | ✅ |  |
 | `textInput()` | method | ✅ |  |
 | `toString()` | method | ✅ |  |
@@ -1258,79 +1258,79 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 
 ### `TerminalColorScheme`
 
-enum, `src/core/color_scheme.dart`. ❌ missing: planned.
+enum, `src/core/color_scheme.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `dark` | value | ❌ | planned |
-| `light` | value | ❌ | planned |
+| `dark` | value | ✅ |  |
+| `light` | value | ✅ |  |
 
 ### `TerminalContextExitStatus`
 
-enum, `src/terminal.dart`. ❌ missing: planned.
+enum, `src/terminal.dart`. 🚫 won't support: libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0).
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `success` | value | ❌ | planned |
-| `failure` | value | ❌ | planned |
-| `crash` | value | ❌ | planned |
-| `interrupt` | value | ❌ | planned |
+| `success` | value | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `failure` | value | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `crash` | value | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `interrupt` | value | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
 
 ### `TerminalContextSignal`
 
-class, `src/terminal.dart`. ❌ missing: planned.
+class, `src/terminal.dart`. 🚫 won't support: libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0).
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `action` | property | ❌ | planned |
-| `bootId` | property | ❌ | planned |
-| `command` | property | ❌ | planned |
-| `commandLine` | property | ❌ | planned |
-| `container` | property | ❌ | planned |
-| `currentDirectory` | property | ❌ | planned |
-| `exitStatus` | property | ❌ | planned |
-| `hostname` | property | ❌ | planned |
-| `id` | property | ❌ | planned |
-| `machineId` | property | ❌ | planned |
-| `metadata` | property | ❌ | planned |
-| `pid` | property | ❌ | planned |
-| `pidfdId` | property | ❌ | planned |
-| `sessionId` | property | ❌ | planned |
-| `signal` | property | ❌ | planned |
-| `status` | property | ❌ | planned |
-| `targetHost` | property | ❌ | planned |
-| `targetUser` | property | ❌ | planned |
-| `type` | property | ❌ | planned |
-| `user` | property | ❌ | planned |
-| `virtualMachine` | property | ❌ | planned |
+| `action` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `bootId` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `command` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `commandLine` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `container` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `currentDirectory` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `exitStatus` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `hostname` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `id` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `machineId` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `metadata` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `pid` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `pidfdId` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `sessionId` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `signal` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `status` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `targetHost` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `targetUser` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `type` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `user` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `virtualMachine` | property | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
 
 ### `TerminalContextSignalAction`
 
-enum, `src/terminal.dart`. ❌ missing: planned.
+enum, `src/terminal.dart`. 🚫 won't support: libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0).
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `start` | value | ❌ | planned |
-| `end` | value | ❌ | planned |
+| `start` | value | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `end` | value | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
 
 ### `TerminalContextType`
 
-enum, `src/terminal.dart`. ❌ missing: planned.
+enum, `src/terminal.dart`. 🚫 won't support: libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0).
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `boot` | value | ❌ | planned |
-| `container` | value | ❌ | planned |
-| `vm` | value | ❌ | planned |
-| `elevate` | value | ❌ | planned |
-| `chpriv` | value | ❌ | planned |
-| `subcontext` | value | ❌ | planned |
-| `remote` | value | ❌ | planned |
-| `shell` | value | ❌ | planned |
-| `command` | value | ❌ | planned |
-| `app` | value | ❌ | planned |
-| `service` | value | ❌ | planned |
-| `session` | value | ❌ | planned |
+| `boot` | value | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `container` | value | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `vm` | value | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `elevate` | value | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `chpriv` | value | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `subcontext` | value | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `remote` | value | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `shell` | value | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `command` | value | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `app` | value | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `service` | value | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
+| `session` | value | 🚫 | libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0) |
 
 ### `TerminalCursorType`
 
@@ -1361,13 +1361,13 @@ enum, `src/core/input/keys.dart`. ✅ same.
 
 ### `TerminalKeyEventType`
 
-enum, `src/core/input/event.dart`. ❌ missing: planned.
+enum, `src/core/input/event.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `press` | value | ❌ | planned |
-| `repeat` | value | ❌ | planned |
-| `release` | value | ❌ | planned |
+| `press` | value | ✅ |  |
+| `repeat` | value | ✅ |  |
+| `release` | value | ✅ |  |
 
 ### `TerminalKeyboardEvent`
 
@@ -1375,21 +1375,21 @@ class, `src/core/input/event.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `TerminalKeyboardEvent()` | constructor | ⚠️ | named parameter `superKey` missing; named parameter `capsLock` missing; named parameter `numLock` missing; named parameter `type` missing; named parameter `text` missing |
+| `TerminalKeyboardEvent()` | constructor | ✅ |  |
 | `alt` | property | ✅ |  |
 | `altBuffer` | property | ✅ |  |
-| `capsLock` | property | ❌ | planned |
-| `copyWith()` | method | ⚠️ | named parameter `superKey` missing; named parameter `capsLock` missing; named parameter `numLock` missing; named parameter `type` missing; named parameter `text` missing |
+| `capsLock` | property | ✅ |  |
+| `copyWith()` | method | ✅ |  |
 | `ctrl` | property | ✅ |  |
 | `key` | property | ✅ |  |
-| `numLock` | property | ❌ | planned |
+| `numLock` | property | ✅ |  |
 | `platform` | property | ✅ |  |
 | `shift` | property | ✅ |  |
 | `state` | property | ✅ |  |
-| `superKey` | property | ❌ | planned |
-| `text` | property | ❌ | planned |
+| `superKey` | property | ✅ |  |
+| `text` | property | ✅ |  |
 | `toString()` | method | ✅ |  |
-| `type` | property | ❌ | planned |
+| `type` | property | ✅ |  |
 
 ### `TerminalMouseButton`
 
@@ -1400,13 +1400,13 @@ enum, `src/core/mouse/button.dart`. ✅ same.
 | `left` | value | ✅ |  |
 | `middle` | value | ✅ |  |
 | `right` | value | ✅ |  |
-| `none` | value | ❌ | planned |
+| `none` | value | 🚫 | a new value would break an exhaustive switch written for xterm 4.0.0 (ADR 0016) |
 | `wheelUp` | value | ⚠️ | index 3 (xterm2: 4) |
 | `wheelDown` | value | ⚠️ | index 4 (xterm2: 5) |
 | `wheelLeft` | value | ⚠️ | index 5 (xterm2: 6) |
 | `wheelRight` | value | ⚠️ | index 6 (xterm2: 7) |
-| `back` | value | ❌ | planned |
-| `forward` | value | ❌ | planned |
+| `back` | value | 🚫 | a new value would break an exhaustive switch written for xterm 4.0.0 (ADR 0016) |
+| `forward` | value | 🚫 | a new value would break an exhaustive switch written for xterm 4.0.0 (ADR 0016) |
 | `id` | property | ✅ |  |
 | `isWheel` | property | ✅ |  |
 
@@ -1425,12 +1425,12 @@ class, `src/core/mouse/handler.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `TerminalMouseEvent()` | constructor | ⚠️ | named parameter `pixelPosition` missing; named parameter `motion` missing; named parameter `modifiers` missing |
+| `TerminalMouseEvent()` | constructor | ✅ |  |
 | `button` | property | ✅ |  |
 | `buttonState` | property | ✅ |  |
-| `modifiers` | property | ❌ | planned |
-| `motion` | property | ❌ | planned |
-| `pixelPosition` | property | ❌ | planned |
+| `modifiers` | property | ✅ |  |
+| `motion` | property | ✅ |  |
+| `pixelPosition` | property | ✅ |  |
 | `platform` | property | ✅ |  |
 | `position` | property | ✅ |  |
 | `state` | property | ✅ |  |
@@ -1446,38 +1446,38 @@ class, `src/core/mouse/handler.dart`. ✅ same.
 
 ### `TerminalMouseModifiers`
 
-class, `src/core/mouse/modifiers.dart`. ❌ missing: planned.
+class, `src/core/mouse/modifiers.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `TerminalMouseModifiers()` | constructor | ❌ | planned |
-| `alt` | property | ❌ | planned |
-| `control` | property | ❌ | planned |
-| `none` | static property | ❌ | planned |
-| `reportOffset` | property | ❌ | planned |
-| `shift` | property | ❌ | planned |
+| `TerminalMouseModifiers()` | constructor | ✅ |  |
+| `alt` | property | ✅ |  |
+| `control` | property | ✅ |  |
+| `none` | static property | ✅ |  |
+| `reportOffset` | property | ✅ |  |
+| `shift` | property | ✅ |  |
 
 ### `TerminalProgressReport`
 
-class, `src/core/escape/handler.dart`. ❌ missing: planned.
+class, `src/core/escape/handler.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `TerminalProgressReport()` | constructor | ❌ | planned |
-| `progress` | property | ❌ | planned |
-| `state` | property | ❌ | planned |
+| `TerminalProgressReport()` | constructor | ✅ |  |
+| `progress` | property | ✅ |  |
+| `state` | property | ✅ |  |
 
 ### `TerminalProgressState`
 
-enum, `src/core/escape/handler.dart`. ❌ missing: planned.
+enum, `src/core/escape/handler.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `remove` | value | ❌ | planned |
-| `set` | value | ❌ | planned |
-| `error` | value | ❌ | planned |
-| `indeterminate` | value | ❌ | planned |
-| `pause` | value | ❌ | planned |
+| `remove` | value | ✅ |  |
+| `set` | value | ✅ |  |
+| `error` | value | ✅ |  |
+| `indeterminate` | value | ✅ |  |
+| `pause` | value | ✅ |  |
 
 ### `TerminalSearch`
 
@@ -1499,61 +1499,61 @@ class, `src/terminal_search.dart`. ❌ missing: planned.
 
 ### `TerminalSemanticPromptClickMode`
 
-enum, `src/terminal.dart`. ❌ missing: planned.
+enum, `src/terminal.dart`. 🚫 won't support: libghostty-vt does not report these options of OSC 133.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `line` | value | ❌ | planned |
-| `multiple` | value | ❌ | planned |
-| `eventsAbsolute` | value | ❌ | planned |
-| `eventsRelative` | value | ❌ | planned |
+| `line` | value | 🚫 | libghostty-vt does not report these options of OSC 133 |
+| `multiple` | value | 🚫 | libghostty-vt does not report these options of OSC 133 |
+| `eventsAbsolute` | value | 🚫 | libghostty-vt does not report these options of OSC 133 |
+| `eventsRelative` | value | 🚫 | libghostty-vt does not report these options of OSC 133 |
 
 ### `TerminalSemanticPromptContent`
 
-enum, `src/terminal.dart`. ❌ missing: planned.
+enum, `src/terminal.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `output` | value | ❌ | planned |
-| `prompt` | value | ❌ | planned |
-| `input` | value | ❌ | planned |
+| `output` | value | ✅ |  |
+| `prompt` | value | ✅ |  |
+| `input` | value | ✅ |  |
 
 ### `TerminalSemanticPromptKind`
 
-enum, `src/terminal.dart`. ❌ missing: planned.
+enum, `src/terminal.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `initial` | value | ❌ | planned |
-| `right` | value | ❌ | planned |
-| `continuation` | value | ❌ | planned |
-| `secondary` | value | ❌ | planned |
+| `initial` | value | ✅ |  |
+| `right` | value | ✅ |  |
+| `continuation` | value | ✅ |  |
+| `secondary` | value | ✅ |  |
 
 ### `TerminalSemanticPromptRedraw`
 
-enum, `src/terminal.dart`. ❌ missing: planned.
+enum, `src/terminal.dart`. 🚫 won't support: libghostty-vt does not report these options of OSC 133.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `disabled` | value | ❌ | planned |
-| `enabled` | value | ❌ | planned |
-| `last` | value | ❌ | planned |
+| `disabled` | value | 🚫 | libghostty-vt does not report these options of OSC 133 |
+| `enabled` | value | 🚫 | libghostty-vt does not report these options of OSC 133 |
+| `last` | value | 🚫 | libghostty-vt does not report these options of OSC 133 |
 
 ### `TerminalSemanticPromptState`
 
-class, `src/terminal.dart`. ❌ missing: planned.
+class, `src/terminal.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `TerminalSemanticPromptState()` | constructor | ❌ | planned |
-| `aid` | property | ❌ | planned |
-| `clickMode` | property | ❌ | planned |
-| `commandLine` | property | ❌ | planned |
-| `content` | property | ❌ | planned |
-| `lastCommandExitCode` | property | ❌ | planned |
-| `promptKind` | property | ❌ | planned |
-| `redraw` | property | ❌ | planned |
-| `specialKey` | property | ❌ | planned |
+| `TerminalSemanticPromptState()` | constructor | ⚠️ | named parameter `aid` missing; named parameter `clickMode` missing; named parameter `redraw` missing; named parameter `specialKey` missing |
+| `aid` | property | 🚫 | libghostty-vt does not report these options of OSC 133 |
+| `clickMode` | property | 🚫 | libghostty-vt does not report these options of OSC 133 |
+| `commandLine` | property | ✅ |  |
+| `content` | property | ✅ |  |
+| `lastCommandExitCode` | property | ✅ |  |
+| `promptKind` | property | ✅ |  |
+| `redraw` | property | 🚫 | libghostty-vt does not report these options of OSC 133 |
+| `specialKey` | property | 🚫 | libghostty-vt does not report these options of OSC 133 |
 
 ### `TerminalState`
 
