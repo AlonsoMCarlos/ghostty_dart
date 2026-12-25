@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.5](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_xterm-v0.1.4...ghostty_dart_xterm-v0.1.5) (2026-12-25)
+
+
+### Bug Fixes
+
+* **flutter:** accept ohos in the default shortcut switch ([#36](https://github.com/AlonsoMCarlos/ghostty_dart/issues/36)) ([6c4a659](https://github.com/AlonsoMCarlos/ghostty_dart/commit/6c4a659b3c6901e21f749184caff5d8a9a869190))
+
 ## [0.1.4](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_xterm-v0.1.3...ghostty_dart_xterm-v0.1.4) (2026-12-25)
 
 
