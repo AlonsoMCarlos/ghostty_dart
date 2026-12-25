@@ -505,7 +505,10 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
   final _pictures = <RowContent, _CachedRow>{};
   int _pictureBytes = 0;
   int _pictureHits = 0;
+  // The rows on screen, top to bottom: _historyRows from above the viewport,
+  // then the viewport's.
   List<RenderRowId?> _visibleRowIds = const [];
+  int _historyRows = 0;
   bool _visibleRowsComplete = false;
   int _rowCols = 0;
   int _frame = 0;
@@ -731,10 +734,21 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
       ..save()
       ..clipRect(bounds);
     final grid = offset + _geometry.gridRect.topLeft;
+    if (_historyRows > 0) {
+      // The top row may not fit whole: keep it out of the padding.
+      canvas.clipRect(
+        Rect.fromLTRB(
+          bounds.left,
+          grid.dy - _geometry.historyHeight,
+          bounds.right,
+          bounds.bottom,
+        ),
+      );
+    }
     final height = _geometry.metrics.height;
     _images.paintBelow(canvas, grid, _geometry);
-    for (var y = 0; y < _visibleRowIds.length; y++) {
-      final id = _visibleRowIds[y];
+    for (var y = -_historyRows; y < _viewportRows; y++) {
+      final id = _visibleRowIds[y + _historyRows];
       final row = id == null ? null : _rows[id];
       if (row == null) continue;
       canvas
@@ -811,7 +825,9 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
   bool _rescanAll = false;
 
   void _pullHighlights() {
-    final highlights = _source.viewportHighlights();
+    final highlights = _source.viewportHighlights(
+      historyRows: _geometry.historyRows,
+    );
     if (highlights.isEmpty && _textHighlights.isEmpty) {
       _highlights = const [];
       return;
@@ -853,7 +869,7 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
 
   /// Reads the frame and re-records the rows whose content changed.
   void _pullFrame(RowRecorder recorder) {
-    final state = _source.updateFrame();
+    final state = _source.updateFrame(historyRows: _geometry.historyRows);
     try {
       _images.update(state, _source);
       final colors = state.colors;
@@ -870,12 +886,14 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
         _rowCols = state.cols;
       }
       final rows = math.min(state.rows, _geometry.rows);
+      final history = state.overscan.above;
       final cursor = state.cursor;
       final needsPass =
           _rescanAll ||
           state.dirty != RenderDirtyState.clean ||
           !identical(cursor, _cursor) ||
-          _visibleRowIds.length != rows ||
+          _visibleRowIds.length != history + rows ||
+          _historyRows != history ||
           !_visibleRowsComplete;
       _cursor = cursor;
       if (!needsPass) return;
@@ -887,7 +905,7 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
           ? 0
           : position.x - (cursor.isOnWideTail ? 1 : 0);
       CursorCell? cursorCell;
-      final ids = List<RenderRowId?>.filled(rows, null);
+      final ids = List<RenderRowId?>.filled(history + rows, null);
       final selection = _recordedTheme!.selection;
       var complete = true;
       final atlas = recorder.atlas;
@@ -903,7 +921,7 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
       try {
         for (final row in state.allRows) {
           final y = row.viewportY;
-          if (y < 0 || y >= rows) continue;
+          if (y >= rows) continue;
           final id = row.id;
           final cached = _rows[id];
           if (cached == null || row.isDirty || _rescanAll) {
@@ -925,7 +943,7 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
           } else {
             _touch(cached, frame);
           }
-          ids[y] = id;
+          ids[y + history] = id;
           if (y == cursorY && cursorX >= 0 && cursorX < row.length) {
             cursorCell = recorder.readCell(row, cursorX, colors);
           }
@@ -952,6 +970,7 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
       _rows.removeWhere((id, _) => !visible.contains(id));
       _evictPictures(frame);
       _visibleRowIds = ids;
+      _historyRows = history;
       _visibleRowsComplete = complete;
       _cursorCell = cursorCell;
       _rescanAll = false;
@@ -959,6 +978,8 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
       _source.endFrame();
     }
   }
+
+  int get _viewportRows => _visibleRowIds.length - _historyRows;
 
   // A frame floods when every row it shows is one the previous frame did
   // not show (see [floodFrames]); one-row grids never do.
@@ -1026,7 +1047,6 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
 
   /// Paints every highlight that is not part of the rows, in order.
   void _paintHighlights(Canvas canvas, Offset grid, RowRecorder recorder) {
-    final rows = _visibleRowIds.length;
     final cols = math.min(_rowCols, _geometry.cols);
     final width = _geometry.metrics.width;
     final height = _geometry.metrics.height;
@@ -1036,8 +1056,8 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
       final (top, bottom) = h.isUnderline
           ? recorder.underlineSpan
           : (0, height);
-      final last = math.min(h.endY, rows - 1);
-      for (var y = math.max(h.startY, 0); y <= last; y++) {
+      final last = math.min(h.endY, _viewportRows - 1);
+      for (var y = math.max(h.startY, -_historyRows); y <= last; y++) {
         final cells = _cellsOf(h, y, cols);
         if (cells == null) continue;
         final (start, end) = cells;
@@ -1063,7 +1083,7 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
     final position = cursor?.position;
     if (cursor == null || position == null || isCursorHidden) return false;
     if (!cursor.isVisible && !_alwaysShowCursor) return false;
-    if (position.y >= _visibleRowIds.length) return false;
+    if (position.y >= _viewportRows) return false;
     final blinks =
         _focused && _blinkEnabled && (_cursorBlink ?? cursor.isBlinking);
     if (blinks && !_blinkOn) return true;
@@ -1197,6 +1217,7 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
     _pictureBytes = 0;
     _rows.clear();
     _visibleRowIds = const [];
+    _historyRows = 0;
     _visibleRowsComplete = false;
     _cursorCell = null;
   }

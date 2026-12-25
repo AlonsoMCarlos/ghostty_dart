@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -105,6 +107,7 @@ class VtTerminalView extends StatefulWidget {
     this.textScaler,
     this.zoom = 1,
     this.autoResize = true,
+    this.fillWithScrollback = false,
     this.cursorStyle,
     this.alwaysShowCursor = false,
     this.cursorBlink,
@@ -245,6 +248,32 @@ class VtTerminalView extends StatefulWidget {
   /// [VtTerminalController.resize]) and is drawn from the top-left; with
   /// unbounded constraints the view then sizes itself to the grid.
   final bool autoResize;
+
+  /// Without [autoResize], whether a view taller than the grid shows the
+  /// scrollback above it, instead of leaving that space empty.
+  ///
+  /// The grid moves down to make room for as many rows as there are and fit,
+  /// the top one cut if need be. That is where a terminal whose cursor is on
+  /// its last row (a shell's prompt) keeps the text when it grows, so nothing
+  /// moves on screen once [VtTerminalController.resize] gives it that height.
+  /// An app that resizes the terminal only after an animation, such as the
+  /// soft keyboard closing, can so follow it with the height of the view:
+  ///
+  /// ```dart
+  /// VtTerminalView(
+  ///   controller: controller,
+  ///   autoResize: false,
+  ///   fillWithScrollback: true,
+  /// )
+  /// ```
+  ///
+  /// With the cursor higher up a terminal grows below the text: give the view
+  /// just the height of the grid then. The alternate screen has no scrollback.
+  ///
+  /// The rows above are only painted. The terminal is neither resized nor
+  /// scrolled, [VtTerminalViewState.cellAt] and the pointer take them for the
+  /// first row of the grid, and accessibility services do not read them.
+  final bool fillWithScrollback;
 
   /// Draws the cursor in this shape instead of the one the program asks
   /// for (DECSCUSR); `null`, the default, follows the program, as Ghostty
@@ -505,6 +534,9 @@ class VtTerminalViewState extends State<VtTerminalView> {
   int _cols = 0;
   int _rows = 0;
 
+  // The scrollback the last layout knew of, 0 unless it fills the view.
+  int _scrollbackRows = 0;
+
   // The geometry of the last layout, for cursorRect.
   TerminalGeometry? _geometry;
 
@@ -707,7 +739,8 @@ class VtTerminalViewState extends State<VtTerminalView> {
 
   /// Lays the view out again when the grid size changed elsewhere (a
   /// [VtTerminalController.resize] call): the geometry must follow it, or
-  /// with [VtTerminalView.autoResize] the view fits the terminal again.
+  /// with [VtTerminalView.autoResize] the view fits the terminal again. Also
+  /// when there is more or less scrollback to show above the grid.
   ///
   /// It listens through the seams, not to the controller: reading the
   /// size costs two native calls, and while output floods the view the
@@ -715,9 +748,25 @@ class VtTerminalViewState extends State<VtTerminalView> {
   void _onControllerChanged() {
     final controller = widget.controller;
     if (controller.isDisposed) return;
-    if (controller.cols != _cols || controller.rows != _rows) {
+    if (controller.cols != _cols ||
+        controller.rows != _rows ||
+        _historyChanged()) {
       setState(() {});
     }
+  }
+
+  bool _historyChanged() {
+    final geometry = _geometry;
+    if (geometry == null || geometry.maxHistoryRows == 0) return false;
+    return math.min(_readScrollbackRows(), geometry.maxHistoryRows) !=
+        geometry.historyRows;
+  }
+
+  // While the program holds the frame the rows on screen are old ones.
+  int _readScrollbackRows() {
+    if (widget.autoResize || !widget.fillWithScrollback) return 0;
+    if (_seams.isDisposed || _seams.isRenderHeld) return _scrollbackRows;
+    return widget.controller.terminal.scrollbackRows;
   }
 
   VtCellMetrics _measure(TextStyle style, double dpr, TextScaler scaler) {
@@ -859,6 +908,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
         _cols = controller.cols;
         _rows = controller.rows;
       }
+      _scrollbackRows = _readScrollbackRows();
       final cols = _cols == 0 ? 1 : _cols;
       final rows = _rows == 0 ? 1 : _rows;
       final natural = TerminalGeometry(
@@ -873,6 +923,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
         rows: rows,
         padding: widget.padding,
         viewSize: constraints.constrain(natural.viewSize),
+        scrollbackRows: _scrollbackRows,
       );
     }
     _cols = geometry.cols;

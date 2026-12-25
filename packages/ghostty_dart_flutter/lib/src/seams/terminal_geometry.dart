@@ -23,13 +23,15 @@ import '../metrics/cell_metrics.dart';
 final class TerminalGeometry {
   /// A grid of [cols] × [rows] cells of [metrics], inset by [padding]
   /// (snapped to device pixels), in a view of [viewSize] (the grid plus the
-  /// padding when omitted).
+  /// padding when omitted). In a taller view the grid moves down to leave
+  /// room for as many of the [scrollbackRows] as fit above it.
   TerminalGeometry({
     required this.metrics,
     required this.cols,
     required this.rows,
     EdgeInsets padding = EdgeInsets.zero,
     Size? viewSize,
+    int scrollbackRows = 0,
   }) : padding = _snap(padding, metrics.devicePixelRatio),
        viewSize =
            viewSize ??
@@ -41,6 +43,7 @@ final class TerminalGeometry {
            ) {
     RangeError.checkValueInInterval(cols, 1, 0xFFFF, 'cols');
     RangeError.checkValueInInterval(rows, 1, 0xFFFF, 'rows');
+    historyRows = math.min(scrollbackRows, maxHistoryRows);
   }
 
   /// The largest grid of [metrics] cells that fits in [viewSize] inside
@@ -102,13 +105,30 @@ final class TerminalGeometry {
   /// The size of the whole view (it may be larger than grid plus padding).
   final Size viewSize;
 
+  /// The rows of scrollback shown above the grid, the top one possibly cut.
+  late final int historyRows;
+
+  /// The most [historyRows] this view has room for.
+  int get maxHistoryRows =>
+      (_roomPx / metrics.heightPx).ceil().clamp(0, 0xFFFF);
+
+  /// The height of [historyRows], in whole device pixels.
+  double get historyHeight =>
+      math.min(_roomPx, historyRows * metrics.heightPx) / devicePixelRatio;
+
+  // The device pixels the view has left over the grid and the padding.
+  int get _roomPx => math.max(
+    0,
+    _px(viewSize.height - padding.vertical) - rows * metrics.heightPx,
+  );
+
   /// The device pixel ratio of [metrics].
   double get devicePixelRatio => metrics.devicePixelRatio;
 
   /// The grid's rectangle in local coordinates.
   Rect get gridRect => Rect.fromLTWH(
     padding.left,
-    padding.top,
+    padding.top + historyHeight,
     cols * metrics.width,
     rows * metrics.height,
   );
@@ -117,7 +137,7 @@ final class TerminalGeometry {
   /// local coordinates.
   Offset cellOrigin(int col, int row) => Offset(
     padding.left + col * metrics.width,
-    padding.top + row * metrics.height,
+    padding.top + historyHeight + row * metrics.height,
   );
 
   /// The rectangle of [width] cells starting at [col], [row], in local
@@ -135,7 +155,7 @@ final class TerminalGeometry {
   /// The viewport cell under [local], clamped to the grid.
   GridPoint viewportCellAt(Offset local) {
     final col = ((local.dx - padding.left) / metrics.width).floor();
-    final row = ((local.dy - padding.top) / metrics.height).floor();
+    final row = ((local.dy - gridRect.top) / metrics.height).floor();
     return GridPoint.viewport(
       math.min(math.max(col, 0), cols - 1),
       math.min(math.max(row, 0), rows - 1),
@@ -152,7 +172,7 @@ final class TerminalGeometry {
     final width = _px(viewSize.width);
     final height = _px(viewSize.height);
     final left = _px(padding.left);
-    final top = _px(padding.top);
+    final top = _px(gridRect.top);
     return MouseEncoderSize(
       screenWidth: width,
       screenHeight: height,
@@ -182,13 +202,15 @@ final class TerminalGeometry {
       other.cols == cols &&
       other.rows == rows &&
       other.padding == padding &&
-      other.viewSize == viewSize;
+      other.viewSize == viewSize &&
+      other.historyRows == historyRows;
 
   @override
-  int get hashCode => Object.hash(metrics, cols, rows, padding, viewSize);
+  int get hashCode =>
+      Object.hash(metrics, cols, rows, padding, viewSize, historyRows);
 
   @override
   String toString() =>
       'TerminalGeometry(${cols}x$rows, $metrics, padding: $padding, '
-      'view: $viewSize)';
+      'view: $viewSize, history: $historyRows)';
 }

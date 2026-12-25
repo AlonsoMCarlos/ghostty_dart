@@ -298,3 +298,16 @@ While the program reads a password the type is `TextInputType.text`, whatever th
 **Decision.** On iOS the action is ignored, and an insertion of just a line feed is the Enter key: it goes through the key encoder and `onTerminalKey`, as the action does elsewhere. The text is the one to keep because the engine sends the action at once and the text in a batch with the letters still waiting: with the action, Enter could overtake them. A line feed inside longer text (a paste, dictation) stays text.
 
 **Guard.** `mise run test:ios`, in CI on every pull request, presses the key on iOS's own keyboard. How it works is in `docs/internal/research/2026-12-25-ios-simulator.md`. It has no phone behind it: nobody has run the view on an iOS device yet.
+
+## Amendment (2026-12-25, scrollback above the grid)
+
+**Context.** An app that shares a terminal with other clients resizes it once, after the soft keyboard's animation. While the keyboard closes the view is taller than the grid, and an empty band grows above it ([#82](https://github.com/AlonsoMCarlos/ghostty_dart/issues/82)). The rows that will fill it are in the scrollback already.
+
+**Decision.** `VtTerminalView.fillWithScrollback`, off by default and only without `autoResize`: in a view taller than the grid, the grid moves down by as many rows of scrollback as there are and fit, and those are painted above it.
+
+1. **The height of the view says how many**, not a number of rows, as the issue first proposed: an animation changes the height anyway, half a row can show, and there is nothing to keep in step with the layout.
+2. **It follows the engine.** A terminal whose cursor is on its last row takes rows from the scrollback when it grows, and once there are none left adds empty ones below. So the grid moves down only as far as there is scrollback, not to the bottom of the view, and the text is where the resize will leave it. `xterm` and `xterm2` paint a taller box the same way. With the cursor higher up the engine adds rows below the text instead; the view does not look at the cursor, which moves while a program draws, and leaves that to the app, which decides the height.
+3. **The rows come from the render state's overscan**, with the ids and contents they will have in the grid, so a row that appears is recorded once and the resize records none. Selection, highlights and Kitty images go on above the grid.
+4. **Only the painting knows them.** The geometry moves the grid's origin, so cells, mouse reports, handles and the caret stay right; a pointer above the grid counts as its first row, as over the padding, and the semantics leave those rows out. They are on screen for less than a second.
+
+**Evidence.** `test/view/scrollback_fill_test.dart` compares the pixels before and after the resize, at a device pixel ratio of 2.625.
