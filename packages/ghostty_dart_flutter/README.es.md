@@ -1,4 +1,4 @@
-<!-- source: README.md@fff7aa4219f9087f87f83b6dbca85101ab467424 -->
+<!-- source: README.md@f3af71618137146f8686b5550cedc5dfce2e2c1d -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_flutter/README.md) | **Español**
 
 # ghostty_dart_flutter
@@ -225,6 +225,12 @@ Flutter 3.50.4, Impeller (OpenGL ES), relación de píxeles 2, modo
   con el atlas, 5,0 ms con párrafos y 21–24 ms con los *widgets* de xterm.
   Si el tiempo de rasterizado importa en tu dispositivo, mide ambos
   caminos.
+- **En un móvil** (Snapdragon 7 Gen 3, Android 16, 60 actualizaciones por
+  segundo), una sesión de 200 × 60 ajustada al ancho tarda 12,6 ms de UI
+  por pantalla completa de texto nuevo, frente a 49,3 de `xterm` 4.0.0 y
+  57,0 de `xterm2` 5.6.0, que muestran 13 actualizaciones por segundo donde
+  esta vista muestra 53. En una cuadrícula de 50 × 40 los tres dan abasto,
+  con 8,3, 9,7 y 11,0 ms.
 
 La tabla completa (p90, p99, peor caso, rasterizado, escritura), la
 metodología y el comando están en

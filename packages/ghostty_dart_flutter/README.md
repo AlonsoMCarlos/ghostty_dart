@@ -206,6 +206,11 @@ frame, plus the write before it, in ms. "paragraphs" is this view with
   7 px font, so indicative only) a fresh full screen rasterised in 1.5 ms
   with the atlas, 5.0 ms with paragraphs and 21–24 ms for the xterm
   widgets. If raster time matters on your device, measure both paths.
+- **On a phone** (Snapdragon 7 Gen 3, Android 16, 60 updates a second), a
+  200 × 60 session zoomed to fit takes 12.6 ms of UI time per full screen
+  of new text, against 49.3 for `xterm` 4.0.0 and 57.0 for `xterm2` 5.6.0,
+  which show 13 updates a second where this view shows 53. On a 50 × 40
+  grid all three keep up, with 8.3, 9.7 and 11.0 ms.
 
 The full table (p90, p99, worst, raster, write), the methodology and the
 command are in
