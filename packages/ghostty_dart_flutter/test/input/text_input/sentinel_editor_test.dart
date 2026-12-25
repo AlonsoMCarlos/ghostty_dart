@@ -99,6 +99,35 @@ void main() {
     expect(editor.needsReset, isTrue);
   });
 
+  test('a caret that moved without an edit asks for a reset', () {
+    // Gboard's swipe on the space bar. Backspace would find nothing before a
+    // caret at 0.
+    editor.update(
+      const TextEditingValue(
+        text: '  ',
+        selection: TextSelection.collapsed(offset: 0),
+      ),
+    );
+    expect(editor.needsReset, isTrue);
+  });
+
+  test('a composition left empty by a partial commit is not reset', () {
+    editor.update(
+      _value('  nihao', composing: const TextRange(start: 2, end: 7)),
+    );
+    expect(
+      editor.update(
+        _value('  你hao', composing: const TextRange(start: 3, end: 6)),
+      ),
+      const SentinelEdit(text: '你'),
+    );
+    editor.update(_value('  你', composing: const TextRange(start: 3, end: 3)));
+    expect(editor.needsReset, isFalse);
+    // The composition ends.
+    editor.update(_value('  你'));
+    expect(editor.needsReset, isTrue);
+  });
+
   test('a consumed edit keeps asking for a reset until it is taken', () {
     expect(editor.update(_value('  ab')), const SentinelEdit(text: 'ab'));
     expect(editor.needsReset, isTrue);

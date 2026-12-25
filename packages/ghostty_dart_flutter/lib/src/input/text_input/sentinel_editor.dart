@@ -59,9 +59,8 @@ final class SentinelEdit {
 ///   are diffed against the last state outside the composing region, by
 ///   common prefix and suffix.
 ///
-/// Soft-keyboard `\n` (and `\r\n`) becomes `\r`. Once an update produced an
-/// edit and nothing is composing any more, the owner resets the platform to
-/// [idleValue] ([needsReset]).
+/// Soft-keyboard `\n` (and `\r\n`) becomes `\r`. Once nothing is composing,
+/// the owner resets the platform to [idleValue] ([needsReset]).
 final class SentinelEditor {
   /// An editor idling at [sentinel]; empty turns Backspace detection off.
   SentinelEditor({this.sentinel = deleteDetectionSentinel})
@@ -71,9 +70,6 @@ final class SentinelEditor {
   final String sentinel;
 
   TextEditingValue _value;
-
-  /// Whether an update since the last [reset] produced an edit to send.
-  bool _consumed = false;
 
   static TextEditingValue _idle(String sentinel) => TextEditingValue(
     text: sentinel,
@@ -93,14 +89,14 @@ final class SentinelEditor {
   String get composingText =>
       isComposing ? _value.composing.textInside(_value.text) : '';
 
-  /// Whether the platform must be reset to [idleValue]: an update produced
-  /// an edit the owner took, and nothing is composing any more.
+  /// Whether the state differs from [idleValue] and no composition is open,
+  /// so the platform must be reset to it.
   ///
-  /// The edits alone cannot decide it: a composition's first update differs
-  /// from [idleValue] without producing any (its composing region is still
-  /// collapsed), and resetting there breaks the composition in the Windows
-  /// engine (see `TerminalTextInput._settle`).
-  bool get needsReset => _consumed && !isComposing;
+  /// An empty composing region is an open composition too: Windows reports one
+  /// before the first letter, and between a partial commit and the letters
+  /// after it. A reset there would end the composition behind the IME's back,
+  /// and the engine would then send each preedit as committed text.
+  bool get needsReset => !_value.composing.isValid && _value != idleValue;
 
   static bool _isComposing(TextEditingValue value) =>
       value.composing.isValid &&
@@ -108,10 +104,7 @@ final class SentinelEditor {
       value.composing.end <= value.text.length;
 
   /// Back to the idle state, for a new connection or after [needsReset].
-  void reset() {
-    _value = idleValue;
-    _consumed = false;
-  }
+  void reset() => _value = idleValue;
 
   /// Applies the platform's [deltas] and returns what to send, in order.
   List<SentinelEdit> applyDeltas(List<TextEditingDelta> deltas) {
@@ -190,7 +183,6 @@ final class SentinelEditor {
       }
       _value = next;
     }
-    _consumed = _consumed || edits.any((edit) => !edit.isEmpty);
     return edits;
   }
 
@@ -223,12 +215,10 @@ final class SentinelEditor {
     }
     final removed = before.substring(start, before.length - suffix);
     final added = after.substring(start, after.length - suffix);
-    final edit = SentinelEdit(
+    return SentinelEdit(
       backspaces: removed.characters.length,
       text: _crlf(added),
     );
-    _consumed = _consumed || !edit.isEmpty;
-    return edit;
   }
 
   /// Text outside the composing region.
