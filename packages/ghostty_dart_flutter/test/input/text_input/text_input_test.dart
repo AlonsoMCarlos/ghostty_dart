@@ -121,6 +121,23 @@ void main() {
       expect(h.output.last, '\x08');
     });
 
+    testWidgets(
+      'Return on iOS, reported as an action and as text, is one Enter',
+      (tester) async {
+        final h = await InputHarness.pump(tester);
+        // The engine sends the action at once, and the text in a batch with
+        // the letters that are still waiting.
+        await tester.testTextInput.receiveAction(TextInputAction.newline);
+        await sendDeltas(tester, [
+          delta('  ', 'ls', 2, 2),
+          delta('  ls', '\n', 4, 4),
+        ]);
+        expect(h.sent, 'ls\r');
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      skip: kIsWeb, // A browser on iOS has its own text input.
+    );
+
     testWidgets('a soft-keyboard newline is a carriage return', (tester) async {
       final h = await InputHarness.pump(tester);
       await sendDeltas(tester, [delta('  ', 'ls\n', 2, 2)]);

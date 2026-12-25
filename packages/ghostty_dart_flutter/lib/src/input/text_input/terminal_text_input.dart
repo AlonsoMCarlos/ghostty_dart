@@ -156,7 +156,11 @@ final class TerminalTextInput with TextInputClient, DeltaTextInputClient {
       connection?.setEditingState(editor.value);
     }
     for (final edit in edits) {
-      if (!edit.isEmpty) onEdit(edit);
+      if (_returnIsText && edit == const SentinelEdit(text: '\r')) {
+        onAction(TextInputAction.newline);
+      } else if (!edit.isEmpty) {
+        onEdit(edit);
+      }
     }
     _setComposing(editor.composingText);
     onUpdate?.call();
@@ -168,8 +172,18 @@ final class TerminalTextInput with TextInputClient, DeltaTextInputClient {
     onComposing(text);
   }
 
+  /// iOS reports Return twice: as an action and as a line feed in the text
+  /// (`shouldChangeTextInRange:replacementText:` in Flutter's
+  /// `FlutterTextInputPlugin.mm`). The text is the one that keeps its place
+  /// among the letters, because these wait to be sent in a batch.
+  static bool get _returnIsText =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
   @override
-  void performAction(TextInputAction action) => onAction(action);
+  void performAction(TextInputAction action) {
+    if (_returnIsText && action == TextInputAction.newline) return;
+    onAction(action);
+  }
 
   /// macOS sends editing selectors for keys the framework left to the
   /// platform. As Ghostty does (`doCommand(by:)` in

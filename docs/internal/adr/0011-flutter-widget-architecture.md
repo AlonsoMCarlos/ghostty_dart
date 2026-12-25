@@ -290,3 +290,11 @@ While the program reads a password the type is `TextInputType.text`, whatever th
 **Left open.** Somebody who added a Japanese keyboard but not the language to the device still gets the Latin one, unless the app passes `keyboardType`. The browser's fields do not have the problem.
 
 **Guard.** `mise run test:android` checks the type Android receives in both cases, because the second one depends on how Flutter adds those bits.
+
+## Amendment (2026-12-25, Return on iOS)
+
+**Context.** The first run on iOS (simulator, iOS 26.5) sent Return twice. For a field whose action is "newline" Flutter reports it there as `performAction(newline)` and as a line feed inserted into the text. Android and macOS report the action alone for a field that is not multiline.
+
+**Decision.** On iOS the action is ignored, and an insertion of just a line feed is the Enter key: it goes through the key encoder and `onTerminalKey`, as the action does elsewhere. The text is the one to keep because the engine sends the action at once and the text in a batch with the letters still waiting: with the action, Enter could overtake them. A line feed inside longer text (a paste, dictation) stays text.
+
+**Guard.** `mise run test:ios`, in CI on every pull request, presses the key on iOS's own keyboard. How it works is in `docs/internal/research/2026-12-25-ios-simulator.md`. It has no phone behind it: nobody has run the view on an iOS device yet.
