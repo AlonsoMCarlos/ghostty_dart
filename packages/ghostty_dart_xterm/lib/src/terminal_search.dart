@@ -1,5 +1,5 @@
 import 'package:ghostty_dart/ghostty_dart.dart'
-    show GridPoint, TerminalFormatter, VtTerminalGrid;
+    show CellWidth, GridPoint, TerminalFormatter, VtTerminal, VtTerminalGrid;
 
 import 'core/buffer/cell_offset.dart';
 import 'core/buffer/range_line.dart';
@@ -72,14 +72,16 @@ extension TerminalSearch on Terminal {
     final results = <TerminalSearchMatch>[];
     for (var next = 0; next < rows.length;) {
       final first = next;
-      var text = rows[next++];
+      final text = StringBuffer(rows[next++]);
       var isExact = true;
       while (next < rows.length && isWrapped(next)) {
         isExact = isExact && fullRow.hasMatch(rows[next - 1]);
-        text += rows[next++];
+        text.write(rows[next++]);
       }
-      if (isExact && !expression.hasMatch(text.trimRight())) continue;
-      final line = _LogicalLine(this, first, next);
+      // Blanks at the end may be cells that were erased, not written.
+      isExact = isExact && !rows[next - 1].endsWith(' ');
+      if (isExact && !expression.hasMatch(text.toString())) continue;
+      final line = _LogicalLine(this, vt, first, next);
       for (final match in expression.allMatches(line.text)) {
         if (match.start == match.end) continue;
         results.add(
@@ -98,29 +100,40 @@ extension TerminalSearch on Terminal {
 /// The text of rows [first] to [end] (exclusive), and the cell of each of its
 /// characters.
 final class _LogicalLine {
-  _LogicalLine(Terminal terminal, int first, int end) {
+  _LogicalLine(Terminal terminal, VtTerminal vt, int first, int end) {
     final buffer = StringBuffer();
+    var written = 0;
     for (var y = first; y < end; y++) {
       final row = terminal.lines[y];
       for (var x = 0; x < row.length; x++) {
         final width = row.getWidth(x);
         if (width == 0 && x > 0 && row.getWidth(x - 1) == 2) continue;
-        final cell = (x: x, y: y, width: width == 2 ? 2 : 1);
         final char = row.getCodePoint(x);
+        // A wide character that did not fit leaves the last cell unused.
+        if (char == 0 &&
+            x == row.length - 1 &&
+            y + 1 < end &&
+            vt.gridRef(GridPoint.screen(x, y))?.cell.width ==
+                CellWidth.spacerHead) {
+          continue;
+        }
+        final cell = (x: x, y: y, width: width == 2 ? 2 : 1);
         buffer
           ..writeCharCode(char == 0 ? 0x20 : char)
           ..write(row.getCombiningCharacters(x) ?? '');
         while (_cells.length < buffer.length) {
           _cells.add(cell);
         }
+        if (char != 0) written = buffer.length;
       }
     }
-    text = buffer.toString().trimRight();
+    text = buffer.toString().substring(0, written);
   }
 
-  /// The cell of each code unit of [text].
+  /// The cell of each code unit of [text], and of the blanks after it.
   final _cells = <({int x, int y, int width})>[];
 
+  /// The text up to the last cell that was written.
   late final String text;
 
   BufferRangeLine rangeOf(int start, int end) {
