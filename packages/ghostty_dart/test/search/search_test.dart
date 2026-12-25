@@ -1,8 +1,9 @@
 import 'package:ghostty_dart/ghostty_dart.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
 import 'package:ghostty_dart/src/search/search_enums.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/selection_support.dart';
 import '../support/terminal_support.dart';
 
@@ -17,7 +18,8 @@ String _lines(int count) => [
   for (var i = 0; i < count; i++) '$i ${i.isEven ? 'hit' : 'miss'}',
 ].join('\r\n');
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('codecs', () {
     test('match the header', () {
       const status = {

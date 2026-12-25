@@ -73,6 +73,7 @@ void main() {
     final h = _Harness();
     final out = await h.flush();
     expect(out, contains('Welcome to the ghostty_dart fake shell.\r\n'));
+    expect(out, contains('not affiliated with the Ghostty project'));
     expect(out, contains(_prompt));
     expect(out, contains('~'));
     expect(h.shell.workingDirectory, '/home/demo');

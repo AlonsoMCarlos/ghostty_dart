@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 
 final _skip = libghosttyVtBuildInfo.supports(VtFeature.snapshot)
@@ -22,7 +23,8 @@ Uint8List _historySnapshot(int lines) => withTerminal(40, 8, (t) {
 Matcher _ghostty(GhosttyResultCode code) =>
     throwsA(isA<GhosttyException>().having((e) => e.code, 'code', code));
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('reader contract', skip: _skip, () {
     test('a reader that always fills the whole buffer works', () {
       final snapshot = _historySnapshot(200);

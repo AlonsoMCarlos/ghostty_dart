@@ -1,6 +1,6 @@
 /// Immutable values read through grid references: one cell and one row.
 ///
-/// Pure Dart (no `dart:ffi`), so a future web backend can reuse them.
+/// Pure Dart (no `dart:ffi`), so native platforms and the web share them.
 library;
 
 import '../core/color.dart';

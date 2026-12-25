@@ -2,19 +2,21 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:ghostty_dart/ghostty_dart.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
 import 'package:ghostty_dart/src/parsers/osc_command.dart'
     show oscCommandTypeCodec, oscTerminatorCodec;
 import 'package:test/test.dart';
 
 import '../support/expect_support.dart';
+import '../support/load.dart';
 
 Uint8List _bytes(String text) => utf8.encode(text);
 
 /// Checks that [codec] maps exactly [expected] (member -> raw constant) and
 /// sends every other value to [unknown]. Copied from enum_codec_test.dart.
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   late OscParser parser;
   setUp(() => parser = OscParser());
   tearDown(() => parser.dispose());

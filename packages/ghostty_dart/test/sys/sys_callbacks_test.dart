@@ -10,13 +10,19 @@
 // To debug a failure, run `dart run test/sys/sys_probe.dart` from the
 // package root and read the JSON.
 
+@TestOn('vm')
+library;
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
 import 'package:test/test.dart';
 
-void main() {
+import '../support/load.dart';
+
+Future<void> main() async {
+  await loadForTest();
   late Map<String, Object?> probe;
   late String probeStderr;
 

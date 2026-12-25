@@ -6,13 +6,15 @@ import 'dart:typed_data';
 
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart/src/core/internal.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 import 'pty_capture.dart';
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('cursor', () {
     test('position follows printing and CUP', () {
       withTerminal(20, 5, (terminal) {
@@ -207,6 +209,30 @@ void main() {
           expect(terminal.isMouseTracking, isTrue, reason: mode);
           writeText(terminal, '\x1b[?${mode}l');
           expect(terminal.isMouseTracking, isFalse, reason: mode);
+        }
+      });
+    });
+
+    test('isMouseShiftCaptured is null until the program sets it', () {
+      withTerminal(20, 5, (terminal) {
+        expect(terminal.isMouseShiftCaptured, isNull);
+        writeText(terminal, '\x1b[>1s');
+        expect(terminal.isMouseShiftCaptured, isTrue);
+        writeText(terminal, '\x1b[>0s');
+        expect(terminal.isMouseShiftCaptured, isFalse);
+        writeText(terminal, '\x1bc');
+        expect(terminal.isMouseShiftCaptured, isNull);
+      });
+    });
+
+    test('isModifyOtherKeysState2 follows XTMODKEYS and resets', () {
+      withTerminal(20, 5, (terminal) {
+        expect(terminal.isModifyOtherKeysState2, isFalse);
+        for (final off in ['\x1b[>4m', '\x1b[>4;1m', '\x1b[!p', '\x1bc']) {
+          writeText(terminal, '\x1b[>4;2m');
+          expect(terminal.isModifyOtherKeysState2, isTrue);
+          writeText(terminal, off);
+          expect(terminal.isModifyOtherKeysState2, isFalse, reason: off);
         }
       });
     });

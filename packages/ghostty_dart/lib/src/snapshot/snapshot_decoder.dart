@@ -2,14 +2,12 @@
 /// pieces (`ghostty_snapshot_decoder_*`).
 library;
 
-import 'dart:ffi';
 import 'dart:typed_data';
-
-import 'package:ffi/ffi.dart';
 
 import '../core/core.dart';
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import '../terminal/terminal.dart' show VtTerminal, adoptNativeTerminal;
 import 'snapshot_progress.dart';
 

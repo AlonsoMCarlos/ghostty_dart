@@ -1,7 +1,13 @@
+import 'package:flutter/gestures.dart';
 import 'package:ghostty_dart/ghostty_dart.dart';
 
+import '../input/input_hooks.dart';
 import '../input/pointer/mouse_reports.dart';
 import '../seams/terminal_seams.dart';
+
+/// What [TerminalScrollRouter.scroll] did: whether the app consumed the rows,
+/// and how many went to the program (as wheel reports or arrows).
+typedef ScrollResult = ({bool consumed, int toProgram});
 
 /// Decides where a scroll of whole rows goes: wheel reports to the
 /// program, alternate-scroll arrows, or the viewport. Shared by the
@@ -19,13 +25,16 @@ import '../seams/terminal_seams.dart';
 /// 3. otherwise the viewport scrolls.
 ///
 /// One deviation, from the input research (xterm2): with Shift held the
-/// rows always scroll the scrollback, never reports or arrows (Shift is
-/// the "select instead of reporting" modifier).
+/// rows scroll the scrollback, never reports or arrows (Shift is the
+/// "select instead of reporting" modifier), unless the program asked for
+/// Shift too ([TerminalPointerSink.tracksShiftedMouse]).
 ///
 /// [reports] may turn a wheel step down ([MouseReports.allows]): that row
 /// then goes on to step 2 or 3 as if the program did not track the mouse
 /// (a column is dropped), and an accepted step goes through
 /// [MouseReports.send].
+///
+/// [hook] sees the rows before all of this, and may consume them.
 final class TerminalScrollRouter {
   /// A router over [viewport]. Without [pointer] every scroll moves the
   /// viewport (there are no modes to read). [text] carries the raw
@@ -38,6 +47,7 @@ final class TerminalScrollRouter {
     this.keys,
     this.text,
     this.reports = MouseReports.none,
+    this.hook,
   });
 
   /// The viewport to scroll.
@@ -55,37 +65,103 @@ final class TerminalScrollRouter {
   /// The view's mouse report filter and hook, for wheel reports.
   final MouseReports reports;
 
+  /// The app's `VtTerminalView.onTerminalScroll`.
+  final VtTerminalScrollHook? hook;
+
   /// Whether a scroll would do anything now: the viewport has scrollback,
-  /// or the program gets the rows (tracking, or the alternate screen with
-  /// DEC 1007). Touch and trackpad drags only claim the pointer then, so
-  /// an enclosing scrollable keeps working over a terminal with nothing to
-  /// scroll.
+  /// the program gets the rows, or the app has a [hook]. Touch and trackpad
+  /// drags only claim the pointer then, so an enclosing scrollable keeps
+  /// working over a terminal with nothing to scroll.
   bool get canScroll {
     if (viewport.isDisposed) return false;
+    if (hook != null) return true;
     final bar = viewport.scrollbar;
-    if (bar.total > bar.length) return true;
+    return bar.total > bar.length || goesToProgram(KeyModifiers.none);
+  }
+
+  /// Whether rows scrolled with [modifiers] go to the program now: it tracks
+  /// the mouse, or it is on the alternate screen with DEC 1007.
+  bool goesToProgram(KeyModifiers modifiers) {
     final pointer = this.pointer;
     if (pointer == null || pointer.isDisposed) return false;
-    return pointer.isMouseTracking ||
-        (viewport.isAlternateScreen &&
+    return _isTracked(pointer, modifiers) ||
+        (!modifiers.hasShift &&
+            viewport.isAlternateScreen &&
             pointer.isModeEnabled(TerminalMode.mouseAlternateScroll));
   }
+
+  static bool _isTracked(TerminalPointerSink pointer, KeyModifiers modifiers) =>
+      modifiers.hasShift ? pointer.tracksShiftedMouse : pointer.isMouseTracking;
 
   /// Scrolls by [rows] (positive is down, towards newer output) and
   /// [cols] (positive is right; only ever reported). [surface] is the
   /// pointer in surface (device) pixels, for reports, and [cell] the
-  /// viewport cell under it, for [MouseReports.send].
-  void scroll(
+  /// viewport cell under it, for [MouseReports.send]. [phase] and [kind] are
+  /// for [hook]. Of the rows that go to the program, only the first
+  /// [programLimit] do.
+  ScrollResult scroll(
     int rows, {
     int cols = 0,
     required ({double x, double y}) surface,
     required KeyModifiers modifiers,
     GridPoint cell = const GridPoint.viewport(0, 0),
+    VtTerminalScrollPhase phase = VtTerminalScrollPhase.update,
+    PointerDeviceKind kind = PointerDeviceKind.unknown,
+    int? programLimit,
   }) {
-    if (viewport.isDisposed || (rows == 0 && cols == 0)) return;
+    if (viewport.isDisposed) return (consumed: false, toProgram: 0);
+    final hook = this.hook;
+    final consumed =
+        rows != 0 &&
+        hook != null &&
+        hook(
+          VtTerminalScrollEvent(
+            phase: phase,
+            rows: rows,
+            cell: cell,
+            kind: kind,
+            modifiers: modifiers,
+          ),
+        );
+    var routed = consumed ? 0 : rows;
+    if (programLimit != null && goesToProgram(modifiers)) {
+      routed = routed.clamp(-programLimit, programLimit);
+    }
+    return (
+      consumed: consumed,
+      toProgram: _route(routed, cols, surface, modifiers, cell),
+    );
+  }
+
+  /// Tells [hook] that a scroll starts or ends at [cell].
+  void mark(
+    VtTerminalScrollPhase phase, {
+    required GridPoint cell,
+    required PointerDeviceKind kind,
+    required KeyModifiers modifiers,
+  }) => hook?.call(
+    VtTerminalScrollEvent(
+      phase: phase,
+      rows: 0,
+      cell: cell,
+      kind: kind,
+      modifiers: modifiers,
+    ),
+  );
+
+  /// Sends the rows and columns where they belong and returns how many rows
+  /// the program got.
+  int _route(
+    int rows,
+    int cols,
+    ({double x, double y}) surface,
+    KeyModifiers modifiers,
+    GridPoint cell,
+  ) {
+    if (rows == 0 && cols == 0) return 0;
     final pointer = this.pointer;
-    final shift = modifiers.hasShift;
-    if (pointer != null && !shift && pointer.isMouseTracking) {
+    var reported = 0;
+    if (pointer != null && _isTracked(pointer, modifiers)) {
       var cleared = false;
       // Returns how many of [count] steps the filter turned down.
       int report(MouseButton button, int count) {
@@ -116,21 +192,23 @@ final class TerminalScrollRouter {
         rows.abs(),
       );
       report(cols < 0 ? MouseButton.six : MouseButton.seven, cols.abs());
-      if (refusedRows == 0) return;
+      reported = rows.abs() - refusedRows;
+      if (refusedRows == 0) return reported;
       // The refused rows scroll as if the program did not track the mouse.
       rows = rows < 0 ? -refusedRows : refusedRows;
     }
-    if (rows == 0) return;
-    if (!shift && viewport.isAlternateScreen) {
+    if (rows == 0) return reported;
+    if (!modifiers.hasShift && viewport.isAlternateScreen) {
       if (pointer == null ||
           !pointer.isModeEnabled(TerminalMode.mouseAlternateScroll)) {
-        return;
+        return reported;
       }
       _clearSelection(pointer);
       _sendArrows(pointer, rows);
-      return;
+      return reported + rows.abs();
     }
     viewport.scrollViewport(ViewportScroll.delta(rows));
+    return reported;
   }
 
   void _sendArrows(TerminalPointerSink pointer, int rows) {

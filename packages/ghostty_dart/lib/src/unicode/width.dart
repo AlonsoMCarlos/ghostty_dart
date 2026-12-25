@@ -2,11 +2,11 @@
 /// (`unicode.h`).
 library;
 
-import 'dart:ffi';
 import 'dart:typed_data';
 
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 
 /// The terminal display width of one Unicode [codepoint], in cells: 0, 1 or
 /// 2.

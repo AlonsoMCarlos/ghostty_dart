@@ -322,8 +322,8 @@ void main() {
             letterSpacing: metrics.letterSpacing,
           ).getTextStyle(),
           ledger: AtlasLedger(),
-          maxPageWidth: 1 << 14,
-          maxPageHeight: 1 << 14,
+          maxPageWidth: 1 << 13, // WebGL's limit in headless Chrome
+          maxPageHeight: 1 << 13,
           maxPageBytes: 1 << 30,
         );
         addTearDown(atlas.dispose);
@@ -607,6 +607,22 @@ void main() {
       expect(h.render.debugAtlasImages, 1);
     });
 
+    testWidgets('zoomed in too far for the budget, text is laid out instead', (
+      tester,
+    ) async {
+      final h = await pumpRenderer(
+        tester,
+        devicePixelRatio: 2,
+        initial: 'hello',
+      );
+      await h.rebuild(zoom: 2);
+      expect(h.render.debugAtlas!.scale, 4);
+      await h.rebuild(zoom: 8);
+      expect(h.render.debugAtlas, isNull);
+      await h.rebuild();
+      expect(h.render.debugAtlas!.scale, 2);
+    });
+
     testWidgets('memory pressure drops an atlas the screen does not need', (
       tester,
     ) async {
@@ -624,6 +640,37 @@ void main() {
       expect(h.render.debugAtlas!.pageCount, 1);
     });
   });
+
+  testWidgets('a zoomed view paints its text at that size', (tester) async {
+    final h = await pumpRenderer(
+      tester,
+      cols: 40,
+      devicePixelRatio: 2,
+      initial:
+          '\x1b[?25lvoid main() => runApp();\r\n\x1b[1;32mbold\x1b[0m '
+          '\x1b[3;94mitalic\x1b[0m\r\n┌──────┐\r\n│ tree │\r\n└──────┘',
+    );
+    // The mean difference with text laid out at [shown], per channel.
+    Future<double> error({required double shown, required double zoom}) async {
+      await h.rebuild(textRendering: VtTextRendering.paragraphs);
+      final sharp = await h.pixels(zoom: shown);
+      await h.rebuild(textRendering: VtTextRendering.atlas, zoom: zoom);
+      final atlas = await h.pixels(zoom: shown);
+      var sum = 0;
+      for (var i = 0; i < sharp.length; i++) {
+        sum += (sharp[i] - atlas[i]).abs();
+      }
+      return sum / sharp.length;
+    }
+
+    // Whole scales land on the pixel grid; the others are resampled, once
+    // (measured 2026-12-25: 0.00, and a third of the error without zoom).
+    expect(await error(shown: 2, zoom: 2), lessThan(0.05));
+    expect(
+      await error(shown: 1.73, zoom: 1.73),
+      lessThan(await error(shown: 1.73, zoom: 1) / 2),
+    );
+  }, tags: ['golden']);
 
   for (final dpr in const [1.0, 1.5, 2.0]) {
     testWidgets('the atlas paints the cells and colours that paragraphs '

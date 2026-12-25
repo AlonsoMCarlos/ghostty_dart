@@ -2,13 +2,10 @@
 /// Ghostty's X11 colour name table (`color.h`).
 library;
 
-import 'dart:ffi';
-
-import 'package:ffi/ffi.dart';
-
 import '../core/core.dart';
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import 'color_feature.dart';
 
 /// Parses a colour in Ghostty's terminal colour syntax.

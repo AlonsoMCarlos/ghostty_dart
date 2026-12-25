@@ -157,6 +157,13 @@ final class TerminalMode {
   /// DEC 5522: Kitty clipboard protocol paste events.
   static const kittyPasteEvents = TerminalMode.dec(5522);
 
+  /// DEC 9001: win32-input-mode, keys sent as Windows key records.
+  ///
+  /// ConPTY sets it for every Windows console, so on its own it does not
+  /// mean the program wants the records; see `KeyEncoder.configure`.
+  /// Unknown to libghostty-vt before 1.1.0.
+  static const win32Input = TerminalMode.dec(9001);
+
   /// Every mode named in `modes.h`, in header order.
   static const List<TerminalMode> named = [
     disableKeyboard,
@@ -202,6 +209,7 @@ final class TerminalMode {
     reportVisibility,
     inBandSizeReports,
     kittyPasteEvents,
+    win32Input,
   ];
 
   @override

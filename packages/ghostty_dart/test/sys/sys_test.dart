@@ -5,11 +5,14 @@
 import 'dart:typed_data';
 
 import 'package:ghostty_dart/ghostty_dart.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
 import 'package:ghostty_dart/src/sys/sys_types.dart';
 import 'package:test/test.dart';
 
-void main() {
+import '../support/load.dart';
+
+Future<void> main() async {
+  await loadForTest();
   test('VtLogLevel matches GhosttySysLogLevel', () {
     const expected = {
       VtLogLevel.error: GhosttySysLogLevel.GHOSTTY_SYS_LOG_LEVEL_ERROR,

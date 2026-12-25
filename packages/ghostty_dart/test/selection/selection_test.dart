@@ -1,16 +1,16 @@
-import 'dart:ffi';
-
-import 'package:ffi/ffi.dart';
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart/src/core/internal.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
+import 'package:ghostty_dart/src/ffi/ffi.dart';
 import 'package:ghostty_dart/src/selection/selection_enums.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/selection_support.dart';
 import '../support/terminal_support.dart';
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('codecs', () {
     test('match the header', () {
       void expectCodec<E extends Enum>(

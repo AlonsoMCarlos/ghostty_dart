@@ -98,7 +98,9 @@ final class AtlasImage {
 /// them. A glyph is rasterised from a one-character paragraph in the grid
 /// style, at the same sub-pixel offset inside its slot that a row
 /// paragraph gives it inside its cell; drawn back at scale
-/// `1 / devicePixelRatio`, every texel lands on one device pixel.
+/// `1 / devicePixelRatio`, every texel lands on one device pixel. In a view
+/// shown scaled, [zoom] rasterises the glyphs for that scale instead, and
+/// texels no longer line up with pixels.
 ///
 /// **Colour.** Text rasterisers adjust a glyph's coverage to the text
 /// colour's luminance (Impeller on Linux and Windows, Skia's mask gamma),
@@ -130,7 +132,7 @@ final class AtlasImage {
 /// cell (within half a device pixel), i.e. one from a fallback font: the
 /// caller draws it another way.
 final class GlyphAtlas {
-  /// An atlas for cells of [metrics]; [styleOf] gives the engine text style
+  /// An atlas for cells of [metrics] shown at [zoom]; [styleOf] gives the engine text style
   /// of a glyph in a colour and faces (with the grid letter spacing).
   /// Images are counted in [ledger]. A page is at most [maxPageWidth] ×
   /// [maxPageHeight] device pixels and [maxPageBytes] bytes, but always
@@ -139,14 +141,16 @@ final class GlyphAtlas {
     required this.metrics,
     required this.styleOf,
     required this.ledger,
+    this.zoom = 1,
     int maxPageWidth = 1024,
     int maxPageHeight = 512,
     int maxPageBytes = defaultMaxPageBytes,
-  }) : padX = (metrics.widthPx + 1) ~/ 2,
-       padTop = (metrics.heightPx * 3 + 9) ~/ 10,
-       padBottom = (metrics.heightPx + 7) ~/ 8 {
-    slotWidth = metrics.widthPx + 2 * padX;
-    slotHeight = metrics.heightPx + padTop + padBottom;
+  }) : scale = metrics.devicePixelRatio * zoom,
+       padX = (_cellWidth(metrics, zoom) + 1) ~/ 2,
+       padTop = (_cellHeight(metrics, zoom) * 3 + 9) ~/ 10,
+       padBottom = (_cellHeight(metrics, zoom) + 7) ~/ 8 {
+    slotWidth = _cellWidth(metrics, zoom) + 2 * padX;
+    slotHeight = _cellHeight(metrics, zoom) + padTop + padBottom;
     final slotBytes = slotWidth * slotHeight * 4;
     columns = math.max(
       1,
@@ -162,6 +166,17 @@ final class GlyphAtlas {
     _ascii.fillRange(0, _ascii.length, _unknown);
   }
 
+  static int _cellWidth(VtCellMetrics metrics, double zoom) =>
+      (metrics.widthPx * zoom).ceil();
+
+  static int _cellHeight(VtCellMetrics metrics, double zoom) =>
+      (metrics.heightPx * zoom).ceil();
+
+  /// About how many bytes [prefill] takes for cells of [metrics] at [zoom].
+  static double prefillBytes(VtCellMetrics metrics, double zoom) =>
+      // 95 glyphs of 4 bytes per texel, with their margins (2 x 1.425).
+      95 * 4 * 2.85 * _cellWidth(metrics, zoom) * _cellHeight(metrics, zoom);
+
   /// The default bound of a page's size: 2 MiB, one eighth of the
   /// renderer's default cache budget.
   static const defaultMaxPageBytes = 2 << 20;
@@ -176,6 +191,12 @@ final class GlyphAtlas {
 
   /// The cell size and baseline.
   final VtCellMetrics metrics;
+
+  /// The scale an ancestor shows the view at.
+  final double zoom;
+
+  /// Texels per logical pixel: the device pixel ratio times [zoom].
+  final double scale;
 
   /// The engine style of a glyph in `color` (ARGB) and `faces`: bold 1,
   /// italic 2, and [unspaced] for a glyph laid out on its own, without
@@ -193,14 +214,14 @@ final class GlyphAtlas {
   /// Where the page images are counted.
   final AtlasLedger ledger;
 
-  /// Margins of a slot around its cell, in device pixels: half a cell
+  /// Margins of a slot around its cell, in texels: half a cell
   /// left and right, 3/10 of a cell above, 1/8 below. With the pinned
   /// JetBrains Mono, ink leaves the cell by up to ~0.3 cell width on either
   /// side (Greek tonos, italic `Ĵ`) and 0.25 cell height above (`Ǻ`), and
   /// never below (`glyph_atlas_test.dart` checks every grid-safe glyph).
   final int padX, padTop, padBottom;
 
-  /// Slot size in device pixels.
+  /// Slot size in texels.
   late final int slotWidth, slotHeight;
 
   /// Slots per page row, and page rows.
@@ -209,10 +230,10 @@ final class GlyphAtlas {
   /// Slots per page.
   int get slotsPerPage => columns * rowsPerPage;
 
-  /// Page size in device pixels.
+  /// Page size in texels.
   int get pageWidth => columns * slotWidth;
 
-  /// The height of a full page in device pixels.
+  /// The height of a full page in texels.
   int get pageHeight => rowsPerPage * slotHeight;
 
   /// The bytes of a full page image.
@@ -372,7 +393,6 @@ final class GlyphAtlas {
   /// anything was rasterised.
   bool flush() {
     if (_pending.isEmpty) return false;
-    final dpr = metrics.devicePixelRatio;
     var start = 0;
     while (start < _pending.length) {
       final page = pageOf(_pending[start].$1);
@@ -390,7 +410,7 @@ final class GlyphAtlas {
           Paint()..blendMode = BlendMode.src,
         );
       }
-      canvas.scale(dpr);
+      canvas.scale(scale);
       for (var i = start; i < end; i++) {
         final (slot, paragraph, :stretch) = _pending[i];
         final inPage = slot % slotsPerPage;
@@ -403,14 +423,19 @@ final class GlyphAtlas {
           canvas
             ..save()
             ..clipRect(
-              Rect.fromLTWH(x / dpr, y / dpr, metrics.width, metrics.height),
+              Rect.fromLTWH(
+                x / scale,
+                y / scale,
+                metrics.width,
+                metrics.height,
+              ),
             )
-            ..translate(x / dpr, y / dpr)
+            ..translate(x / scale, y / scale)
             ..scale(metrics.width / paragraph.maxIntrinsicWidth, 1)
             ..drawParagraph(paragraph, Offset(0, top))
             ..restore();
         } else {
-          canvas.drawParagraph(paragraph, Offset(x / dpr, y / dpr + top));
+          canvas.drawParagraph(paragraph, Offset(x / scale, y / scale + top));
         }
       }
       final picture = recorder.endRecording();

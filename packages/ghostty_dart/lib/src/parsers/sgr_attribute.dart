@@ -1,7 +1,7 @@
 /// The typed attributes an SGR (Select Graphic Rendition) sequence sets
 /// (`GhosttySgrAttribute` in `sgr.h`).
 ///
-/// Pure Dart: no `dart:ffi`, so a future web backend can reuse it.
+/// Pure Dart: no `dart:ffi`, so native platforms and the web share it.
 library;
 
 import '../core/core.dart';

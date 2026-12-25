@@ -3,9 +3,11 @@
 
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import 'render_benchmark.dart';
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   test('the render benchmark runs', () {
     final results = runRenderBenchmark(
       duration: const Duration(milliseconds: 20),

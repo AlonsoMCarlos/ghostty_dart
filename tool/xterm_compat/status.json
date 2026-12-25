@@ -22,8 +22,8 @@
       "reason": "charset state lives in libghostty-vt; xterm's Charset type is not exported either"
     },
     "TerminalViewState.renderTerminal": {
-      "status": "wont",
-      "reason": "xterm's render object (RenderTerminal, not exported); the view renders through ghostty_dart_flutter (ADR 0011)"
+      "status": "differs",
+      "reason": "not a render object: it has the members that relate cells and positions (cellSize, cursorOffset, getOffset, getCellOffset, globalToLocal, localToGlobal) (ADR 0016)"
     },
     "Terminal": {
       "status": "differs",
@@ -91,7 +91,7 @@
     },
     "TerminalView.scrollController": {
       "status": "differs",
-      "reason": "accepted and ignored: libghostty-vt owns scrolling (ADR 0011, ADR 0013)"
+      "reason": "libghostty-vt owns the scrollback, so the terminal shows the row nearest to the controller's position; each scroll by the user arrives as a jump (start, update and end) after the frame that shows it (ADR 0016)"
     },
     "Terminal.altBuffer": {
       "status": "differs",
@@ -231,7 +231,7 @@
     },
     "BufferLine": {
       "status": "differs",
-      "reason": "a line read from a terminal is a snapshot: its setters change the snapshot only; a grapheme cluster keeps its first code point; every underline style reads as underline and overline is dropped (ADR 0013)"
+      "reason": "a line read from a terminal is a snapshot: its setters change the snapshot only; a grapheme cluster keeps its first code point (getCombiningCharacters has the rest); every kind of underline also reads as underline (ADR 0013, ADR 0016)"
     },
     "Terminal.scrollUp": {
       "status": "differs",

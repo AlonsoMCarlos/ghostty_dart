@@ -2,12 +2,12 @@
 /// exported by the input barrel.
 library;
 
-import 'dart:ffi';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../core/core.dart';
 import '../core/internal.dart';
+import '../ffi/ffi.dart';
 
 /// A native output buffer plus its `out_written` slot, owned by one encoder
 /// and reused for every event, so encoding a key or mouse event does not

@@ -1,19 +1,20 @@
 import 'dart:convert';
-import 'dart:ffi';
 
-import 'package:ffi/ffi.dart';
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart/src/core/internal.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
+import 'package:ghostty_dart/src/ffi/ffi.dart';
 import 'package:ghostty_dart/src/render/cell_layout.dart';
 import 'package:ghostty_dart/src/render/render_enums.dart';
 import 'package:ghostty_dart/src/render/render_state.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 import 'render_test_support.dart';
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('lifecycle', () {
     test('a new state is empty until the first update', () {
       final state = RenderState();

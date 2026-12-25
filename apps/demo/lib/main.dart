@@ -8,8 +8,12 @@
 library;
 
 import 'package:flutter/widgets.dart';
+import 'package:ghostty_dart_flutter/ghostty_dart_flutter.dart';
 
 import 'src/demo_app.dart';
 import 'src/shell/start_shell.dart';
 
-void main() => runApp(const DemoApp(startShell: startDefaultShell));
+Future<void> main() async {
+  await ensureVtInitialized();
+  runApp(const DemoApp(startShell: startDefaultShell));
+}

@@ -2,7 +2,6 @@
 // must keep them passing.
 
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
@@ -11,6 +10,8 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart_flutter/ghostty_dart_flutter.dart';
 import 'package:ghostty_dart_flutter/src/seams/controller_seams.dart';
 import 'package:ghostty_dart_flutter/src/seams/terminal_geometry.dart';
+
+import '../support/host.dart';
 
 /// A controller that records its output as one string per [onOutput] call.
 ({VtTerminalController controller, List<String> output}) _recording({
@@ -117,6 +118,62 @@ void main() {
       expect(output, ['\x1b[I', '\x1b[O']);
     });
 
+    group('onReply', () {
+      ({VtTerminalController controller, List<String> log}) recordingBoth() {
+        final log = <String>[];
+        final controller = _recording().controller
+          ..onOutput = ((data) => log.add('input ${latin1.decode(data)}'))
+          ..onReply = ((data) => log.add('reply ${latin1.decode(data)}'));
+        return (controller: controller, log: log);
+      }
+
+      test('takes what the terminal sends by itself', () {
+        final (:controller, :log) = recordingBoth();
+        controller
+          ..write('\x1b[6n\x1b[?1004h\x1b[?2048h')
+          ..sendFocus(focused: true)
+          ..resize(30, 6, cellWidthPx: 8, cellHeightPx: 16);
+        expect(log, [
+          'reply \x1b[1;1R',
+          'reply \x1b[I',
+          'reply \x1b[48;6;30;96;240t',
+        ]);
+      });
+
+      test('leaves what the user does to onOutput', () {
+        final (:controller, :log) = recordingBoth();
+        controller
+          ..write('\x1b[?1000h\x1b[?1006h')
+          ..sendText('a')
+          ..sendKey(const VtKeyEvent(key: VtKey.enter))
+          ..paste('b')
+          ..sendMouse(
+            const VtMouseEvent(
+              action: MouseAction.press,
+              button: MouseButton.left,
+              x: 0,
+              y: 0,
+            ),
+          );
+        expect(log, [
+          'input a',
+          'input \r',
+          'input b',
+          startsWith('input \x1b[<0;'),
+        ]);
+      });
+
+      test('keeps the order of a reply raised while a paste is sent', () {
+        final (:controller, :log) = recordingBoth();
+        controller.onOutput = (data) {
+          log.add('input ${latin1.decode(data)}');
+          controller.write('\x1b[6n');
+        };
+        controller.paste('b');
+        expect(log, ['input b', 'reply \x1b[1;1R']);
+      });
+    });
+
     test('events raised from a callback come after the queued ones', () {
       final (:controller, :output) = _recording();
       controller.onOutput = (data) {
@@ -164,13 +221,99 @@ void main() {
         ..sendKey(optionW);
       expect(controller.macosOptionAsAlt, OptionAsAlt.none);
       // Option-as-Alt is compiled in only on macOS (key_encode.zig).
-      if (Platform.isMacOS) {
+      if (isMacOSBuild) {
         // _recording decodes bytes as Latin-1, so compare the UTF-8 bytes.
         expect(output, ['\x1bw', latin1.decode(utf8.encode('∑'))]);
       } else {
         expect(output, hasLength(2));
         expect(output[0], output[1]);
       }
+    });
+
+    group('win32InputEnabled', () {
+      const ctrlEnter = VtKeyEvent(
+        key: VtKey.enter,
+        modifiers: KeyModifiers.ctrl,
+      );
+      const legacy = '\x1b[27;5;13~';
+      const record = '\x1b[13;28;10;1;8;1_';
+
+      test('sends key records while the console asks for them', () {
+        final (:controller, :output) = _recording();
+        expect(controller.win32InputEnabled, isTrue);
+        controller
+          ..sendKey(ctrlEnter)
+          ..write('\x1b[?9001h')
+          ..sendKey(ctrlEnter)
+          ..sendKey(ctrlEnter.copyWith(action: KeyAction.release))
+          ..write('\x1b[?9001l')
+          ..sendKey(ctrlEnter);
+        expect(output, [legacy, record, '\x1b[13;28;10;0;8;1_', legacy]);
+      });
+
+      test('gives way to modifyOtherKeys and the Kitty protocol', () {
+        final (:controller, :output) = _recording();
+        controller
+          ..write('\x1b[?9001h\x1b[>4;2m')
+          ..sendKey(ctrlEnter)
+          ..write('\x1b[>4m\x1b[>1u')
+          ..sendKey(ctrlEnter)
+          ..write('\x1b[<u')
+          ..sendKey(ctrlEnter);
+        expect(output, [legacy, '\x1b[13;5u', record]);
+      });
+
+      test('can be turned off, and on again', () {
+        final (:controller, :output) = _recording();
+        controller
+          ..write('\x1b[?9001h')
+          ..win32InputEnabled = false
+          ..sendKey(ctrlEnter)
+          ..win32InputEnabled = true
+          ..sendKey(ctrlEnter);
+        expect(output, [legacy, record]);
+        final off = VtTerminalController(win32InputEnabled: false);
+        addTearDown(off.dispose);
+        expect(off.win32InputEnabled, isFalse);
+      });
+
+      test('leaves text and pastes as text', () {
+        final (:controller, :output) = _recording();
+        controller
+          ..write('\x1b[?9001h')
+          ..sendText('dir')
+          ..paste('ls');
+        expect(output, ['dir', 'ls']);
+      });
+
+      test('leaves the system keys to the platform', () {
+        final (:controller, :output) = _recording();
+        controller.write('\x1b[?9001h');
+        for (final key in [
+          VtKey.audioVolumeUp,
+          VtKey.mediaPlayPause,
+          VtKey.browserBack,
+          VtKey.launchMail,
+          VtKey.printScreen,
+          VtKey.sleep,
+        ]) {
+          expect(controller.sendKey(VtKeyEvent(key: key)), isFalse);
+        }
+        expect(output, isEmpty);
+      });
+
+      test('lone modifiers and locks do not scroll to the bottom', () {
+        final (:controller, :output) = _recording(rows: 3);
+        controller.write('\x1b[?9001h${'line\r\n' * 20}');
+        controller.scrollViewport(const ViewportScroll.top());
+        for (final key in [VtKey.shiftLeft, VtKey.numLock]) {
+          expect(controller.sendKey(VtKeyEvent(key: key)), isTrue);
+        }
+        expect(controller.scrollbar.isAtBottom, isFalse);
+        controller.sendKey(ctrlEnter);
+        expect(controller.scrollbar.isAtBottom, isTrue);
+        expect(output, hasLength(3));
+      });
     });
 
     test('sendMouse reports only while the program tracks the mouse', () {
@@ -313,6 +456,52 @@ void main() {
       ]);
       await tester.pump();
       expect(find.text('${controller.cols}'), findsOneWidget);
+    });
+
+    test('a size report may dispose the controller', () {
+      late final VtTerminalController controller;
+      controller = VtTerminalController(
+        cols: 20,
+        rows: 5,
+        onReply: (_) => controller.dispose(),
+      )..write('\x1b[?2048h');
+      controller.resize(30, 6, cellWidthPx: 8, cellHeightPx: 16);
+      expect(controller.isDisposed, isTrue);
+      expect(() => controller.resizeShift, throwsStateError);
+    });
+
+    test('resizeShift tells how far a resize moved the text', () {
+      final shifts = <int>[];
+      late final VtTerminalController controller;
+      controller = VtTerminalController(
+        cols: 20,
+        rows: 10,
+        onResize: (_, _, _, _) => shifts.add(controller.resizeShift),
+      );
+      addTearDown(controller.dispose);
+
+      // Three lines and room below them: they stay.
+      controller
+        ..write('a\r\nb\r\nc')
+        ..resize(20, 6);
+      expect(controller.resizeShift, 0);
+
+      // The cursor is on the last row: losing two rows moves it up by two,
+      // and getting them back brings the scrollback down again.
+      controller
+        ..write('\r\nd\r\ne\r\nf')
+        ..resize(20, 4)
+        ..resize(20, 6);
+      expect(shifts, [0, -2, 2]);
+
+      // Scrolled back, the lines the user is reading stay where they are.
+      for (var i = 0; i < 30; i++) {
+        controller.write('line $i\r\n');
+      }
+      controller
+        ..scrollViewport(const ViewportScroll.top())
+        ..resize(20, 4);
+      expect(controller.resizeShift, 0);
     });
 
     test('resize propagates to the terminal and onResize', () {

@@ -1,16 +1,17 @@
 // Adversarial tests from the T06 correctness review.
 
-import 'dart:ffi';
-
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart/src/core/internal.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
+import 'package:ghostty_dart/src/ffi/ffi.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 import 'grid_test_support.dart';
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('wide characters', () {
     test('a wide char at the right edge leaves a spacer head', () {
       withTerminal(5, 3, (t) {

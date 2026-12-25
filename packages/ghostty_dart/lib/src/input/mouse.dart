@@ -3,7 +3,7 @@
 /// [MouseEncoderSize] geometry that a `MouseEncoder` uses to turn pixels
 /// into cells.
 ///
-/// Pure Dart: no `dart:ffi`, so a future web backend can reuse it.
+/// Pure Dart: no `dart:ffi`, so native platforms and the web share it.
 library;
 
 import '../core/enum_codec.dart';

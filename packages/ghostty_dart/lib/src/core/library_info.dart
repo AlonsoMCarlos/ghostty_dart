@@ -3,11 +3,8 @@
 /// native constructor runs.
 library;
 
-import 'dart:ffi';
-
-import 'package:ffi/ffi.dart';
-
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import 'enum_codec.dart';
 import 'memory.dart';
 import 'result.dart';
@@ -15,7 +12,7 @@ import 'result.dart';
 /// The full version of the loaded libghostty-vt library (`ghostty_version`),
 /// such as `1.0.0` or `1.1.0-dev+abc1234`.
 ///
-/// This is the library found at run time, which can differ from the 1.0.0
+/// This is the library found at run time, which can differ from the 1.1.0
 /// headers this package was generated from. Which library is loaded is
 /// chosen by the build hook's `source` option.
 ///

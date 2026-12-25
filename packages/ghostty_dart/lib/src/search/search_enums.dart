@@ -1,6 +1,6 @@
 /// The enums of `search.h` and their raw-value codecs.
 ///
-/// Pure Dart: no `dart:ffi`, so a future web backend can reuse it.
+/// Pure Dart: no `dart:ffi`, so native platforms and the web share it.
 library;
 
 import '../core/enum_codec.dart';

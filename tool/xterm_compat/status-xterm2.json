@@ -1,0 +1,512 @@
+{
+  "comment": "Hand-kept statuses for packages/ghostty_dart_xterm/COMPATIBILITY_XTERM2.md: what xterm2 5.6.0 has and xterm 4.0.0 does not, or does differently. status.json holds for the rest, except for what is \"same\" here. Same format and rules (src/compare.dart). A missing member without an entry is planned (issue #66). Regenerate with `mise run compat`.",
+  "entries": {
+    "Terminal.onClipboardStore": {
+      "status": "differs",
+      "reason": "null refuses the write; xterm2's TerminalView sets one that writes to the system clipboard while it has the focus (ADR 0016)"
+    },
+    "Terminal.onClipboardQuery": {
+      "status": "differs",
+      "reason": "a refused OSC 52 read is answered with an empty clipboard (xterm2 stays silent), and a Kitty read (OSC 5522) must be answered at once: a Future refuses it (ADR 0016)"
+    },
+    "Terminal.paste": {
+      "status": "differs",
+      "reason": "sends the text as it is, as xterm 4.0.0 does; xterm2 replaces control characters and turns line feeds into carriage returns (ADR 0016)"
+    },
+    "Terminal.allowKittyClipboard": {
+      "status": "wont",
+      "reason": "onClipboardStore and onClipboardQuery decide on every request, whatever its protocol"
+    },
+    "Terminal.allowITerm2ClipboardCapture": {
+      "status": "wont",
+      "reason": "libghostty-vt implements iTerm2's Copy, not its capture of the output (CopyToClipboard)"
+    },
+    "Terminal.clipboardDecoder": {
+      "status": "wont",
+      "reason": "libghostty-vt decodes the clipboard requests"
+    },
+    "Terminal.colorRevision": {
+      "status": "wont",
+      "reason": "a cache key of xterm2's painter; the view follows the colours by itself"
+    },
+    "Terminal.applicationCursorType": {
+      "status": "wont",
+      "reason": "the view draws the shape the program asks for (DECSCUSR); it is in the render state of ghostty_dart, not in the terminal"
+    },
+    "Terminal.cursorLineHighlightMode": {
+      "status": "wont",
+      "reason": "libghostty-vt does not implement iTerm2's HighlightCursorLine"
+    },
+    "Terminal.modifyOtherKeysMode": {
+      "status": "wont",
+      "reason": "libghostty-vt tells only whether it is 2, not the number; the view encodes keys for it"
+    },
+    "Terminal.hyperlinkIdAt": {
+      "status": "wont",
+      "reason": "libghostty-vt does not give the number of a link; compare what hyperlinkAt returns"
+    },
+    "Terminal.onMouseShapeChange": {
+      "status": "differs",
+      "reason": "called once after a write, and only when the shape is another; xterm2 calls it for every OSC 22"
+    },
+    "Terminal.onColorSchemeQuery": {
+      "status": "differs",
+      "reason": "null gives the program no answer; xterm2's TerminalView answers from its theme (ADR 0016)"
+    },
+    "Terminal.onXtVersionQuery": {
+      "status": "differs",
+      "reason": "the default answer is libghostty"
+    },
+    "Terminal.onSemanticPrompt": {
+      "status": "differs",
+      "reason": "also VS Code's OSC 633 in xterm2; here it goes to onPrivateOSC"
+    },
+    "BufferLine.getCombiningCharacters": {
+      "status": "differs",
+      "reason": "only for a line read from a terminal; a line made by the app has none"
+    },
+    "BufferLine.getUnderlineColor": {
+      "status": "differs",
+      "reason": "only for a line read from a terminal; a line made by the app has none"
+    },
+    "BufferLine.getSemanticContent": {
+      "status": "differs",
+      "reason": "only for a line read from a terminal; a line made by the app has none"
+    },
+    "BufferLine.hasCombiningCharacters": {
+      "status": "differs",
+      "reason": "only for a line read from a terminal; a line made by the app has none"
+    },
+    "CursorStyle.isUnderline": {
+      "status": "differs",
+      "reason": "true for every kind of underline, as in xterm 4.0.0; xterm2 only for a single one"
+    },
+    "TerminalHighlight.dispose": {
+      "status": "differs",
+      "reason": "leaves the anchors to the caller, as xterm 4.0.0 does; xterm2 disposes them"
+    },
+    "TerminalStyle.fromTextStyle": {
+      "status": "differs",
+      "reason": "ignores the weight of the text style, as xterm 4.0.0 does"
+    },
+    "TerminalView.mouseCursor": {
+      "status": "differs",
+      "reason": "while a click would open a link the pointer is a hand only if onHyperlinkTap is set; xterm2 shows it over every link"
+    },
+    "KeytabInputHandler.call": {
+      "status": "differs",
+      "reason": "a keytab record whose action is a shortcut gives its name and the release of a key its output, as in xterm 4.0.0 (xterm2: null for both)"
+    },
+    "ClickMouseHandler.call": {
+      "status": "differs",
+      "reason": "a position past what the format can tell is sent as 0, as in xterm 4.0.0 (xterm2: null)"
+    },
+    "UpDownMouseHandler.call": {
+      "status": "differs",
+      "reason": "a position past what the format can tell is sent as 0, as in xterm 4.0.0 (xterm2: null)"
+    },
+    "Terminal.onCurrentDirectoryChange": {
+      "status": "differs",
+      "reason": "not called for VS Code's OSC 633, which libghostty-vt does not implement; onPrivateOSC gets it"
+    },
+    "Terminal.semanticPromptState": {
+      "status": "differs",
+      "reason": "a soft reset by the program (DECSTR) does not clear it, only Terminal.softReset and a full reset"
+    },
+    "Terminal.setColumnMode": {
+      "status": "differs",
+      "reason": "no-op, as in xterm 4.0.0, and never called by parsing: libghostty-vt parses (ADR 0013); xterm2 clears the screen"
+    },
+    "Terminal.setMargins": {
+      "status": "differs",
+      "reason": "writes DECSTBM and moves the cursor back, as xterm 4.0.0 does (xterm2 leaves it at the first cell); libghostty-vt ignores a one-line region (top == bottom), as xterm2 does"
+    },
+    "Buffer.clear": {
+      "status": "differs",
+      "reason": "writes ED 2 and ED 3, as xterm 4.0.0 clears everything; xterm2 keeps the line of the cursor and moves it to the bottom"
+    },
+    "TerminalController.setPointerInputs": {
+      "status": "differs",
+      "reason": "the wheel is reported whatever the set says, as in xterm 4.0.0; in xterm2 the set needs PointerInput.scroll"
+    },
+    "TerminalView.onTapUp": {
+      "status": "differs",
+      "reason": "called for a click that selected nothing (xterm2 also calls it for the clicks that select a word or a line)"
+    },
+    "TerminalView.shortcuts": {
+      "status": "differs",
+      "reason": "null means defaultTerminalShortcuts, which are xterm 4.0.0's; paste never asks before pasting"
+    },
+    "defaultTerminalShortcuts": {
+      "status": "differs",
+      "reason": "xterm 4.0.0's map: Ctrl+V pastes and Ctrl+A selects all (xterm2: with Shift), and no keys scroll or go to a prompt"
+    }
+  },
+  "groups": [
+    {
+      "status": "wont",
+      "reason": "a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016)",
+      "keys": [
+        "Terminal.assignUserPreferredSupplementalSet",
+        "Terminal.backIndex",
+        "Terminal.changeRectAttributes",
+        "Terminal.copyRect",
+        "Terminal.deleteColumns",
+        "Terminal.endITerm2ClipboardCapture",
+        "Terminal.enquiry",
+        "Terminal.eraseDisplayAboveSelective",
+        "Terminal.eraseDisplayBelowSelective",
+        "Terminal.eraseDisplayScrollComplete",
+        "Terminal.eraseDisplaySelective",
+        "Terminal.eraseLineLeftSelective",
+        "Terminal.eraseLineRightSelective",
+        "Terminal.eraseLineSelective",
+        "Terminal.eraseRect",
+        "Terminal.fillRect",
+        "Terminal.forwardIndex",
+        "Terminal.insertColumns",
+        "Terminal.moveBackwardTabs",
+        "Terminal.moveForwardTabs",
+        "Terminal.openUrl",
+        "Terminal.popKittyKeyboardModes",
+        "Terminal.popTitle",
+        "Terminal.pushKittyKeyboardMode",
+        "Terminal.pushTitle",
+        "Terminal.queryClipboard",
+        "Terminal.queryDynamicColor",
+        "Terminal.queryIndexedColor",
+        "Terminal.querySpecialColor",
+        "Terminal.reportITerm2CellSize",
+        "Terminal.reportITerm2Variable",
+        "Terminal.reportKittyKeyboardMode",
+        "Terminal.reportMode",
+        "Terminal.reportProgress",
+        "Terminal.reportTitle",
+        "Terminal.requestAttention",
+        "Terminal.requestFocus",
+        "Terminal.resetDynamicColor",
+        "Terminal.resetIndexedColors",
+        "Terminal.resetSpecialColors",
+        "Terminal.resetTabStops",
+        "Terminal.resetUnderlineColor",
+        "Terminal.restoreDecMode",
+        "Terminal.reverseRectAttributes",
+        "Terminal.saveCursorOrSetLeftRightMargins",
+        "Terminal.saveDecMode",
+        "Terminal.screenAlignmentTest",
+        "Terminal.selectiveEraseRect",
+        "Terminal.sendCellSize",
+        "Terminal.sendColorScheme",
+        "Terminal.sendPixelSize",
+        "Terminal.sendPresentationStateReport",
+        "Terminal.sendPrivateDeviceStatusReport",
+        "Terminal.sendRectChecksum",
+        "Terminal.sendStatusString",
+        "Terminal.sendTerminalStateReport",
+        "Terminal.sendTerminfoCapability",
+        "Terminal.sendUserPreferredSupplementalSet",
+        "Terminal.sendWindowReport",
+        "Terminal.sendXtVersion",
+        "Terminal.setActiveStatusDisplay",
+        "Terminal.setAltEscPrefixMode",
+        "Terminal.setAltSendsEscapeMode",
+        "Terminal.setAlternateTextColor",
+        "Terminal.setAssignedColor",
+        "Terminal.setAttributeChangeExtent",
+        "Terminal.setAutoRepeatMode",
+        "Terminal.setBackarrowKeyMode",
+        "Terminal.setColumnsPerPage",
+        "Terminal.setConformanceLevel",
+        "Terminal.setCurrentDirectory",
+        "Terminal.setCursorDashedUnderline",
+        "Terminal.setCursorDottedUnderline",
+        "Terminal.setCursorDoubleUnderline",
+        "Terminal.setCursorEncircled",
+        "Terminal.setCursorFramed",
+        "Terminal.setCursorLineHighlight",
+        "Terminal.setCursorOverline",
+        "Terminal.setCursorShape",
+        "Terminal.setCursorUndercurl",
+        "Terminal.setDynamicColor",
+        "Terminal.setEnableColumnMode",
+        "Terminal.setGraphemeClusterMode",
+        "Terminal.setHyperlink",
+        "Terminal.setITerm2BadgeFormat",
+        "Terminal.setITerm2Mark",
+        "Terminal.setITerm2Profile",
+        "Terminal.setITerm2ShellIntegrationVersion",
+        "Terminal.setIgnoreKeypadWithNumLockMode",
+        "Terminal.setInBandSizeReportMode",
+        "Terminal.setIndexedColor",
+        "Terminal.setIsoProtectedMode",
+        "Terminal.setKeyClickVolume",
+        "Terminal.setKeyboardActionMode",
+        "Terminal.setKittyKeyboardMode",
+        "Terminal.setLeftRightMarginMode",
+        "Terminal.setLeftRightMargins",
+        "Terminal.setLineTransmitTerminationCharacter",
+        "Terminal.setLinesPerPage",
+        "Terminal.setLockKeyStyle",
+        "Terminal.setMarginBellVolume",
+        "Terminal.setModifyOtherKeysMode",
+        "Terminal.setMouseShape",
+        "Terminal.setMouseShiftCaptureMode",
+        "Terminal.setProtectedFieldsAttribute",
+        "Terminal.setProtectedMode",
+        "Terminal.setRemoteHost",
+        "Terminal.setReportColorSchemeMode",
+        "Terminal.setReverseWrapExtendedMode",
+        "Terminal.setReverseWrapMode",
+        "Terminal.setSendReceiveMode",
+        "Terminal.setSlowScrollMode",
+        "Terminal.setSpecialColor",
+        "Terminal.setStatusLineType",
+        "Terminal.setSynchronizedUpdateMode",
+        "Terminal.setTerminalModeEmulation",
+        "Terminal.setTitleMode",
+        "Terminal.setTransmitTerminationCharacter",
+        "Terminal.setUnderlineColor256",
+        "Terminal.setUnderlineColorRgb",
+        "Terminal.setUserVariable",
+        "Terminal.setWarningBellVolume",
+        "Terminal.showNotification",
+        "Terminal.singleShiftCharset",
+        "Terminal.startITerm2ClipboardCapture",
+        "Terminal.storeClipboard",
+        "Terminal.unsetCursorFrame",
+        "Terminal.unsetCursorOverline",
+        "Terminal.useCharset",
+        "Terminal.writeNarrowText",
+        "Terminal.writeText"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "an option of xterm2's emulator with no equivalent in libghostty-vt",
+      "keys": [
+        "Terminal.preserveOrphanCombiningMarks",
+        "Terminal.reflowWithHiddenCursor",
+        "Terminal.windowsPtyMode"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "a new member of TerminalState would break code that implements it for xterm 4.0.0 (ADR 0016)",
+      "keys": [
+        "TerminalState.altEscPrefixMode",
+        "TerminalState.altSendsEscapeMode",
+        "TerminalState.backarrowKeyMode",
+        "TerminalState.graphemeClusterMode",
+        "TerminalState.ignoreKeypadWithNumLockMode",
+        "TerminalState.inBandSizeReportMode",
+        "TerminalState.kittyKeyboardMode",
+        "TerminalState.modifyOtherKeysMode",
+        "TerminalState.mouseShiftCaptureMode",
+        "TerminalState.preserveOrphanCombiningMarks",
+        "TerminalState.reflowWithHiddenCursor",
+        "TerminalState.reportColorSchemeMode",
+        "TerminalState.reverseWrapExtendedMode",
+        "TerminalState.reverseWrapMode",
+        "TerminalState.windowsPtyMode"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "changes or describes xterm2's own line store; the screen lives in libghostty-vt (ADR 0004, ADR 0016)",
+      "keys": [
+        "Buffer.backIndex",
+        "Buffer.carriageReturn",
+        "Buffer.changeRectAttributes",
+        "Buffer.clearSavedCursorHyperlink",
+        "Buffer.copyRect",
+        "Buffer.deleteColumns",
+        "Buffer.eraseRect",
+        "Buffer.fillRect",
+        "Buffer.forceScrollToBottomGeneration",
+        "Buffer.forwardIndex",
+        "Buffer.insertColumns",
+        "Buffer.isInHorizontalMargin",
+        "Buffer.isInHorizontalMarginOrPendingWrap",
+        "Buffer.linesPushedSinceScreenClear",
+        "Buffer.marginLeft",
+        "Buffer.marginRight",
+        "Buffer.reset",
+        "Buffer.resetHorizontalMargins",
+        "Buffer.resetViewport",
+        "Buffer.reverseRectAttributes",
+        "Buffer.screenAlignmentTest",
+        "Buffer.screenClearGeneration",
+        "Buffer.scrollClear",
+        "Buffer.setHorizontalMargins",
+        "Buffer.writeAscii",
+        "Buffer.writeNarrow",
+        "BufferLine.addCombiningCharacter",
+        "BufferLine.clearWideCellAt",
+        "BufferLine.setAsciiCells",
+        "BufferLine.setSemanticContent",
+        "BufferLine.setWidth",
+        "BufferLineCompaction"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "parsing lives in libghostty-vt, so there is no handler to implement or subclass (ADR 0004, ADR 0013)",
+      "keys": [
+        "EscapeTextHandler",
+        "EscapeNarrowTextHandler"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "a key encoder of xterm2; a TerminalView encodes keys with libghostty-vt, which has these protocols (ADR 0013)",
+      "keys": [
+        "ApplicationKeypadInputHandler",
+        "BackspaceInputHandler",
+        "ExtendedFunctionKeyInputHandler",
+        "FixtermsInputHandler",
+        "KittyKeyboardInputHandler",
+        "ModifyOtherKeysInputHandler"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "character widths come from libghostty-vt",
+      "keys": [
+        "UnicodeV11",
+        "unicodeV11"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "libghostty-vt does not report it: it takes the sequence in and drops it (iTerm2's OSC 1337 except CurrentDir and Copy, and OSC 3008; checked with 1.1.0)",
+      "keys": [
+        "Terminal.onRemoteHostChange",
+        "Terminal.onUserVariableChange",
+        "Terminal.onITerm2VariableQuery",
+        "Terminal.onITerm2BadgeFormatChange",
+        "Terminal.onITerm2ShellIntegrationVersionChange",
+        "Terminal.onITerm2Mark",
+        "Terminal.onITerm2ProfileChange",
+        "Terminal.onFocusRequest",
+        "Terminal.onOpenUrl",
+        "Terminal.onAttentionRequest",
+        "Terminal.onContextSignal",
+        "TerminalContextSignal",
+        "TerminalContextSignalAction",
+        "TerminalContextType",
+        "TerminalContextExitStatus"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "libghostty-vt does not report these options of OSC 133",
+      "keys": [
+        "TerminalSemanticPromptState.aid",
+        "TerminalSemanticPromptState.clickMode",
+        "TerminalSemanticPromptState.redraw",
+        "TerminalSemanticPromptState.specialKey",
+        "TerminalSemanticPromptClickMode",
+        "TerminalSemanticPromptRedraw"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "a new value would break an exhaustive switch written for xterm 4.0.0 (ADR 0016)",
+      "keys": [
+        "TerminalMouseButton.none",
+        "TerminalMouseButton.back",
+        "TerminalMouseButton.forward",
+        "MouseReportMode.sgrPixels"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "libghostty-vt answers colour queries (OSC 4, 10, 11 and 12) itself, with the view's theme and the program's changes, and does not implement the selection and special colours (OSC 5, 17 and 19)",
+      "keys": [
+        "Terminal.onColorQuery",
+        "Terminal.selectionColorOverride",
+        "Terminal.selectionForegroundColorOverride",
+        "Terminal.specialColorOverrides"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "libghostty-vt does not give the number of a link; compare what Terminal.hyperlinkAt returns",
+      "keys": [
+        "BufferLine.getHyperlinkId",
+        "CellAttr.hyperlinkMarker",
+        "CellAttr.hyperlinkMask",
+        "CellAttr.hyperlinkShift",
+        "CellData.hyperlinkId",
+        "CursorStyle.hyperlinkId"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "libghostty-vt ignores SGR 51 and 52",
+      "keys": [
+        "CellAttr.encircled",
+        "CellAttr.frameMask",
+        "CellAttr.framed",
+        "CursorStyle.isEncircled",
+        "CursorStyle.isFramed",
+        "CursorStyle.setEncircled",
+        "CursorStyle.setFramed",
+        "CursorStyle.unsetFrame"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "Terminal.semanticPromptState has it",
+      "keys": [
+        "CursorStyle.semanticAttrs"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016)",
+      "keys": [
+        "TerminalCellForegroundFilter",
+        "TerminalPaintCallback",
+        "TerminalPaintContext",
+        "TerminalPaintExtension",
+        "TerminalView.paintExtension"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "libghostty-vt scrolls, so there is no Scrollable; use TerminalView.scrollController",
+      "keys": [
+        "TerminalViewState.scrollableState"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "bold text keeps its colour, as in xterm 4.0.0",
+      "keys": [
+        "TerminalStyle.drawBoldTextWithBrightColors"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "the lines are the font's, stretched to join between cells",
+      "keys": [
+        "TerminalStyle.boxDrawingWeight"
+      ]
+    },
+    {
+      "status": "same",
+      "reason": "xterm2 fixed the bug of xterm 4.0.0 that status.json tells",
+      "keys": [
+        "TerminalController.setSuspendPointerInput",
+        "Terminal.moveCursorY",
+        "Terminal.cursorNextLine",
+        "Terminal.cursorPrecedingLine",
+        "Buffer.moveCursorY",
+        "Buffer.moveCursor",
+        "Terminal.scrollUp",
+        "Buffer.scrollUp"
+      ]
+    }
+  ]
+}

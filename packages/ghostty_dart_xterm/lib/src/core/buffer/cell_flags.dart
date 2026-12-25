@@ -24,4 +24,7 @@ abstract class CellFlags {
 
   /// Invisible (concealed).
   static const invisible = 1 << 6;
+
+  /// A line above the text. From xterm2.
+  static const overline = 1 << 8;
 }

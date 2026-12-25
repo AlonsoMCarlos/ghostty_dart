@@ -67,7 +67,13 @@ final class FakeFileSystem {
         'top': FakeFile('(built-in)\n', executable: true),
       }),
       'etc': FakeDirectory({
-        'motd': FakeFile('Welcome to the ghostty_dart fake shell.\n'),
+        // The live demo is public: say here, not only in the page title,
+        // that it is unofficial.
+        'motd': FakeFile(
+          'Welcome to the ghostty_dart fake shell.\n'
+          'Unofficial demo, not affiliated with the Ghostty project:\n'
+          'https://github.com/AlonsoMCarlos/ghostty_dart\n',
+        ),
       }),
     }),
   );

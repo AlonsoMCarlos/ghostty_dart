@@ -1,4 +1,4 @@
-<!-- source: README.md@f14aa16f2e821f19e4a9bd8e9b9104085418493c -->
+<!-- source: README.md@218975f64b5c4c7e54712d7059fb9737ed64ab1d -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/README.md) | **Español**
 
 # ghostty_dart_xterm
@@ -29,11 +29,10 @@ pasan de `xterm` a este paquete cambiando el *import*.
 > [`COMPATIBILITY.md`](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/COMPATIBILITY.md)
 > generado, y lo que esas diferencias suponen para una aplicación está en
 > la [guía de migración](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/MIGRATING_FROM_XTERM.es.md).
+> Si vienes de la bifurcación `xterm2`, que tiene una API mayor, consulta
+> [`COMPATIBILITY_XTERM2.md`](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/COMPATIBILITY_XTERM2.md).
 
 ![TerminalView de ghostty_dart_xterm mostrando una aplicación migrada desde xterm, salida ANSI y truecolor, estilos de texto y caracteres de dibujo de cajas](https://raw.githubusercontent.com/AlonsoMCarlos/ghostty_dart/main/packages/ghostty_dart_xterm/doc/screenshot.png)
-
-Todavía no hay demo web en vivo: espera al *backend* web (wasm) de
-`ghostty_dart`.
 
 - **La API de xterm, comprobada por máquina.** Los mismos nombres de
   clases, miembros y parámetros que `xterm` 4.0.0. Un análisis con el
@@ -42,7 +41,7 @@ Todavía no hay demo web en vivo: espera al *backend* web (wasm) de
   `flutter_pty` y `dartssh2` compilan cambiando solo el *import*.
 - **El motor de Ghostty.** El análisis de secuencias, la pantalla, el
   historial, el *reflow*, la codificación de teclas (incluido el protocolo
-  de teclado de Kitty) y los informes de ratón vienen de libghostty-vt 1.0
+  de teclado de Kitty) y los informes de ratón vienen de libghostty-vt 1.1
   en lugar de un emulador en Dart.
 - **El renderizador de `ghostty_dart_flutter`.** `TerminalView` es un
   `VtTerminalView`: solo se redibujan las filas que cambiaron, desde un
@@ -53,8 +52,9 @@ Todavía no hay demo web en vivo: espera al *backend* web (wasm) de
 | Plataforma | Estado | Probado |
 |---|---|---|
 | Linux, macOS, Windows | ✅ | Tests en CI en las tres |
-| Android, iOS | ⚠️ | Aún no probado en un dispositivo |
-| Web | — | Previsto: requiere un *backend* wasm en `ghostty_dart` |
+| Android | ✅ | A mano en un móvil arm64 con Android 16: Gboard, desplazamiento y selección táctiles; no en CI |
+| iOS | ⚠️ | Aún no probado en un dispositivo |
+| Web (compilada a JavaScript y a WebAssembly) | ✅ | Pruebas en Chrome en CI |
 
 ## Inicio rápido
 
@@ -81,6 +81,10 @@ TerminalView(terminal, autofocus: true);
 terminal.dispose();
 ```
 
+En la web, añade además `await ensureVtInitialized()` en `main`, antes del
+primer `Terminal`: un navegador solo puede cargar el motor de forma
+asíncrona. En las plataformas nativas la llamada es inofensiva.
+
 [`example/lib/main.dart`](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/example/lib/main.dart)
 es el ejemplo de xterm con una shell simulada, portado: una aplicación
 completa que funciona sin pty.
@@ -102,7 +106,7 @@ notar:
   programa a pantalla completa) se lee como líneas en blanco.
 - `maxLines` es aproximado: el historial se descarta en páginas enteras,
   así que se conserva algo más.
-- Un `TerminalView` por `Terminal`, y todavía sin web.
+- Un `TerminalView` por `Terminal`.
 
 La [guía de migración](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/MIGRATING_FROM_XTERM.es.md)
 explica cada diferencia con código.
@@ -113,14 +117,14 @@ Este paquete todavía no se ha medido por sí solo. Lo que tiene debajo sí,
 frente a `xterm` 4.0.0 con los mismos flujos de bytes:
 
 - **Análisis de secuencias:** `ghostty_dart` consumió la salida de un pty
-  entre 3,3 y 7,6 veces más rápido que el más rápido de `xterm` 4.0.0 y
+  entre 5,2 y 13,5 veces más rápido que el más rápido de `xterm` 4.0.0 y
   `xterm2_core`
   ([benchmark del *parser*](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/benchmarks/README.md#results)).
   `Terminal.write` pasa por el mismo *parser*, más una notificación a los
   oyentes por bloque.
 - **Fotogramas:** la vista de `ghostty_dart_flutter`, que `TerminalView`
-  envuelve, gastó unas 23 veces menos tiempo de UI por fotograma que la de
-  `xterm` 4.0.0 cuando cambian unas pocas filas, y 3,5 veces menos con una
+  envuelve, gastó unas 27 veces menos tiempo de UI por fotograma que la de
+  `xterm` 4.0.0 cuando cambian unas pocas filas, y 4,4 veces menos con una
   pantalla completa de texto nuevo
   ([benchmark de fotogramas](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/benchmarks/README.md#frame-time-benchmark-widgets)).
   El trabajo propio del adaptador en cada fotograma (sus *hooks* de
@@ -133,20 +137,19 @@ frente a `xterm` 4.0.0 con los mismos flujos de bytes:
 
 ## Comparación
 
-Datos a 12-11-2026. `xterm` es hoy la opción madura y más usada, y este
+Datos a 24-12-2026. `xterm` es hoy la opción madura y más usada, y este
 paquete existe para conservar su API.
 
-| | `ghostty_dart_xterm` 0.1.0 | [`xterm`](https://pub.dev/packages/xterm) 4.0.0 |
+| | `ghostty_dart_xterm` | [`xterm`](https://pub.dev/packages/xterm) 4.0.0 |
 |---|---|---|
-| Motor | libghostty-vt 1.0.0, FFI | Dart puro |
-| Web | No (previsto) | Sí |
+| Motor | libghostty-vt 1.1.0, FFI y wasm | Dart puro |
+| Web | Sí, con un `await` en `main` | Sí |
 | API | La de xterm 4.0.0, con las diferencias de `COMPATIBILITY.md` | Es la API |
 | *Parser* de secuencias en Dart (`EscapeParser`, `EscapeHandler`) | No: el análisis es nativo | Sí |
 | ZModem (`zmodem.dart`) | Todavía no | Sí |
 | Depurador (`utils.dart`) | No | Sí |
 
-Si hoy necesitas la web, ZModem o el *parser* en Dart de xterm, usa
-`xterm`.
+Si hoy necesitas ZModem o el *parser* en Dart de xterm, usa `xterm`.
 
 ## Cadena de suministro
 

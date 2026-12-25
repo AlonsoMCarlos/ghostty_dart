@@ -5,12 +5,12 @@
 library;
 
 import 'dart:convert';
-import 'dart:ffi';
 import 'dart:typed_data';
 
 import '../core/core.dart';
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import 'cursor.dart';
 import 'kitty_keyboard_flags.dart';
 import 'memory.dart';
@@ -478,6 +478,19 @@ final class VtTerminal implements Finalizable {
   bool get isMouseTracking =>
       readBool(_handle.pointer, _Data.GHOSTTY_TERMINAL_DATA_MOUSE_TRACKING);
 
+  /// Whether the program wants mouse events while Shift is held, as it set
+  /// with XTSHIFTESCAPE (`CSI > Ps s`), or `null` if it has not said.
+  ///
+  /// While mouse tracking is on, terminals usually keep Shift for their own
+  /// selection. `true` asks for those events too, `false` leaves Shift to
+  /// the terminal, and `null` leaves the choice to you.
+  ///
+  /// Throws [UnsupportedError] with libghostty-vt before 1.1.0.
+  bool? get isMouseShiftCaptured => tryReadBool(
+    _handle.pointer,
+    _Data.GHOSTTY_TERMINAL_DATA_MOUSE_SHIFT_CAPTURE,
+  );
+
   /// The mouse pointer shape the program asked for with OSC 22;
   /// [MouseShape.text] initially.
   MouseShape get mouseShape => mouseShapeCodec.decode(
@@ -491,6 +504,20 @@ final class VtTerminal implements Finalizable {
       _handle.pointer,
       _Data.GHOSTTY_TERMINAL_DATA_KITTY_KEYBOARD_FLAGS,
     ),
+  );
+
+  /// Whether the program turned on xterm's `modifyOtherKeys` state 2
+  /// (`CSI > 4 ; 2 m`): it expects modified keys the legacy encoding cannot
+  /// tell apart, such as Ctrl+Enter, as `CSI 27 ; mods ; code ~`.
+  ///
+  /// `KeyEncoder.setFromTerminal` already follows it. Read it for choices of
+  /// your own, such as whether to turn on `win32Input` in
+  /// `KeyEncoder.configure`.
+  ///
+  /// Throws [UnsupportedError] with libghostty-vt before 1.1.0.
+  bool get isModifyOtherKeysState2 => readBool(
+    _handle.pointer,
+    _Data.GHOSTTY_TERMINAL_DATA_MODIFY_OTHER_KEYS_STATE_2,
   );
 
   // -------------------------------------------------------------------------

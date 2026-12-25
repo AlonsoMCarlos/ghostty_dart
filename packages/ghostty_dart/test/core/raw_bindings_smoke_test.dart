@@ -2,13 +2,15 @@
 // provided by the build hook. Exercises create -> write -> format -> free.
 
 import 'dart:convert';
-import 'dart:ffi';
 
-import 'package:ffi/ffi.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
+import 'package:ghostty_dart/src/ffi/ffi.dart';
 import 'package:test/test.dart';
 
-void main() {
+import '../support/load.dart';
+
+Future<void> main() async {
+  await loadForTest();
   test('reports a 1.x library version', () {
     expect(ghostty_version().cast<Utf8>().toDartString(), startsWith('1.'));
   });

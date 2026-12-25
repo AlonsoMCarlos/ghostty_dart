@@ -16,6 +16,7 @@ import '../seams/controller_seams.dart';
 import '../seams/read_only_seams.dart';
 import '../seams/terminal_geometry.dart';
 import '../seams/terminal_seams.dart';
+import '../selection/selection_handles.dart';
 import 'flood_pacing.dart';
 import 'terminal_semantics.dart';
 
@@ -59,15 +60,21 @@ import 'terminal_semantics.dart';
 /// soft keyboards is sent as typed. A mouse press focuses the view; a tap
 /// also shows the soft keyboard. While the program tracks the mouse,
 /// presses, motion and the wheel are reported to it (hold Shift to select
-/// instead).
+/// instead, unless the program asked for Shift too).
 ///
 /// **Hooks.** [onTerminalKey], [onTerminalText], [mouseReportFilter] and
 /// [onTerminalMouse] let an app change what reaches the program (custom
 /// key bindings, an input method of its own, mouse gating); [readOnly]
-/// views never call them. They run synchronously on the UI isolate and
-/// must not dispose [controller]. The view's actions also answer
+/// views never call them. [onTerminalScroll] lets it take over scrolling.
+/// All run synchronously on the UI isolate and must not dispose
+/// [controller]. The view's actions also answer
 /// [SelectAllTextIntent] (select everything, scrollback included), though
 /// no default shortcut sends it.
+///
+/// **Copy and paste.** To copy or paste another way (an image, a menu that
+/// asks first), put an [Actions] widget above the view with your own action
+/// for [CopySelectionTextIntent] or [PasteTextIntent]: the view uses it
+/// instead of its own, as a text field does.
 ///
 /// **Accessibility.** While an accessibility service is running, the view
 /// exposes its visible text as one semantics node labelled
@@ -96,9 +103,11 @@ class VtTerminalView extends StatefulWidget {
     this.shortcuts,
     this.onKeyEvent,
     this.textScaler,
+    this.zoom = 1,
     this.autoResize = true,
     this.cursorStyle,
     this.alwaysShowCursor = false,
+    this.cursorBlink,
     this.backgroundOpacity = 1.0,
     this.mouseCursor,
     this.keyboardType,
@@ -108,6 +117,7 @@ class VtTerminalView extends StatefulWidget {
     this.onTapUp,
     this.onSecondaryTapDown,
     this.onSecondaryTapUp,
+    this.onLongPressStart,
     this.semanticsLabel = 'Terminal',
     this.announceOutput = false,
     this.textRendering = VtTextRendering.atlas,
@@ -117,13 +127,25 @@ class VtTerminalView extends StatefulWidget {
     this.onTerminalText,
     this.mouseReportFilter,
     this.onTerminalMouse,
+    this.onTerminalScroll,
+    this.scrollPhysics,
+    this.maxProgramInertiaRows,
+    this.selectionControls,
     this.wordBoundaryCodepoints,
     this.rectangleSelection = false,
   }) : assert(
          backgroundOpacity >= 0 && backgroundOpacity <= 1,
          'backgroundOpacity must be between 0 and 1',
        ),
-       assert(cacheBudget >= 0, 'cacheBudget must not be negative');
+       assert(
+         zoom > 0 && zoom < double.infinity,
+         'zoom must be positive and finite',
+       ),
+       assert(cacheBudget >= 0, 'cacheBudget must not be negative'),
+       assert(
+         maxProgramInertiaRows == null || maxProgramInertiaRows >= 0,
+         'maxProgramInertiaRows must not be negative',
+       );
 
   /// The default [cacheBudget]: 16 MiB per view.
   static const defaultCacheBudget = RenderTerminal.defaultCacheBudget;
@@ -199,6 +221,25 @@ class VtTerminalView extends StatefulWidget {
   /// ([MediaQuery.textScalerOf]), as xterm's `textScaler` does.
   final TextScaler? textScaler;
 
+  /// The scale an ancestor (an [InteractiveViewer], a [Transform]) shows this
+  /// view at, so its text is drawn sharp at that size. It changes neither the
+  /// grid nor the size of the view: it only says at what size glyphs are
+  /// rasterised.
+  ///
+  /// A new value rasterises the visible glyphs again, so set it when a pinch
+  /// ends rather than while it moves:
+  ///
+  /// ```dart
+  /// InteractiveViewer(
+  ///   transformationController: transform,
+  ///   onInteractionEnd: (_) => setState(
+  ///     () => zoom = transform.value.getMaxScaleOnAxis(),
+  ///   ),
+  ///   child: VtTerminalView(controller: controller, zoom: zoom),
+  /// )
+  /// ```
+  final double zoom;
+
   /// Whether the view resizes the terminal to fit its size. When `false`
   /// the grid keeps the controller's size (set it with
   /// [VtTerminalController.resize]) and is drawn from the top-left; with
@@ -212,6 +253,10 @@ class VtTerminalView extends StatefulWidget {
 
   /// Draws the cursor even while the program hides it.
   final bool alwaysShowCursor;
+
+  /// Whether the cursor blinks while the view has the focus; `null`, the
+  /// default, follows the program.
+  final bool? cursorBlink;
 
   /// The opacity of the default background, from 0 (transparent, the app
   /// behind shows through) to 1. Cells with their own background colour
@@ -260,6 +305,12 @@ class VtTerminalView extends StatefulWidget {
 
   /// The release of a press passed to [onSecondaryTapDown].
   final void Function(TapUpDetails details, GridPoint cell)? onSecondaryTapUp;
+
+  /// A long press of a finger or a stylus, with its details and viewport cell,
+  /// to open a menu, for example. `null`, the default, selects the word under
+  /// it and shows the selection handles.
+  final void Function(LongPressStartDetails details, GridPoint cell)?
+  onLongPressStart;
 
   /// The label of the view's semantics node.
   final String semanticsLabel;
@@ -339,7 +390,7 @@ class VtTerminalView extends StatefulWidget {
   /// latched toolbar modifiers is sent as a key and skips this hook.
   final VtTerminalTextHook? onTerminalText;
 
-  /// Asked, while the program tracks the mouse and Shift is not held,
+  /// Asked, while the program tracks the mouse and Shift does not bypass it,
   /// whether to report each mouse press (and touch tap), wheel step and
   /// motion event; `null` reports them all. Not asked for the release of
   /// a reported press, so the program never sees a button stuck down.
@@ -362,6 +413,46 @@ class VtTerminalView extends StatefulWidget {
   /// under the pointer. Return `null` to encode and send the report as
   /// usual, or the string to send instead (empty: nothing).
   final VtTerminalMouseHook? onTerminalMouse;
+
+  /// Called with every scroll by rows before it does anything: a drag of a
+  /// finger, a stylus or a trackpad with its inertia, and the wheel. Return
+  /// `true` to consume the rows (the result does not matter for
+  /// [VtTerminalScrollPhase.start] and [VtTerminalScrollPhase.end]);
+  /// otherwise they go where they always do: wheel reports while the program
+  /// tracks the mouse, arrow keys on the alternate screen with DEC 1007, the
+  /// scrollback elsewhere.
+  ///
+  /// An app that needs time to decide consumes the rows, adds them up, and
+  /// gives them back with [VtTerminalViewState.scrollRows].
+  ///
+  /// It is also called in a [readOnly] view, which scrolls too, and not when
+  /// the scrollbar's thumb is dragged. While it is set the view claims every
+  /// vertical drag, even with nothing to scroll, so an enclosing scrollable
+  /// does not get them.
+  final VtTerminalScrollHook? onTerminalScroll;
+
+  /// How a scroll goes on after the finger lifts, applied over the physics
+  /// of the ambient [ScrollConfiguration]; `null` uses those. The content
+  /// never overscrolls. With [NeverScrollableScrollPhysics] drags do not
+  /// scroll at all, and an enclosing scrollable gets them.
+  ///
+  /// The inertia stops at a new touch, at either end of the scrollback, when
+  /// the user types, and when the scroll would change hands (a program that
+  /// starts or stops taking the wheel).
+  final ScrollPhysics? scrollPhysics;
+
+  /// The most rows the inertia of one drag sends to the program as wheel
+  /// reports or arrow keys; `null` is one screen (as many as the view has
+  /// rows), and 0 stops with the finger. The scrollback has no limit, and
+  /// neither have rows that [onTerminalScroll] consumes.
+  final int? maxProgramInertiaRows;
+
+  /// The look of the handles that a long press shows at both ends of the
+  /// selection, for example `materialTextSelectionControls` or
+  /// `cupertinoTextSelectionControls`; `null` draws drops in the cursor's
+  /// colour. [emptyTextSelectionControls] shows none. Only the handles are
+  /// used, not the toolbar.
+  final TextSelectionControls? selectionControls;
 
   /// The codepoints that end a word when a double click or a long press
   /// selects one; `null` uses libghostty's default set (whitespace and
@@ -390,6 +481,7 @@ class VtTerminalView extends StatefulWidget {
 /// ```
 class VtTerminalViewState extends State<VtTerminalView> {
   final _inputKey = GlobalKey<TerminalInputScopeState>();
+  final _pointerKey = GlobalKey<TerminalPointerScopeState>();
   late ControllerSeams _seams;
   ReadOnlyPointerSeams? _readOnlySeams;
   FocusNode? _ownFocusNode;
@@ -415,10 +507,18 @@ class VtTerminalViewState extends State<VtTerminalView> {
 
   late final _selectAllAction = _SelectAllAction(this);
 
+  /// Whether the selection was made by touch, and gets handles.
+  final _touchSelection = ValueNotifier<bool>(false);
+
+  /// The last pointer that pressed a selection handle.
+  int? _handlePointer;
+
   // A touch press that may become a tap (shows the soft keyboard).
   int? _tapPointer;
   Offset? _tapDown;
   Duration _tapDownTime = Duration.zero;
+
+  DeviceGestureSettings? _gestureSettings;
 
   FocusNode get _focusNode => widget.focusNode ?? _ownFocusNode!;
 
@@ -459,11 +559,55 @@ class VtTerminalViewState extends State<VtTerminalView> {
   /// or while the view is not laid out.
   Rect get globalCursorRect {
     final rect = cursorRect;
+    return rect == Rect.zero ? rect : _toGlobal(rect);
+  }
+
+  /// The size of one cell in the view's logical pixels (whole device pixels);
+  /// [Size.zero] before the first layout.
+  Size get cellSize => _geometry?.metrics.size ?? Size.zero;
+
+  /// The viewport cell at [globalPosition], or the nearest one when that is
+  /// outside the grid; `null` while the view is not laid out.
+  GridPoint? cellAt(Offset globalPosition) {
+    final box = _box;
+    return box == null
+        ? null
+        : _geometry?.viewportCellAt(box.globalToLocal(globalPosition));
+  }
+
+  /// The rectangle of the viewport [cell] in global coordinates, as shown (an
+  /// ancestor's scale included); [Rect.zero] while the view is not laid out.
+  /// A cell outside the grid gives the place it would have there.
+  Rect globalCellRect(GridPoint cell) {
+    final geometry = _geometry;
+    if (geometry == null) return Rect.zero;
+    return _toGlobal(geometry.cellRect(cell.x, cell.y));
+  }
+
+  RenderBox? get _box {
     final box = context.findRenderObject();
-    if (rect == Rect.zero || box is! RenderBox || !box.hasSize) {
-      return Rect.zero;
-    }
-    return rect.shift(box.localToGlobal(Offset.zero));
+    return box is RenderBox && box.hasSize ? box : null;
+  }
+
+  Rect _toGlobal(Rect local) {
+    final box = _box;
+    return box == null
+        ? Rect.zero
+        : MatrixUtils.transformRect(box.getTransformTo(null), local);
+  }
+
+  /// Scrolls by [rows] (negative towards older output) as the wheel does
+  /// over the viewport [cell], for rows that
+  /// [VtTerminalView.onTerminalScroll] consumed earlier: they go to the
+  /// program or to the scrollback, whichever it is now, without calling that
+  /// hook again. [modifiers] are the keys held, as in
+  /// [VtTerminalScrollEvent.modifiers]. Does nothing before the first layout.
+  void scrollRows(
+    int rows, {
+    GridPoint cell = const GridPoint.viewport(0, 0),
+    KeyModifiers modifiers = KeyModifiers.none,
+  }) {
+    _pointerKey.currentState?.scrollRows(rows, cell, modifiers);
   }
 
   bool get _canSelectAll => !widget.controller.isDisposed;
@@ -494,6 +638,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
       _seams = ControllerSeams(widget.controller)
         ..addListener(_onControllerChanged);
       _readOnlySeams = null;
+      _touchSelection.value = false;
       // The focus moves from one program to the other (DEC 1004); the
       // seams ignore a disposed controller.
       if (_focusNode.hasFocus && !widget.readOnly) {
@@ -545,6 +690,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
     // Children unmount first, so the Focus widget has let go of it.
     _ownFocusNode?.dispose();
     _composing.dispose();
+    _touchSelection.dispose();
     super.dispose();
   }
 
@@ -595,6 +741,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
   // A touch drag or long press does not, so scrolling and selecting never
   // pop the keyboard up.
   void _onPointerDown(PointerDownEvent event) {
+    _pointerKey.currentState?.pressed(event.pointer);
     if (event.kind == PointerDeviceKind.mouse ||
         event.kind == PointerDeviceKind.trackpad) {
       requestKeyboard();
@@ -606,18 +753,25 @@ class VtTerminalViewState extends State<VtTerminalView> {
   }
 
   void _onPointerUp(PointerUpEvent event) {
+    _pointerKey.currentState?.released(event.pointer);
     final down = _tapDown;
     final isTap =
         event.pointer == _tapPointer &&
         down != null &&
-        (event.position - down).distance < kTouchSlop &&
+        (event.position - down).distance <
+            computeHitSlop(event.kind, _gestureSettings) &&
         event.timeStamp - _tapDownTime < kLongPressTimeout;
     _tapPointer = null;
     _tapDown = null;
-    if (isTap) requestKeyboard();
+    if (isTap &&
+        event.pointer != _handlePointer &&
+        !(_pointerKey.currentState?.pressStoppedInertia ?? false)) {
+      requestKeyboard();
+    }
   }
 
   void _onPointerCancel(PointerCancelEvent event) {
+    _pointerKey.currentState?.released(event.pointer);
     _tapPointer = null;
     _tapDown = null;
   }
@@ -648,6 +802,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
         TextScaler.noScaling;
     final style = VtTerminalView.defaultTextStyle.merge(widget.textStyle);
     final metrics = _measure(style, dpr, scaler);
+    _gestureSettings = MediaQuery.maybeGestureSettingsOf(context);
     // Read on every build: a window moved to another display changes its
     // metrics, which rebuilds the view through MediaQuery.
     _seams
@@ -667,6 +822,8 @@ class VtTerminalViewState extends State<VtTerminalView> {
       onPointerDown: _onPointerDown,
       onPointerUp: _onPointerUp,
       onPointerCancel: _onPointerCancel,
+      onPointerSignal: (_) => _pointerKey.currentState?.stopInertia(),
+      onPointerPanZoomStart: (_) => _pointerKey.currentState?.stopInertia(),
       child: view,
     );
     return TerminalSemantics(
@@ -685,7 +842,9 @@ class VtTerminalViewState extends State<VtTerminalView> {
   TerminalGeometry _layout(BoxConstraints constraints, VtCellMetrics metrics) {
     final controller = widget.controller;
     final TerminalGeometry geometry;
-    if (widget.autoResize) {
+    // A view with no room yet (Android's first frame) or none left keeps the
+    // size: a program should not be told it has one cell.
+    if (widget.autoResize && !constraints.biggest.isEmpty) {
       geometry = TerminalGeometry.fit(
         constraints.biggest,
         metrics,
@@ -753,6 +912,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
       fit: StackFit.expand,
       children: [
         TerminalPointerScope(
+          key: _pointerKey,
           pointer: pointer,
           viewport: _seams,
           keys: pointerKeys,
@@ -762,7 +922,12 @@ class VtTerminalViewState extends State<VtTerminalView> {
           onTapUp: widget.onTapUp,
           onSecondaryTapDown: widget.onSecondaryTapDown,
           onSecondaryTapUp: widget.onSecondaryTapUp,
+          onLongPressStart: widget.onLongPressStart,
           reports: reports,
+          onScroll: widget.onTerminalScroll,
+          physics: widget.scrollPhysics,
+          maxProgramInertiaRows: widget.maxProgramInertiaRows,
+          touchSelection: _touchSelection,
           wordBoundaryCodepoints: widget.wordBoundaryCodepoints,
           rectangleSelection: widget.rectangleSelection,
           child: TerminalInputScope(
@@ -793,15 +958,26 @@ class VtTerminalViewState extends State<VtTerminalView> {
               geometry: geometry,
               textStyle: style,
               textScaler: scaler,
+              zoom: widget.zoom,
               focused: _focused,
               cursorHidden: _composing,
               cursorStyle: widget.cursorStyle,
               alwaysShowCursor: widget.alwaysShowCursor,
+              cursorBlink: widget.cursorBlink,
               backgroundOpacity: widget.backgroundOpacity,
               textRendering: widget.textRendering,
               cacheBudget: widget.cacheBudget,
             ),
           ),
+        ),
+        TerminalSelectionHandles(
+          source: _seams,
+          pointer: pointer,
+          viewport: _seams,
+          geometry: geometry,
+          active: _touchSelection,
+          controls: widget.selectionControls,
+          onPointerDown: (event) => _handlePointer = event.pointer,
         ),
         TerminalScrollbar(
           viewport: _seams,
@@ -810,6 +986,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
           keys: pointerKeys,
           text: pointerText,
           reports: reports,
+          onScroll: widget.onTerminalScroll,
         ),
       ],
     );

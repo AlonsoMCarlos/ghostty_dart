@@ -88,8 +88,10 @@ class TerminalCopyAction extends Action<CopySelectionTextIntent> {
 }
 
 /// [CopyIfSelectedIntent]'s action: disabled while nothing is selected, so
-/// the key falls through to the program. Never exported.
-class TerminalCopyIfSelectedAction extends Action<CopyIfSelectedIntent> {
+/// the key falls through to the program. Copies through
+/// [CopySelectionTextIntent], so an app that replaces that action gets this
+/// key too. Never exported.
+class TerminalCopyIfSelectedAction extends ContextAction<CopyIfSelectedIntent> {
   /// Copies [text]'s selection, if any.
   TerminalCopyIfSelectedAction(this.text);
 
@@ -97,11 +99,12 @@ class TerminalCopyIfSelectedAction extends Action<CopyIfSelectedIntent> {
   TerminalTextSink text;
 
   @override
-  bool isEnabled(CopyIfSelectedIntent intent) =>
+  bool isEnabled(CopyIfSelectedIntent intent, [BuildContext? context]) =>
       !text.isDisposed && text.selectedText != null;
 
   @override
-  Future<void> invoke(CopyIfSelectedIntent intent) => _copy(text);
+  Object? invoke(CopyIfSelectedIntent intent, [BuildContext? context]) =>
+      Actions.invoke(context!, CopySelectionTextIntent.copy);
 }
 
 /// Keeps a paste in order with the keys typed around it. Never exported.

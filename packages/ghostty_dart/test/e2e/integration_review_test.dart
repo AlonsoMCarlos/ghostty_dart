@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 
 /// Every kind of packed cell: text, wide + spacer, grapheme, palette and
@@ -17,7 +18,8 @@ const _cells =
     '\x1b[1"qprot\x1b[0"q \x1b]8;;https://x.test\x1b\\ln\x1b]8;;\x1b\\\r\n'
     '\x1b]133;A\x07\$ \x1b]133;B\x07cmd\x1b]133;C\x07\r\nout';
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   test('PackedCell decodes identically for RenderRow and GridRef', () {
     withTerminal(16, 6, (terminal) {
       writeText(terminal, _cells);

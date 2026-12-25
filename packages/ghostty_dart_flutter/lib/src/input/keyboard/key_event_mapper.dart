@@ -53,7 +53,9 @@ bool _isApple(TargetPlatform platform) =>
 /// Turns Flutter [KeyEvent]s into [VtKeyEvent]s (ADR 0011, Input). Never
 /// exported.
 ///
-/// - The key is the **physical** key ([vtKeyForPhysicalKey]).
+/// - The key is the **physical** key ([vtKeyForEvent]), falling back to the
+///   logical key when the physical key has no USB HID usage (Android virtual
+///   keyboards and `adb shell input`).
 /// - The modifiers come from [HardwareKeyboard], with the right-side bits
 ///   and Caps/Num Lock.
 /// - **AltGr** (never on Apple platforms) removes Ctrl and Alt, so
@@ -205,7 +207,7 @@ final class KeyEventMapper {
         unshifted != 0 &&
         text != String.fromCharCode(unshifted);
     return VtKeyEvent(
-      key: vtKeyForPhysicalKey(event.physicalKey),
+      key: vtKeyForEvent(event),
       action: action,
       modifiers: modifiers,
       consumedModifiers: shiftConsumed ? KeyModifiers.shift : KeyModifiers.none,
@@ -230,11 +232,10 @@ final class KeyEventMapper {
 
   /// The codepoint of [key] when it is a Unicode logical key, else 0.
   static int unshiftedCodepointOf(LogicalKeyboardKey key) {
-    if (key.keyId & LogicalKeyboardKey.planeMask !=
-        LogicalKeyboardKey.unicodePlane) {
-      return 0;
-    }
-    final codepoint = key.keyId & LogicalKeyboardKey.valueMask;
+    // The Unicode plane is plane 0: the ids up to valueMask. Not a mask, as
+    // JavaScript's bitwise operators drop the plane (they keep 32 bits).
+    final codepoint = key.keyId;
+    if (codepoint > LogicalKeyboardKey.valueMask) return 0;
     // Flutter's Unicode plane holds lowercase letters; keep controls out.
     return codepoint < 0x20 || codepoint == 0x7F ? 0 : codepoint;
   }

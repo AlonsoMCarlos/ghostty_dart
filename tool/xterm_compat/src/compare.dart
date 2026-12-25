@@ -1,10 +1,11 @@
-// Compares xterm's API (the snapshot) with the adapter's and merges the
-// hand-kept status file into one status per symbol and member.
+// Compares a reference's API (the snapshot; "xterm" below) with the adapter's
+// and merges the hand-kept status file into one status per symbol and member.
 //
-// Status file (tool/xterm_compat/status.json): `entries` maps a key to
-// `{"status": "differs" | "missing" | "wont", "reason": "..."}`. A key is a
+// Status file (tool/xterm_compat/status*.json): `entries` maps a key to
+// `{"status": "differs" | "missing" | "wont" | "same", "reason": "..."}`. A key is a
 // library (`zmodem.dart`), a symbol (`Terminal`) or a member
-// (`Terminal.write`; `Terminal.new` is the unnamed constructor).
+// (`Terminal.write`; `Terminal.new` is the unnamed constructor). `groups`
+// lists objects with the same two fields and `keys`: every key gets that entry.
 //
 // Rules, applied per row:
 // - A present member that matches xterm is ✅. Its own `differs` entry turns
@@ -16,9 +17,12 @@
 //   `missing`/`wont` entry of its symbol, else of its library, else the
 //   default: ❌ "planned". Its own `differs` entry (written ahead by the task
 //   that ports it) keeps it ❌ and shows the reason.
-// - Errors (the check fails): a key that names nothing in xterm's API, a
-//   `missing`/`wont` entry on something that exists (stale), an unknown
-//   status or field, an empty reason.
+// - Errors (the check fails): a key that names nothing in xterm's API, a key
+//   given twice, a `missing`/`wont` entry on something that exists (stale), an
+//   unknown status or field, an empty reason.
+// - Entries inherited from another reference's file fill in for the keys the
+//   file does not have. They are checked where they are kept. A `same` entry
+//   cancels an inherited `differs` that does not hold for this reference.
 
 import 'dart:convert';
 
@@ -62,32 +66,48 @@ Map<String, StatusEntry> parseStatus(String text) {
   }
   final problems = <String>[
     for (final key in json.keys)
-      if (key != 'comment' && key != 'entries')
+      if (key != 'comment' && key != 'entries' && key != 'groups')
         'status file: unknown top-level field "$key"',
   ];
   final entries = <String, StatusEntry>{};
-  for (final MapEntry(:key, :value)
-      in (json['entries']! as Map<String, Object?>).entries) {
+  final groups = json['groups'] ?? const <Object?>[];
+  if (groups is! List<Object?>) {
+    throw StatusError(['status file: "groups" is not a list']);
+  }
+  final all = <(String, Object?, Set<String>)>[
+    for (final MapEntry(:key, :value)
+        in (json['entries']! as Map<String, Object?>).entries)
+      (key, value, const {'status', 'reason'}),
+    for (final (i, group) in groups.indexed)
+      if (group case {'keys': final List<Object?> keys} when keys.isNotEmpty)
+        for (final key in keys)
+          ('$key', group, const {'status', 'reason', 'keys'})
+      else
+        ('groups[$i]', null, const {}),
+  ];
+  for (final (key, value, fields) in all) {
     if (value is! Map<String, Object?>) {
       problems.add('$key: expected {"status": ..., "reason": ...}');
       continue;
     }
+    if (entries.containsKey(key)) problems.add('$key: given twice');
     final status = switch (value['status']) {
       'differs' => Status.differs,
       'missing' => Status.missing,
       'wont' => Status.wont,
+      'same' => Status.same,
       _ => null,
     };
     final reason = value['reason'];
     if (status == null) {
       problems.add(
-        '$key: status "${value['status']}" is not differs, missing or wont',
+        '$key: status "${value['status']}" is not differs, missing, wont or same',
       );
     }
     if (reason is! String || reason.trim().isEmpty) {
       problems.add('$key: needs a non-empty "reason"');
     }
-    final extra = value.keys.toSet().difference({'status', 'reason'});
+    final extra = value.keys.toSet().difference(fields);
     if (extra.isNotEmpty) problems.add('$key: unknown fields $extra');
     if (status != null && reason is String) {
       entries[key] = StatusEntry(status, reason.trim());
@@ -126,13 +146,16 @@ final class Comparison {
   final Map<String, String> additions;
 }
 
-/// Compares [xterm] with [ours] and merges [status]. Throws [StatusError]
-/// listing every problem.
+/// Compares [xterm], called [them] in the notes, with [ours] and merges [status], and [inherited] for the
+/// keys that [status] does not have. Throws [StatusError] listing every
+/// problem.
 Comparison compare(
   ApiModel xterm,
   ApiModel ours,
-  Map<String, StatusEntry> status,
-) {
+  Map<String, StatusEntry> status, {
+  Map<String, StatusEntry> inherited = const {},
+  String them = 'xterm',
+}) {
   final problems = <String>[];
   final known = <String>{...libraryOrder};
   final rows = <Row>[];
@@ -147,7 +170,11 @@ Comparison compare(
     required List<String> cascade,
   }) {
     final key = member == null ? symbol.name : '${symbol.name}.${member.name}';
-    final exact = status[key];
+    final cancels = status[key]?.status == Status.same;
+    if (cancels && !(present && inherited[key]?.status == Status.differs)) {
+      problems.add('$key: "same" cancels no inherited "differs"');
+    }
+    final exact = cancels ? null : status[key] ?? inherited[key];
     Row row(Status s, String note) =>
         Row(symbol: symbol, member: member, status: s, note: note);
     String join(Iterable<String> parts) =>
@@ -165,7 +192,7 @@ Comparison compare(
             : row(exact.status, exact.reason);
       }
       for (final c in cascade) {
-        final entry = status[c];
+        final entry = status[c] ?? inherited[c];
         if (entry != null && entry.status != Status.differs) {
           return row(entry.status, entry.reason);
         }
@@ -200,7 +227,7 @@ Comparison compare(
         x,
         null,
         present: o != null,
-        diffs: o == null ? const [] : symbolDiffs(x, o),
+        diffs: o == null ? const [] : symbolDiffs(x, o, them),
         notes: const [],
         cascade: libCascade,
       ),
@@ -211,10 +238,10 @@ Comparison compare(
       final om = o?.members[m];
       final flagNote = xm.flags.isEmpty
           ? <String>[]
-          : ['xterm: ${xm.flags.map((f) => '@$f').join(' ')}'];
+          : ['$them: ${xm.flags.map((f) => '@$f').join(' ')}'];
       final (diffs, notes) = om == null
           ? (const <String>[], const <String>[])
-          : memberDiffs(xm, om);
+          : memberDiffs(xm, om, them);
       rows.add(
         resolve(
           x,
@@ -230,7 +257,7 @@ Comparison compare(
 
   for (final key in status.keys) {
     if (!known.contains(key)) {
-      problems.add('$key: names nothing in xterm 4.0.0\'s API (typo?)');
+      problems.add('$key: names nothing in the reference\'s API (typo?)');
     }
   }
   if (problems.isNotEmpty) throw StatusError(problems);
@@ -275,10 +302,10 @@ Comparator<String> _memberOrder(ApiSymbol s) => (a, b) {
 String _code(Object? s) => '`$s`';
 
 /// Differences of a symbol's declaration that break xterm callers.
-List<String> symbolDiffs(ApiSymbol x, ApiSymbol o) {
+List<String> symbolDiffs(ApiSymbol x, ApiSymbol o, String them) {
   final diffs = <String>[];
   if (x.kind != o.kind) {
-    diffs.add('is a ${o.kind} (xterm: ${x.kind})');
+    diffs.add('is a ${o.kind} ($them: ${x.kind})');
     return diffs;
   }
   for (final lib in x.libraries) {
@@ -288,14 +315,14 @@ List<String> symbolDiffs(ApiSymbol x, ApiSymbol o) {
   if (xs['typeParameters'] != os['typeParameters']) {
     diffs.add(
       'type parameters ${_code(os['typeParameters'])} '
-      '(xterm: ${_code(xs['typeParameters'])})',
+      '($them: ${_code(xs['typeParameters'])})',
     );
   }
   final xMods = ((xs['modifiers'] as List<Object?>?) ?? const []).toSet();
   final oMods = ((os['modifiers'] as List<Object?>?) ?? const []).toSet();
   for (final mod in ['abstract', 'sealed', 'base', 'interface', 'final']) {
     if (oMods.contains(mod) && !xMods.contains(mod)) {
-      diffs.add('is $mod (xterm: not)');
+      diffs.add('is $mod ($them: not)');
     }
   }
   if (xMods.contains('mixin') && !oMods.contains('mixin')) {
@@ -308,11 +335,11 @@ List<String> symbolDiffs(ApiSymbol x, ApiSymbol o) {
   }
   for (final field in ['on', 'aliased', 'type']) {
     if (xs[field] != os[field]) {
-      diffs.add('$field ${_code(os[field])} (xterm: ${_code(xs[field])})');
+      diffs.add('$field ${_code(os[field])} ($them: ${_code(xs[field])})');
     }
   }
   if (x.kind == 'function') {
-    final (d, _) = _executableDiffs(xs, os);
+    final (d, _) = _executableDiffs(xs, os, them);
     diffs.addAll(d);
   }
   if (x.kind == 'variable') {
@@ -323,11 +350,15 @@ List<String> symbolDiffs(ApiSymbol x, ApiSymbol o) {
 }
 
 /// (differences that break xterm callers, additive notes) of a member.
-(List<String>, List<String>) memberDiffs(ApiMember x, ApiMember o) {
+(List<String>, List<String>) memberDiffs(
+  ApiMember x,
+  ApiMember o,
+  String them,
+) {
   final diffs = <String>[];
   final notes = <String>[];
   if (x.kind != o.kind) {
-    diffs.add('is a ${o.kind} (xterm: ${x.kind})');
+    diffs.add('is a ${o.kind} ($them: ${x.kind})');
     return (diffs, notes);
   }
   final xs = x.sig, os = o.sig;
@@ -337,13 +368,13 @@ List<String> symbolDiffs(ApiSymbol x, ApiSymbol o) {
   switch (x.kind) {
     case 'value':
       if (xs['index'] != os['index']) {
-        diffs.add('index ${os['index']} (xterm: ${xs['index']})');
+        diffs.add('index ${os['index']} ($them: ${xs['index']})');
       }
     case 'property':
       if (xs['get'] == true && os['get'] != true) diffs.add('no getter');
       if (xs['set'] == true && os['set'] != true) diffs.add('read-only');
       if (xs['type'] != os['type']) {
-        diffs.add('type ${_code(os['type'])} (xterm: ${_code(xs['type'])})');
+        diffs.add('type ${_code(os['type'])} ($them: ${_code(xs['type'])})');
       }
       if (xs['set'] == true &&
           os['set'] == true &&
@@ -356,11 +387,15 @@ List<String> symbolDiffs(ApiSymbol x, ApiSymbol o) {
       if (xs['factory'] != true && os['factory'] == true) {
         diffs.add('factory (cannot be a super constructor)');
       }
-      final (d, n) = _paramDiffs(xs['params']! as List, os['params']! as List);
+      final (d, n) = _paramDiffs(
+        xs['params']! as List,
+        os['params']! as List,
+        them,
+      );
       diffs.addAll(d);
       notes.addAll(n);
     default:
-      final (d, n) = _executableDiffs(xs, os);
+      final (d, n) = _executableDiffs(xs, os, them);
       diffs.addAll(d);
       notes.addAll(n);
   }
@@ -370,27 +405,36 @@ List<String> symbolDiffs(ApiSymbol x, ApiSymbol o) {
 (List<String>, List<String>) _executableDiffs(
   Map<String, Object?> xs,
   Map<String, Object?> os,
+  String them,
 ) {
   final diffs = <String>[];
   if (xs['returns'] != os['returns']) {
     diffs.add(
-      'returns ${_code(os['returns'])} (xterm: ${_code(xs['returns'])})',
+      'returns ${_code(os['returns'])} ($them: ${_code(xs['returns'])})',
     );
   }
   if (xs['typeParameters'] != os['typeParameters']) {
     diffs.add(
       'type parameters ${_code(os['typeParameters'])} '
-      '(xterm: ${_code(xs['typeParameters'])})',
+      '($them: ${_code(xs['typeParameters'])})',
     );
   }
-  final (d, n) = _paramDiffs(xs['params']! as List, os['params']! as List);
+  final (d, n) = _paramDiffs(
+    xs['params']! as List,
+    os['params']! as List,
+    them,
+  );
   return ([...diffs, ...d], n);
 }
 
 String _normalize(Object? code) =>
     code == null ? '' : (code as String).replaceAll(RegExp(r'\s+'), '');
 
-(List<String>, List<String>) _paramDiffs(List<Object?> xp, List<Object?> op) {
+(List<String>, List<String>) _paramDiffs(
+  List<Object?> xp,
+  List<Object?> op,
+  String them,
+) {
   final diffs = <String>[];
   final notes = <String>[];
   final x = xp.cast<Map<String, Object?>>();
@@ -408,17 +452,17 @@ String _normalize(Object? code) =>
     Map<String, Object?> b,
   ) {
     if (a['kind'] != b['kind']) {
-      diffs.add('$label is ${b['kind']} (xterm: ${a['kind']})');
+      diffs.add('$label is ${b['kind']} ($them: ${a['kind']})');
     }
     if (a['type'] != b['type']) {
       diffs.add(
-        '$label has type ${_code(b['type'])} (xterm: ${_code(a['type'])})',
+        '$label has type ${_code(b['type'])} ($them: ${_code(a['type'])})',
       );
     }
     if (_normalize(a['default']) != _normalize(b['default'])) {
       diffs.add(
         '$label defaults to ${_code(b['default'] ?? 'null')} '
-        '(xterm: ${_code(a['default'] ?? 'null')})',
+        '($them: ${_code(a['default'] ?? 'null')})',
       );
     }
   }

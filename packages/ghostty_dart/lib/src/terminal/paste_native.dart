@@ -3,14 +3,12 @@
 library;
 
 import 'dart:convert';
-import 'dart:ffi';
 import 'dart:typed_data';
-
-import 'package:ffi/ffi.dart';
 
 import '../core/internal.dart';
 import '../core/result.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import 'paste.dart';
 
 const _operation = 'ghostty_terminal_paste';

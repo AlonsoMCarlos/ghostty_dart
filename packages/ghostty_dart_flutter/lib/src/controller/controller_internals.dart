@@ -4,7 +4,6 @@
 library;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart';
 import 'package:ghostty_dart/ghostty_dart.dart';
 
 import 'terminal_controller.dart';
@@ -52,7 +51,11 @@ abstract interface class ControllerInternals {
   /// The live highlights on the active screen whose ends are both known,
   /// as screen points with `start` before `end`, in creation order. Empty
   /// (and cheap) when there are none.
-  List<({Color color, GridPoint start, GridPoint end})> screenHighlights();
+  List<({VtTerminalHighlight highlight, GridPoint start, GridPoint end})>
+  screenHighlights();
+
+  /// Counts the calls that sent user input: keys, text and pastes.
+  int get userInputs;
 
   /// Whether a timer for the next Kitty graphics animation frame is
   /// pending (ADR 0014); `false` while nothing animates.

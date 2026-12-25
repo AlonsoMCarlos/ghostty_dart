@@ -15,14 +15,13 @@
 library;
 
 import 'dart:convert';
-import 'dart:ffi';
-import 'dart:typed_data';
-
-import 'package:ffi/ffi.dart';
 
 import '../core/color.dart';
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
+import '../ffi/wide_ints.dart';
+import 'cell_list.dart';
 import 'render_enums.dart';
 
 /// Canonical bit layout of a packed cell (libghostty-vt 1.0.0 manifest).
@@ -62,10 +61,10 @@ abstract final class CellBits {
   static const wideMask = 0x3;
 
   /// `protected` flag.
-  static const protectedBit = 1 << 44;
+  static const protectedShift = 44;
 
   /// `hyperlink` flag.
-  static const hyperlinkBit = 1 << 45;
+  static const hyperlinkShift = 45;
 
   /// `semantic_content` (`GhosttyCellSemanticContent`, 2 bits).
   static const semanticShift = 46;
@@ -90,6 +89,10 @@ abstract final class CellBits {
 /// with shifts and masks. A zero-cost view over the 64-bit value: the one
 /// decoder shared by render rows and grid references.
 ///
+/// The layout only uses the low 48 bits, so a cell also fits the ints of code
+/// compiled to JavaScript, which are doubles. Shifts and masks work on 32
+/// bits there: [_field] reads the fields that reach further.
+///
 /// Only meaningful for canonical bits: a raw native cell when
 /// [nativeCellLayoutIsCanonical], else the output of [CellTranscoder].
 extension type const PackedCell(int bits) {
@@ -107,21 +110,20 @@ extension type const PackedCell(int bits) {
   int get codepoint => hasCodepoint ? _content & CellBits.codepointMask : 0;
 
   /// The style id; 0 is the default style. Only meaningful within one row.
-  int get styleId => bits >> CellBits.styleIdShift & CellBits.styleIdMask;
+  int get styleId => _field(CellBits.styleIdShift, CellBits.styleIdMask);
 
   /// Whether the cell is narrow, wide or a spacer.
-  CellWidth get width =>
-      _widths[bits >> CellBits.wideShift & CellBits.wideMask];
+  CellWidth get width => _widths[_field(CellBits.wideShift, CellBits.wideMask)];
 
   /// Whether the cell is part of an OSC 8 hyperlink.
-  bool get hasHyperlink => bits & CellBits.hyperlinkBit != 0;
+  bool get hasHyperlink => _field(CellBits.hyperlinkShift, 1) != 0;
 
   /// Whether the cell is protected from erasing (DECSCA / SPA).
-  bool get isProtected => bits & CellBits.protectedBit != 0;
+  bool get isProtected => _field(CellBits.protectedShift, 1) != 0;
 
   /// The shell content kind (OSC 133).
   CellSemanticContent get semanticContent =>
-      _semantics[bits >> CellBits.semanticShift & CellBits.semanticMask];
+      _semantics[_field(CellBits.semanticShift, CellBits.semanticMask)];
 
   /// The colour of a colour-only cell, or `null` when the cell has text
   /// (its background then comes from its style). Palette colours are
@@ -137,7 +139,21 @@ extension type const PackedCell(int bits) {
   };
 
   int get _content => bits >> CellBits.contentShift;
+
+  @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
+  int _field(int shift, int mask) =>
+      (_isJavaScript
+          ? bits ~/ (_highUnit * (1 << shift - 24))
+          : bits >> shift) &
+      mask;
 }
+
+/// Whether ints are JavaScript numbers.
+const _isJavaScript = identical(0, 0.0);
+
+/// 2^24: with it, every shift of the high fields stays below 32 bits.
+const _highUnit = 0x1000000;
 
 // Lookup tables indexed by the raw 2-bit fields: cheaper than the codecs on
 // the hot path. Valid because [cellLayoutMatchesManifest] pins these enums'
@@ -312,16 +328,16 @@ final class CellTranscoder {
 
   /// Transcodes [length] native cells at [source] into [target]
   /// (canonical layout). [target] must hold at least [length] values.
-  void transcode(Pointer<Uint64> source, int length, Uint64List target) {
+  void transcode(Pointer<Uint64> source, int length, CellList target) {
     for (var x = 0; x < length; x++) {
-      target[x] = _transcodeOne(source[x]);
+      target[x] = _transcodeOne(source + x);
     }
   }
 
-  int _transcodeOne(int cell) {
+  int _transcodeOne(Pointer<Uint64> cell) {
     _slots.asTypedList(_count * _slotSize).fillRange(0, _count * _slotSize, 0);
     checkResult(
-      ghostty_cell_get_multi(cell, _count, _keys, _values, nullptr),
+      cellGetMulti(cell, _count, _keys, _values),
       'ghostty_cell_get_multi',
     );
     final tag = _u32(_tagSlot) & CellBits.tagMask;
@@ -339,14 +355,25 @@ final class CellTranscoder {
       _ => _u32(_codepointSlot) & CellBits.codepointMask,
     };
     final styleId = (_slots + _styleIdSlot * _slotSize).cast<Uint16>().value;
-    return tag |
-        content << CellBits.contentShift |
-        styleId << CellBits.styleIdShift |
-        (_u32(_wideSlot) & CellBits.wideMask) << CellBits.wideShift |
-        (_flag(_protectedSlot) ? CellBits.protectedBit : 0) |
-        (_flag(_hyperlinkSlot) ? CellBits.hyperlinkBit : 0) |
-        (_u32(_semanticSlot) & CellBits.semanticMask) << CellBits.semanticShift;
+    final high =
+        _u32(_wideSlot) & CellBits.wideMask |
+        (_flag(_protectedSlot) ? 1 << _protectedInHigh : 0) |
+        (_flag(_hyperlinkSlot) ? 1 << _hyperlinkInHigh : 0) |
+        (_u32(_semanticSlot) & CellBits.semanticMask) << _semanticInHigh;
+    // Sums of products, not shifts, which JavaScript cuts to 32 bits.
+    return (tag | content << CellBits.contentShift) +
+        styleId * _styleIdUnit +
+        high * _highFieldsUnit;
   }
+
+  /// 2^[CellBits.styleIdShift] and 2^[CellBits.wideShift].
+  static const _styleIdUnit = 0x4000000;
+  static const _highFieldsUnit = 0x40000000000;
+
+  // The fields above the style id, counted from the `wide` field.
+  static const _protectedInHigh = CellBits.protectedShift - CellBits.wideShift;
+  static const _hyperlinkInHigh = CellBits.hyperlinkShift - CellBits.wideShift;
+  static const _semanticInHigh = CellBits.semanticShift - CellBits.wideShift;
 
   // Each slot holds its key's documented type: a uint32_t codepoint, 4-byte
   // enums, a uint16_t style id and 1-byte bools.
@@ -354,10 +381,14 @@ final class CellTranscoder {
 
   bool _flag(int slot) => _slots[slot * _slotSize] != 0;
 
-  int _background(int cell, int key, int Function(Pointer<Uint8> p) read) {
+  int _background(
+    Pointer<Uint64> cell,
+    int key,
+    int Function(Pointer<Uint8> p) read,
+  ) {
     final out = _slots + _colorSlot * _slotSize;
     out.cast<Uint64>().value = 0;
-    checkResult(ghostty_cell_get(cell, key, out.cast()), 'ghostty_cell_get');
+    checkResult(cellGet(cell, key, out.cast()), 'ghostty_cell_get');
     return read(out);
   }
 

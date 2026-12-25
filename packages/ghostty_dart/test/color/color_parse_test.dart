@@ -1,13 +1,13 @@
-import 'dart:ffi';
-
-import 'package:ffi/ffi.dart';
-
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart/src/core/internal.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
+import 'package:ghostty_dart/src/ffi/ffi.dart';
 import 'package:test/test.dart';
 
-void main() {
+import '../support/load.dart';
+
+Future<void> main() async {
+  await loadForTest();
   group('parseColor', () {
     test('accepts every syntax Ghostty accepts', () {
       expect(parseColor('#abc'), const RgbColor(0xaa, 0xbb, 0xcc));

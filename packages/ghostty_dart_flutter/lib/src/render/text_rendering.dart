@@ -33,11 +33,10 @@ enum VtTextRendering {
   /// Choose it for exact paragraph shaping: fonts whose glyphs change by
   /// context even with ligatures and contextual alternates turned off
   /// (seen with JetBrains Mono's grave accent after a letter), the exact
-  /// per-colour coverage of the platform's text rasteriser, a view that is
-  /// shown scaled (atlas glyphs are images at the device pixel ratio and
-  /// are resampled under a scale transform, while paragraphs are
-  /// rasterised at the final scale), or to rule out the atlas while
-  /// debugging a rendering difference. Every screen of new text costs a
+  /// per-colour coverage of the platform's text rasteriser, a view whose
+  /// scale animates (paragraphs are rasterised at every scale, atlas glyphs
+  /// at `VtTerminalView.zoom`), or to rule out the atlas while debugging a
+  /// rendering difference. Every screen of new text costs a
   /// paragraph layout per changed row.
   paragraphs,
 }

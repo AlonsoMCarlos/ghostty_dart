@@ -3,10 +3,11 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:ghostty_dart/ghostty_dart.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
 import 'package:ghostty_dart/src/snapshot/snapshot_progress.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 
 final _skip = libghosttyVtBuildInfo.supports(VtFeature.snapshot)
@@ -57,7 +58,8 @@ Uint8List _flipByte(Uint8List bytes, int index) {
   return copy;
 }
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('round trip', skip: _skip, () {
     test('restores text, styles, cursor, title, modes and scrollback', () {
       final restored = _decode(_richSnapshot());
