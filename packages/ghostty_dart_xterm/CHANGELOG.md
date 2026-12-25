@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.6](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_xterm-v0.1.5...ghostty_dart_xterm-v0.1.6) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ghostty_dart_xterm:** show scrollback in a box taller than the grid ([aea2038](https://github.com/AlonsoMCarlos/ghostty_dart/commit/aea2038ec77517f30c5953d489949b1072390fbe))
+
 ## [0.1.5](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_xterm-v0.1.4...ghostty_dart_xterm-v0.1.5) (2026-12-25)
 
 
