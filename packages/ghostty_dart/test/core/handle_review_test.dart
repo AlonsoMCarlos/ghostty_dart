@@ -1,8 +1,8 @@
-import 'dart:ffi';
-
-import 'package:ffi/ffi.dart';
 import 'package:ghostty_dart/src/core/internal.dart';
+import 'package:ghostty_dart/src/ffi/ffi.dart';
 import 'package:test/test.dart';
+
+import '../support/load.dart';
 
 final _mallocFinalizer = NativeFinalizer(malloc.nativeFree);
 
@@ -21,7 +21,8 @@ NativeHandle<Uint8> _handle(
   finalizer: _mallocFinalizer,
 );
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   test('owner disposed while a dependent is in its own use (owner idle)', () {
     final log = <String>[];
     final owner = _handle(log, 'O');

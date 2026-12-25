@@ -1,16 +1,17 @@
-import 'dart:ffi';
-
-import 'package:ffi/ffi.dart';
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart/src/core/internal.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
+import 'package:ghostty_dart/src/ffi/ffi.dart';
+import 'package:ghostty_dart/src/ffi/wide_ints.dart';
 import 'package:ghostty_dart/src/grid/grid_enums.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 import 'grid_test_support.dart';
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('VtTerminalGrid.gridRef', () {
     test('reads the text and width of cells', () {
       withTerminal(10, 3, (t) {
@@ -478,11 +479,10 @@ GridCell _oracleCell(VtTerminal t, int x, int y) => using((arena) {
   );
   final cellOut = arena<Uint64>();
   checkResult(ghostty_grid_ref_cell(ref, cellOut), 'ghostty_grid_ref_cell');
-  final cell = cellOut.value;
   final out = arena<Uint64>();
   int read(int key) {
     out.value = 0;
-    checkResult(ghostty_cell_get(cell, key, out.cast()), 'ghostty_cell_get');
+    checkResult(cellGet(cellOut, key, out.cast()), 'ghostty_cell_get');
     return out.value;
   }
 

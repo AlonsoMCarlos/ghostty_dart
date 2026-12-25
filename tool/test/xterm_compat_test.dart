@@ -16,6 +16,7 @@ import '../xterm_compat/src/compare.dart';
 import '../xterm_compat/src/extract.dart';
 import '../xterm_compat/src/model.dart';
 import '../xterm_compat/src/pin.dart';
+import '../xterm_compat/src/reference.dart';
 
 var _passed = 0;
 final _failed = <String>[];
@@ -120,7 +121,7 @@ Future<(ApiModel, Directory)> _package(
   final model = await extractApi(
     analysisRoot: dir.path,
     libraries: _libs(dir),
-    ownUriPrefix: Uri.directory('${dir.path}/lib').toString(),
+    ownUriPrefixes: [Uri.directory('${dir.path}/lib').toString()],
     // The reference side (the snapshot) leaves out what Object declares.
     keepForeign: !reference,
   );
@@ -158,6 +159,14 @@ sdks:
   dart: ">=3.11.0 <4.0.0"
 ''';
 
+/// [xtermPin] with another `lib/` hash.
+PackagePin _xtermWith(String libSha256) => PackagePin(
+  xtermPin.name,
+  xtermPin.version,
+  archiveSha256: xtermPin.archiveSha256,
+  libSha256: libSha256,
+);
+
 /// A fake workspace: pubspec.lock, a package config resolving xterm to
 /// `<cache>/xterm-4.0.0` and one file in its lib/.
 Directory _workspace({
@@ -181,7 +190,7 @@ Future<void> main() async {
   // --- pinning ---------------------------------------------------------------
 
   await test('lock check accepts the pinned xterm entry', () async {
-    checkLock(_lockStanza);
+    checkLock(_lockStanza, xtermPin);
   });
 
   await test(
@@ -196,7 +205,10 @@ Future<void> main() async {
         ),
         _lockStanza.replaceFirst('  xterm:', '  xterm2:'),
       ]) {
-        await expectThrows<PinError>(() => checkLock(bad), 'a bad lock entry');
+        await expectThrows<PinError>(
+          () => checkLock(bad, xtermPin),
+          'a bad lock entry',
+        );
       }
     },
   );
@@ -223,29 +235,29 @@ Future<void> main() async {
   );
 
   await test(
-    'verifyXterm passes on matching pins and fails on a tampered tree',
+    'verifyPackage passes on matching pins and fails on a tampered tree',
     () async {
       final root = _workspace();
       final good = libTreeSha256(
         Directory('${root.path}/cache/xterm-4.0.0/lib'),
       );
-      verifyXterm(root.path, libSha256: good);
+      verifyPackage(root.path, _xtermWith(good));
       File(
         '${root.path}/cache/xterm-4.0.0/lib/extra.dart',
       ).writeAsStringSync('// planted\n');
       await expectThrows<PinError>(
-        () => verifyXterm(root.path, libSha256: good),
+        () => verifyPackage(root.path, _xtermWith(good)),
         'an extra file in lib/',
       );
     },
   );
 
   await test(
-    'verifyXterm fails when the package config points elsewhere',
+    'verifyPackage fails when the package config points elsewhere',
     () async {
       final root = _workspace(dirName: 'xterm-4.0.1');
       await expectThrows<PinError>(
-        () => verifyXterm(root.path, libSha256: 'x'),
+        () => verifyPackage(root.path, _xtermWith('x')),
         'a different xterm directory',
       );
     },
@@ -253,14 +265,21 @@ Future<void> main() async {
 
   await test('the real pins are the archive sha256 in pubspec.lock', () async {
     final lock = File('pubspec.lock').readAsStringSync();
-    checkLock(lock);
+    for (final reference in references) {
+      for (final pin in reference.pins) {
+        checkLock(lock, pin);
+      }
+    }
   });
 
   await test('a snapshot taken under other pins is refused', () async {
-    final text = encodeSnapshot(ApiModel({}));
-    decodeSnapshot(text);
+    final text = encodeSnapshot(ApiModel({}), xterm);
+    decodeSnapshot(text, xterm);
     await expectThrows<PinError>(
-      () => decodeSnapshot(text.replaceFirst(xtermLibSha256, '0' * 64)),
+      () => decodeSnapshot(
+        text.replaceFirst(xtermPin.libSha256, '0' * 64),
+        xterm,
+      ),
       'a snapshot with another lib hash',
     );
   });
@@ -303,7 +322,7 @@ Future<void> main() async {
   await test(
     'an identical adapter is all ✅ and the snapshot round-trips',
     () async {
-      final roundTrip = decodeSnapshot(encodeSnapshot(ref));
+      final roundTrip = decodeSnapshot(encodeSnapshot(ref, xterm), xterm);
       final (ours, _) = await _package(_refA);
       final c = compare(roundTrip, ours, {});
       expect(c.rows.every((r) => r.status == Status.same), 'all same');
@@ -500,7 +519,7 @@ Future<void> main() async {
   await test('malformed status files are errors', () async {
     for (final bad in [
       '[]',
-      '{"entries": {"Foo": {"status": "same", "reason": "x"}}}',
+      '{"entries": {"Foo": {"status": "equal", "reason": "x"}}}',
       '{"entries": {"Foo": {"status": "wont", "reason": " "}}}',
       '{"entries": {"Foo": {"status": "wont", "reason": "x", "note": "y"}}}',
       '{"entries": {}, "extra": 1}',
@@ -513,17 +532,69 @@ Future<void> main() async {
     expect(ok['Foo']!.status == Status.differs, 'parsed');
   });
 
+  await test('a group gives its entry to every key', () async {
+    final status = parseStatus(
+      '{"entries": {"A": {"status": "differs", "reason": "a"}}, "groups": '
+      '[{"status": "wont", "reason": "b", "keys": ["B", "C.d"]}]}',
+    );
+    expect(status.keys.join(' ') == 'A B C.d', 'the keys');
+    expect(status['C.d']!.reason == 'b', 'the reason');
+    for (final bad in [
+      '{"entries": {}, "groups": {}}',
+      '{"entries": {}, "groups": [{"status": "wont", "reason": "b"}]}',
+      '{"entries": {}, "groups": [{"status": "wont", "reason": "b", '
+          '"keys": ["B", "B"]}]}',
+      '{"entries": {"B": {"status": "wont", "reason": "a"}}, "groups": '
+          '[{"status": "wont", "reason": "b", "keys": ["B"]}]}',
+    ]) {
+      await expectThrows<StatusError>(() => parseStatus(bad), bad);
+    }
+  });
+
+  await test('inherited statuses fill in, and are not checked here', () async {
+    final (ours, _) = await _package(
+      _ours({'int baz() => 0;': '', 'void bar(String s, [int n = 0]) {}': ''}),
+    );
+    final c = compare(
+      ref,
+      ours,
+      {'Foo.baz': StatusEntry(Status.wont, 'own')},
+      inherited: {
+        'Foo.baz': StatusEntry(Status.missing, 'inherited'),
+        'Foo.bar': StatusEntry(Status.missing, 'inherited'),
+        'Foo.unknown': StatusEntry(Status.wont, 'only in the other package'),
+      },
+    );
+    expect(_row(c, 'Foo.baz').note == 'own', 'the own entry wins');
+    expect(_row(c, 'Foo.bar').note == 'inherited', 'the inherited one counts');
+  });
+
+  await test('same cancels an inherited difference, and only that', () async {
+    final (ours, _) = await _package(_ours({}));
+    final same = {'Foo.baz': StatusEntry(Status.same, 'fixed there')};
+    final c = compare(
+      ref,
+      ours,
+      same,
+      inherited: {'Foo.baz': StatusEntry(Status.differs, 'a bug of xterm')},
+    );
+    expect(_row(c, 'Foo.baz').status == Status.same, 'the status');
+    expect(_row(c, 'Foo.baz').note.isEmpty, 'no note');
+    await expectThrows<StatusError>(() => compare(ref, ours, same), 'nothing');
+  });
+
   // --- report and staleness --------------------------------------------------
 
   await test('the report is stale once the adapter changes', () async {
     final (_, dir) = await _package(_refA);
     final out = File('${_temp().path}/COMPATIBILITY.md');
     Future<String> render() => renderFor(
-      xterm: ref,
+      xterm,
+      theirs: ref,
       analysisRoot: dir.path,
       ourLibraries: _libs(dir),
       ourUriPrefix: Uri.directory('${dir.path}/lib').toString(),
-      statusText: '{"entries": {}}',
+      statusTexts: ['{"entries": {}}'],
     );
     final first = await render();
     out.writeAsStringSync(first);

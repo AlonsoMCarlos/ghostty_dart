@@ -13,7 +13,7 @@ const requiredAgreement = {'ascii', 'sgr'};
 const engineVersions = {
   'ghostty_dart': 'ghostty_dart (workspace)',
   'xterm': 'xterm 4.0.0',
-  'xterm2_core': 'xterm2_core 1.0.0',
+  'xterm2_core': 'xterm2_core 1.1.0',
 };
 
 /// The accumulated results of one benchmark run.

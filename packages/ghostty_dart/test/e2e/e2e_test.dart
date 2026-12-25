@@ -10,6 +10,7 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:test/test.dart';
 
 import '../../example/main.dart' as example;
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 
 /// A vttest-like stream: title, SGR (16, 256 and 24-bit colours, every
@@ -28,7 +29,8 @@ const _vtStream =
     '\x1b[?1h\x1b[?2004h\x1b[?1049h\x1b[2Jalt screen\x1b[?1049l'
     '\x1b[12;1Hfind me here';
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('one stream through every module', () {
     late VtTerminal terminal;
 
@@ -374,16 +376,21 @@ device ?62;22
       tracked.dispose();
     });
 
-    test('forgotten terminals and dependents are collected', () async {
-      final refs = _forgottenGraph();
-      var garbage = <Object>[];
-      for (var i = 0; i < 2000 && refs.any((r) => r.target != null); i++) {
-        garbage = [for (var j = 0; j < 64; j++) Uint8List(1 << 16)];
-        await Future<void>.delayed(Duration.zero);
-      }
-      expect(garbage, isNotEmpty);
-      expect([for (final r in refs) r.target], everyElement(isNull));
-    });
+    // A browser collects garbage when it likes.
+    test(
+      'forgotten terminals and dependents are collected',
+      testOn: 'vm',
+      () async {
+        final refs = _forgottenGraph();
+        var garbage = <Object>[];
+        for (var i = 0; i < 2000 && refs.any((r) => r.target != null); i++) {
+          garbage = [for (var j = 0; j < 64; j++) Uint8List(1 << 16)];
+          await Future<void>.delayed(Duration.zero);
+        }
+        expect(garbage, isNotEmpty);
+        expect([for (final r in refs) r.target], everyElement(isNull));
+      },
+    );
   });
 
   test('the example runs', () {

@@ -7,15 +7,17 @@ import 'dart:typed_data';
 
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart/src/core/internal.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 import 'pty_capture.dart';
 
 Uint8List _bytes(String text) => utf8.encode(text);
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('mutations from inside a callback', () {
     test('a resize inside a resize callback keeps the inner cell size', () {
       withTerminal(10, 3, (terminal) {

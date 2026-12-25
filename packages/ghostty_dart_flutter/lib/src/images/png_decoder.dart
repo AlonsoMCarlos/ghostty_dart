@@ -2,10 +2,12 @@
 /// (ADR 0014).
 library;
 
-import 'dart:io' show RawZLibFilter;
 import 'dart:typed_data';
 
-import 'package:ghostty_dart/ghostty_dart.dart' show RgbaImage;
+import 'package:ghostty_dart/ghostty_dart.dart' show RgbaImage, VtFeature;
+
+import 'inflate_filter_web.dart'
+    if (dart.library.io) 'inflate_filter_native.dart';
 
 /// Decodes the PNG file in [png] into straight (non-premultiplied) 8-bit
 /// RGBA, or returns `null` when it is not a valid PNG this decoder accepts.
@@ -32,6 +34,9 @@ import 'package:ghostty_dart/ghostty_dart.dart' show RgbaImage;
 ///
 /// Every colour type and bit depth is supported (16-bit samples keep their
 /// high byte), with palettes, `tRNS` transparency and Adam7 interlacing.
+/// On the web it rejects every image: libghostty-vt has no Kitty graphics
+/// there ([VtFeature.kittyGraphics]), so nothing asks for one.
+///
 /// There is no colour management: `gAMA`, `iCCP`, `sRGB`, `cHRM` and the
 /// other ancillary chunks are ignored.
 ///
@@ -303,7 +308,7 @@ final class _Inflater {
   _Inflater(int size) : _out = Uint8List(size);
 
   final Uint8List _out;
-  final RawZLibFilter _filter = RawZLibFilter.inflateFilter();
+  final InflateFilter _filter = createInflateFilter();
   var _written = 0;
 
   /// The first two bytes of the stream (the zlib header), once seen.

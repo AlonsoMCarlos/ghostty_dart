@@ -1,6 +1,6 @@
 # 0012. Glyph atlas for grid text (`drawRawAtlas`)
 
-**Status:** Accepted (2026-11-10), amended 2026-11-11 (cache budget and atlas memory, see the amendment at the end). Proposed the same day after a spike; production design and measurements of wave B below. Plan run: `.claude/plan-runs/20261110-glyph-atlas/` (research `investigacion/A-research.md`, spike `resultados/A.md`, production `resultados/B.md`). Amends ADR 0011 "Rendering (v1)" and its 2026-11-10 "render performance" amendment.
+**Status:** Accepted (2026-11-10), amended 2026-11-11 (cache budget and atlas memory, see the amendment at the end). Proposed the same day after a spike; production design and measurements of wave B below. Plan run: `.claude/plan-runs/20261110-glyph-atlas/` (research `investigacion/A-research.md`, spike `resultados/A.md`, production `resultados/B.md`). Amends ADR 0011 "Rendering (v1)" and its 2026-11-10 "render performance" amendment. **Superseded in part by [ADR 0015](0015-web-backend.md) (2026-12-24): the package also runs on the web.**
 
 ## Context
 - After ADR 0011's render-performance amendment the widget won idle, scroll, 3 dirty rows and cache replay against xterm 4.0.0, but lost whenever rows held *new* text: a full 200 × 60 screen of new styled text cost 32.30 ms write + UI (xterm 4.0.0: 21.58) and the htop-like screen 33.32 (19.63) on the benchmark VM (DPR 2, Impeller on llvmpipe, `benchmarks/README.md`). 3 dirty rows cost 2.49 ms against the 1 ms target.
@@ -139,3 +139,25 @@ On this GPU the atlas path rasterises **2–3× faster than paragraphs** and 10�
 **Decision.** Narrow box-drawing and block-element characters (U+2500–259F, `GlyphAtlas.stretches`) get atlas slots like grid-safe glyphs. Their glyph is laid out without the grid letter spacing (the `unspaced` face bit, as the paragraph path does) and rasterised into the slot stretched horizontally to the cell and clipped to it, so the slot margins stay empty and the sprite needs no clip when drawn. The row content is unchanged (box drawing is still an `_opCluster`, so content keys, the paragraph path and the cursor's glyph are untouched); with an atlas, `RowRecorder` draws those clusters as sprites in the row's `drawRawAtlas` and skips their paragraphs. A box glyph with no advance falls back to the paragraph path. The key space grows by at most 160 code units × 4 faces × 16 buckets.
 
 **Result** (same benchmark): build 3.0 → 1.8 ms per frame, raster-thread CPU 9.8 → 4.3 ms per frame (the ASCII stream's cost). `test:flutter` passes; the goldens changed by at most 1 level per channel except one `─` in `wide_and_emoji.png`, whose antialiased edge moved by half a pixel (8 pixels, 72 levels); the seam and row-join pixel tests (`grid_pixel_test.dart`) pass unchanged. Wide box characters (an East Asian ambiguous width set to wide) stay paragraphs.
+
+## Amendment (2026-12-25, `VtTerminalView.zoom`)
+
+**Context.** Under a scale transform the atlas glyphs were resampled with nearest (Consequences, above), so a pinch zoom in an `InteractiveViewer`, normal on a phone, showed jagged text (issue #66). `paragraphs` is sharp but lays out every new row.
+
+**Decision.**
+
+1. **The app says the scale**: `VtTerminalView.zoom` (1 by default). The view cannot see it change: it is repaint-isolated, so an ancestor's transform moves its layer without painting it, and polling the transform every frame would cost every app for the few that zoom. The app sets it when the gesture ends.
+2. The atlas rasterises at device pixel ratio × zoom. The grid, the metrics and every rectangle stay as they are. With `zoom` other than 1 the sprites are sampled with `FilterQuality.low`, because cells no longer start on whole pixels; at 1 nothing changes.
+3. When printable ASCII alone would take the atlas's half of the cache budget (a cell of about 60 × 125 pixels with the default budget), the view uses paragraphs until the zoom goes down: few cells are on screen then, and the engine draws them sharp.
+
+**Evidence** (flutter_tester, JetBrains Mono 13 px, mean difference per channel with paragraphs shown at the same scale, 0–255):
+
+| Device pixel ratio, scale | atlas before | atlas with `zoom` |
+|---|---:|---:|
+| 2, 2 | 5.17 | 0.00 |
+| 2, 2.5 | 4.18 | 0.35 |
+| 2, 1.73 | 4.84 | 1.45 |
+| 1, 1.73 | 7.50 | 2.90 |
+| 2, 0.6 | 4.81 | 1.66 |
+
+At fractional scales box drawing shows faint seams between cells, as the paragraph path does. On the phone of ADR 0011's evidence, flings at 1.7× with `zoom` cost the same as at 1× (raster p50 2.9 ms both, p90 3.9 and 3.6).

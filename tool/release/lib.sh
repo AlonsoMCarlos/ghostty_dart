@@ -33,7 +33,7 @@ release_package_dir() {
 # release_pr_branch <package>: release-please's PR branch for it. With
 # separate-pull-requests (set in release-please-config.json) it is
 # ComponentBranchName, release-please--branches--<target>--components--<component>
-# (src/util/branch-name.ts and src/strategies/base.ts, release-please 17.6.0);
+# (src/util/branch-name.ts and src/strategies/base.ts, release-please 17.13.1);
 # without it, the Merge plugin would use release-please--branches--main.
 release_pr_branch() {
   printf 'release-please--branches--main--components--%s\n' "$1"

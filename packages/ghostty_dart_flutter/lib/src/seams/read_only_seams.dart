@@ -28,6 +28,9 @@ final class ReadOnlyPointerSeams
   bool get isMouseTracking => false;
 
   @override
+  bool get tracksShiftedMouse => false;
+
+  @override
   bool isModeEnabled(TerminalMode mode) =>
       mode != TerminalMode.mouseAlternateScroll && seams.isModeEnabled(mode);
 

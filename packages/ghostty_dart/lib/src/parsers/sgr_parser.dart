@@ -1,12 +1,12 @@
 /// The standalone SGR parser (`sgr.h`).
 library;
 
-import 'dart:ffi';
 import 'dart:typed_data';
 
 import '../core/core.dart';
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import 'sgr_attribute.dart';
 
 /// The separator that follows an SGR parameter.

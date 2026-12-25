@@ -4,12 +4,11 @@
 // of other modules do not depend on the formatter module they may break.
 
 import 'dart:convert';
-import 'dart:ffi';
 
-import 'package:ffi/ffi.dart';
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart/src/core/internal.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
+import 'package:ghostty_dart/src/ffi/ffi.dart';
 
 /// Creates a [VtTerminal], runs [body] with it and disposes it afterwards,
 /// even if [body] throws.

@@ -1,5 +1,8 @@
 // Resolution of the `path` user-define of the build hook's `source: path`.
 
+@TestOn('vm')
+library;
+
 import 'package:code_assets/code_assets.dart';
 import 'package:ghostty_dart/src/native/prebuilt.dart';
 import 'package:test/test.dart';

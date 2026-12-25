@@ -45,10 +45,86 @@ Map<String, int> threadCpuDelta(
 
 /// The process's CPU time (user + system, all threads, exited ones
 /// included) in microseconds. Linux only.
-int processCpu() {
-  final stat = File('/proc/self/stat').readAsStringSync();
+int processCpu() => _cpuOf('self');
+
+int _cpuOf(String pid) {
+  final stat = File('/proc/$pid/stat').readAsStringSync();
   final fields = stat.substring(stat.lastIndexOf(')') + 2).split(' ');
   return (int.parse(fields[11]) + int.parse(fields[12])) * 10000;
+}
+
+/// The CPU time the whole machine has spent working since boot, in
+/// microseconds, from the text of `/proc/stat`: user, nice, system, irq and
+/// softirq of its `cpu` line. Idle, I/O wait and time stolen by the
+/// hypervisor are not work of this machine's processes.
+int machineCpu(String procStat) {
+  final fields = procStat.split('\n').first.split(RegExp(r'\s+'));
+  if (fields.first != 'cpu') {
+    throw FormatException('no cpu line in /proc/stat', procStat);
+  }
+  return const [
+    1,
+    2,
+    3,
+    6,
+    7,
+  ].fold(0, (sum, field) => sum + int.parse(fields[field]) * 10000);
+}
+
+/// How much CPU the rest of the machine uses while a benchmark runs: what
+/// every process spent, minus this process and the X server that shows its
+/// window. Linux only.
+///
+/// It reads the machine's total instead of adding up processes, so
+/// processes that start and exit between two samples are counted.
+final class ForeignCpu {
+  /// Finds the X server of `DISPLAY`, if there is one.
+  ForeignCpu() : _xServer = _xServerPid(Platform.environment['DISPLAY']);
+
+  final String? _xServer;
+  final _elapsed = Stopwatch();
+  var _start = 0;
+
+  int _used() {
+    final xServer = _xServer;
+    return machineCpu(File('/proc/stat').readAsStringSync()) -
+        processCpu() -
+        (xServer == null ? 0 : _cpuOf(xServer));
+  }
+
+  /// Starts a measurement.
+  void start() {
+    _start = _used();
+    _elapsed
+      ..reset()
+      ..start();
+  }
+
+  /// The CPU used by others since [start], in cores (1.0: one CPU busy all
+  /// the time).
+  double cores() => (_used() - _start) / _elapsed.elapsedMicroseconds;
+}
+
+/// The pid of the X server that serves [display] (`Xvfb :99 ...`), or null.
+String? _xServerPid(String? display) {
+  final number = RegExp(r':\d+').stringMatch(display ?? '');
+  if (number == null) return null;
+  for (final entry in Directory('/proc').listSync()) {
+    final pid = entry.path.split('/').last;
+    if (int.tryParse(pid) == null) continue;
+    try {
+      final command = File(
+        '${entry.path}/cmdline',
+      ).readAsStringSync().split('\u0000');
+      if (command.first.split('/').last.startsWith('X') &&
+          command.contains(number)) {
+        return pid;
+      }
+    } on FileSystemException {
+      // The process exited while listing, or belongs to someone else.
+    }
+  }
+  return null;
 }
 
 /// The name [threadCpu] gives the main thread (the process's own, which

@@ -75,14 +75,15 @@ final class RenderHarness {
     );
   }
 
-  /// The renderer's pixels (RGBA, at the device pixel ratio).
-  Future<Uint8List> pixels() async {
+  /// The renderer's pixels (RGBA, at the device pixel ratio), shown at
+  /// [zoom].
+  Future<Uint8List> pixels({double zoom = 1}) async {
     final boundary = tester.renderObject<RenderRepaintBoundary>(
       find.byKey(terminalKey),
     );
     final bytes = await tester.runAsync(() async {
       final image = await boundary.toImage(
-        pixelRatio: geometry.devicePixelRatio,
+        pixelRatio: geometry.devicePixelRatio * zoom,
       );
       try {
         return await image.toByteData(format: ui.ImageByteFormat.rawRgba);
@@ -99,6 +100,7 @@ final class RenderHarness {
     TerminalFrameSource? source,
     TextStyle textStyle = gridStyle,
     TextScaler textScaler = TextScaler.noScaling,
+    double zoom = 1,
     bool focused = true,
     bool hideCursor = false,
     VtCursorStyle? cursorStyle,
@@ -115,6 +117,7 @@ final class RenderHarness {
       this.geometry,
       textStyle: textStyle,
       textScaler: textScaler,
+      zoom: zoom,
       focused: focused,
       hideCursor: hideCursor,
       cursorStyle: cursorStyle,
@@ -132,6 +135,7 @@ Widget _view(
   TerminalGeometry geometry, {
   required TextStyle textStyle,
   required TextScaler textScaler,
+  required double zoom,
   required bool focused,
   required bool hideCursor,
   required VtCursorStyle? cursorStyle,
@@ -150,6 +154,7 @@ Widget _view(
         geometry: geometry,
         textStyle: textStyle,
         textScaler: textScaler,
+        zoom: zoom,
         focused: focused,
         hideCursor: hideCursor,
         cursorStyle: cursorStyle,

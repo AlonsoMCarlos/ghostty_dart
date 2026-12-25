@@ -8,18 +8,19 @@
 // cell by cell on every screen these tests build.
 
 import 'dart:convert';
-import 'dart:ffi';
 import 'dart:math';
 
-import 'package:ffi/ffi.dart';
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart/src/core/internal.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
+import 'package:ghostty_dart/src/ffi/ffi.dart';
+import 'package:ghostty_dart/src/ffi/wide_ints.dart';
 import 'package:ghostty_dart/src/render/cell_layout.dart';
 import 'package:ghostty_dart/src/render/render_enums.dart';
 import 'package:ghostty_dart/src/render/render_state.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 import 'render_test_support.dart';
 
@@ -140,13 +141,13 @@ List<List<_OracleCell>> _oracle(VtTerminal terminal, {int above = 0}) => using((
         final selected = flag.value;
         int cellU32(int key) {
           u32.value = 0;
-          checkResult(ghostty_cell_get(raw.value, key, u32.cast()), 'cg');
+          checkResult(cellGet(raw, key, u32.cast()), 'cg');
           return u32.value;
         }
 
         bool cellBool(int key) {
           flag.value = false;
-          checkResult(ghostty_cell_get(raw.value, key, flag.cast()), 'cg');
+          checkResult(cellGet(raw, key, flag.cast()), 'cg');
           return flag.value;
         }
 
@@ -218,7 +219,8 @@ int _expectMatchesOracle(VtTerminal terminal, {int above = 0}) {
   return expected.length;
 }
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('oracle: fast path equals per-cell native reads', () {
     test('every SGR attribute, 256 and 24-bit colours', () {
       withTerminal(40, 12, (terminal) {

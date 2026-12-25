@@ -11,6 +11,7 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:test/test.dart';
 
 import '../support/expect_support.dart';
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 
 /// The encoded bytes as a readable string (`ESC` for 0x1b).
@@ -28,7 +29,8 @@ VtKeyEvent _char(
   unshiftedCodepoint: text.isEmpty ? 0 : text.toLowerCase().runes.first,
 );
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('KeyEncoder (review)', () {
     late KeyEncoder encoder;
 
@@ -534,11 +536,34 @@ void main() {
       expect(showEscapes(encoder.encode(motion(20, 25))), 'ESC[<35;3;2M');
       // Back to the previous cell is a change.
       expect(showEscapes(encoder.encode(motion(15, 25))), 'ESC[<35;2;2M');
-      // reset, setFromTerminal and a size change all clear the state.
+      // reset clears the state.
       encoder.reset();
       expect(showEscapes(encoder.encode(motion(15, 25))), 'ESC[<35;2;2M');
+      // Since 1.0.2, setFromTerminal keeps it while the terminal's mode and
+      // format match the encoder's (mouse/encoder.h), so syncing before every
+      // event is safe...
       sync('1003;1006');
-      expect(showEscapes(encoder.encode(motion(15, 25))), 'ESC[<35;2;2M');
+      expect(encoder.encode(motion(15, 25)), isEmpty);
+      // ...and clears it when either changes (here, the tracking mode).
+      sync('1002;1006');
+      expect(
+        showEscapes(encoder.encode(motion(15, 25, button: MouseButton.left))),
+        'ESC[<32;2;2M',
+      );
+      // A size change clears it too.
+      encoder.configure(
+        size: const MouseEncoderSize(
+          screenWidth: 400,
+          screenHeight: 480,
+          cellWidth: 10,
+          cellHeight: 20,
+        ),
+      );
+      expect(
+        showEscapes(encoder.encode(motion(15, 25, button: MouseButton.left))),
+        'ESC[<32;2;2M',
+      );
+      sync('1003;1006');
       // A press in the same cell is never deduplicated.
       expect(
         showEscapes(

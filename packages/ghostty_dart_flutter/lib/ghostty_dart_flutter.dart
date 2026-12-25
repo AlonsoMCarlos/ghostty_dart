@@ -30,12 +30,16 @@ export 'src/controller/terminal_controller.dart'
         VtTerminalHighlight,
         VtTerminalOutputCallback,
         VtTerminalResizeCallback;
+export 'src/ensure_initialized.dart' show ensureVtInitialized;
 export 'src/images/png_decoder.dart' show decodeVtPng;
 export 'src/input/input_hooks.dart'
     show
         VtTerminalKeyHook,
         VtTerminalMouseFilter,
         VtTerminalMouseHook,
+        VtTerminalScrollEvent,
+        VtTerminalScrollHook,
+        VtTerminalScrollPhase,
         VtTerminalTextHook;
 export 'src/input/keyboard/key_toolbar.dart' show VtTerminalKeyToolbar;
 export 'src/metrics/cell_metrics.dart' show VtCellMetrics;

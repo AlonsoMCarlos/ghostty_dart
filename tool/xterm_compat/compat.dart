@@ -1,16 +1,18 @@
-// Generates packages/ghostty_dart_xterm/COMPATIBILITY.md (ADR 0013,
-// "Evidence"): xterm 4.0.0's public API against the adapter's.
+// Generates packages/ghostty_dart_xterm/COMPATIBILITY.md and
+// COMPATIBILITY_XTERM2.md (ADR 0013, "Evidence", and ADR 0016): the public
+// API of xterm 4.0.0 and of xterm2 5.6.0 against the adapter's.
 //
 //   dart tool/xterm_compat/compat.dart snapshot   # mise run compat:snapshot
 //   dart tool/xterm_compat/compat.dart write      # mise run compat
 //   dart tool/xterm_compat/compat.dart check      # mise run compat:check
 //
-// `snapshot` reads xterm 4.0.0 from the workspace's locked copy, after the
-// fail-closed pins of src/pin.dart, and writes xterm-4.0.0.api.json (commit
-// it after review, like `native:pin`). `write` and `check` never read xterm:
-// they read that snapshot, the adapter's sources (analyzer, no compilation)
-// and status.json, and need no network. `check` fails if COMPATIBILITY.md is
-// not what `write` would produce, or if status.json is inconsistent.
+// `snapshot` reads both packages from the workspace's locked copies, after the
+// fail-closed pins of src/pin.dart, and writes the *.api.json files (commit
+// them after review, like `native:pin`). `write` and `check` never read those
+// packages: they read the snapshots, the adapter's sources (analyzer, no
+// compilation) and the status files, and need no network. `check` fails if a
+// report is not what `write` would produce, or if a status file is
+// inconsistent.
 // Run `mise run deps` first: the analyzer resolves through the workspace's
 // .dart_tool/package_config.json.
 // Tests: tool/test/xterm_compat_test.dart (`mise run test:tool`).
@@ -22,12 +24,8 @@ import 'src/compare.dart';
 import 'src/extract.dart';
 import 'src/model.dart';
 import 'src/pin.dart';
+import 'src/reference.dart';
 import 'src/report.dart';
-
-/// Paths relative to the repository root.
-const snapshotPath = 'tool/xterm_compat/xterm-4.0.0.api.json';
-const statusPath = 'tool/xterm_compat/status.json';
-const reportPath = 'packages/ghostty_dart_xterm/COMPATIBILITY.md';
 
 Future<void> main(List<String> args) async {
   final root = Platform.script
@@ -38,23 +36,27 @@ Future<void> main(List<String> args) async {
   try {
     switch (command) {
       case 'snapshot':
-        await _snapshot(root);
-      case 'write':
-        final report = await buildReport(root);
-        File('$root/$reportPath').writeAsStringSync(report);
-        stdout.writeln('compat: wrote $reportPath');
-      case 'check':
-        final report = await buildReport(root);
-        final file = File('$root/$reportPath');
-        if (!isCurrent(file, report)) {
-          stderr.writeln(
-            'compat: $reportPath is stale; run `mise run compat` and commit '
-            'the result',
-          );
-          exitCode = 1;
-          return;
+        for (final reference in references) {
+          await _snapshot(root, reference);
         }
-        stdout.writeln('compat: $reportPath is up to date');
+      case 'write':
+        for (final (reference, report) in await buildReports(root)) {
+          File('$root/${reference.reportPath}').writeAsStringSync(report);
+          stdout.writeln('compat: wrote ${reference.reportPath}');
+        }
+      case 'check':
+        for (final (reference, report) in await buildReports(root)) {
+          final path = reference.reportPath;
+          if (isCurrent(File('$root/$path'), report)) {
+            stdout.writeln('compat: $path is up to date');
+          } else {
+            stderr.writeln(
+              'compat: $path is stale; run `mise run compat` and commit the '
+              'result',
+            );
+            exitCode = 1;
+          }
+        }
       default:
         stderr.writeln('usage: compat.dart snapshot|write|check');
         exitCode = 64;
@@ -63,7 +65,7 @@ Future<void> main(List<String> args) async {
     stderr.writeln('compat: pin check failed: $e');
     exitCode = 1;
   } on StatusError catch (e) {
-    stderr.writeln('compat: $statusPath is inconsistent:');
+    stderr.writeln('compat: a status file is inconsistent:');
     for (final p in e.problems) {
       stderr.writeln('  $p');
     }
@@ -81,77 +83,127 @@ Map<String, String> _uris(String package) => {
   for (final lib in libraryOrder) lib: 'package:$package/$lib',
 };
 
-Future<void> _snapshot(String root) async {
-  final dir = verifyXterm(root);
+Future<void> _snapshot(String root, Reference reference) async {
+  for (final pin in reference.pins) {
+    verifyPackage(root, pin);
+  }
   final model = await extractApi(
     analysisRoot: '$root/tool/xterm_compat',
-    libraries: _uris('xterm'),
-    ownUriPrefix: 'package:xterm/',
+    libraries: _uris(reference.package),
+    ownUriPrefixes: [for (final pin in reference.pins) 'package:${pin.name}/'],
     requireAll: true,
   );
   // The sources must not have changed while the analyzer read them.
-  if (libTreeSha256(Directory('${dir.path}/lib')) != xtermLibSha256) {
-    throw PinError('${dir.path}/lib changed during the snapshot');
+  for (final pin in reference.pins) {
+    verifyPackage(root, pin);
   }
-  final text = encodeSnapshot(model);
+  final text = encodeSnapshot(model, reference);
   if (text.contains('InvalidType')) {
     throw ExtractError(
       'the snapshot has unresolved types (InvalidType); is the workspace '
       'resolved (`mise run deps`)?',
     );
   }
-  File('$root/$snapshotPath').writeAsStringSync(text);
+  File('$root/${reference.snapshotPath}').writeAsStringSync(text);
   stdout.writeln(
-    'compat: wrote $snapshotPath (${model.symbols.length} symbols, '
-    '${model.size - model.symbols.length} members)',
+    'compat: wrote ${reference.snapshotPath} (${model.symbols.length} '
+    'symbols, ${model.size - model.symbols.length} members)',
   );
 }
 
+Map<String, Object?> _pinsJson(Reference reference) => {
+  for (final pin in reference.pins) pin.name: pin.toJson(),
+};
+
 /// The snapshot file: the pins it was taken under, then the API.
-String encodeSnapshot(ApiModel model) =>
-    '${const JsonEncoder.withIndent('  ').convert({'xterm': xtermVersion, 'archiveSha256': xtermArchiveSha256, 'libSha256': xtermLibSha256, 'symbols': model.toJson()})}\n';
+String encodeSnapshot(ApiModel model, Reference reference) =>
+    '${const JsonEncoder.withIndent('  ').convert({'pins': _pinsJson(reference), 'symbols': model.toJson()})}\n';
 
 /// Reads a snapshot written by [encodeSnapshot]. Throws [PinError] when it
 /// was taken under other pins than the ones in source.
-ApiModel decodeSnapshot(String text) {
+ApiModel decodeSnapshot(String text, Reference reference) {
   final json = jsonDecode(text) as Map<String, Object?>;
-  if (json['xterm'] != xtermVersion ||
-      json['archiveSha256'] != xtermArchiveSha256 ||
-      json['libSha256'] != xtermLibSha256) {
+  if (jsonEncode(json['pins']) != jsonEncode(_pinsJson(reference))) {
     throw PinError(
-      '$snapshotPath was not taken from the pinned xterm $xtermVersion; '
-      'run `mise run compat:snapshot`',
+      '${reference.snapshotPath} was not taken from the pinned '
+      '${reference.title}; run `mise run compat:snapshot`',
     );
   }
   return ApiModel.fromJson(json['symbols']! as Map<String, Object?>);
 }
 
-/// COMPATIBILITY.md as `write` produces it, for the workspace at [root].
-Future<String> buildReport(String root) => renderFor(
-  xterm: decodeSnapshot(File('$root/$snapshotPath').readAsStringSync()),
-  analysisRoot: '$root/tool/xterm_compat',
-  ourLibraries: _uris('ghostty_dart_xterm'),
-  ourUriPrefix: 'package:ghostty_dart_xterm/',
-  statusText: File('$root/$statusPath').readAsStringSync(),
-);
+/// Every report as `write` produces it, for the workspace at [root].
+Future<List<(Reference, String)>> buildReports(String root) async {
+  final ours = await _extractOurs(
+    analysisRoot: '$root/tool/xterm_compat',
+    libraries: _uris('ghostty_dart_xterm'),
+    uriPrefix: 'package:ghostty_dart_xterm/',
+  );
+  String read(String path) => File('$root/$path').readAsStringSync();
+  return [
+    for (final reference in references)
+      (
+        reference,
+        _render(
+          reference,
+          theirs: decodeSnapshot(read(reference.snapshotPath), reference),
+          ours: ours,
+          statusTexts: [for (final path in reference.statusPaths) read(path)],
+        ),
+      ),
+  ];
+}
 
-/// Reads our API from [ourLibraries], merges [statusText] and renders the
-/// report. Throws [StatusError] when the status file is inconsistent.
-Future<String> renderFor({
-  required ApiModel xterm,
+/// Reads our API from [ourLibraries], merges [statusTexts] and renders the
+/// report. Throws [StatusError] when the last status file is inconsistent.
+Future<String> renderFor(
+  Reference reference, {
+  required ApiModel theirs,
   required String analysisRoot,
   required Map<String, String> ourLibraries,
   required String ourUriPrefix,
-  required String statusText,
-}) async {
-  final status = parseStatus(statusText);
-  final ours = await extractApi(
+  required List<String> statusTexts,
+}) async => _render(
+  reference,
+  theirs: theirs,
+  ours: await _extractOurs(
     analysisRoot: analysisRoot,
     libraries: ourLibraries,
-    ownUriPrefix: ourUriPrefix,
-    keepForeign: true,
+    uriPrefix: ourUriPrefix,
+  ),
+  statusTexts: statusTexts,
+);
+
+Future<ApiModel> _extractOurs({
+  required String analysisRoot,
+  required Map<String, String> libraries,
+  required String uriPrefix,
+}) => extractApi(
+  analysisRoot: analysisRoot,
+  libraries: libraries,
+  ownUriPrefixes: [uriPrefix],
+  keepForeign: true,
+);
+
+String _render(
+  Reference reference, {
+  required ApiModel theirs,
+  required ApiModel ours,
+  required List<String> statusTexts,
+}) {
+  final statuses = [for (final text in statusTexts) parseStatus(text)];
+  return renderReport(
+    reference,
+    compare(
+      theirs,
+      ours,
+      statuses.last,
+      inherited: {
+        for (final status in statuses.take(statuses.length - 1)) ...status,
+      },
+      them: reference.package,
+    ),
   );
-  return renderReport(compare(xterm, ours, status));
 }
 
 /// Whether [file] holds exactly [report].

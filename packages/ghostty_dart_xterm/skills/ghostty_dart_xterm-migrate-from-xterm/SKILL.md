@@ -13,7 +13,7 @@ libghostty-vt (Ghostty's terminal engine, via `ghostty_dart`) with
 the Ghostty project or the xterm authors. It is **not** a drop-in
 replacement: `COMPATIBILITY.md` in the package lists every xterm member as
 ✅ same, ⚠️ differs, ❌ planned or 🚫 won't support, with the reason.
-Native platforms only (Linux, macOS, Windows, Android, iOS); no web yet.
+On the web, `await ensureVtInitialized()` in `main` before the first `Terminal`.
 
 ## Steps
 
@@ -82,10 +82,31 @@ for input and `terminal.onOutputBytes` for output. Set **either**
   OSCs Ghostty implements (for example OSC 66).
 - **Emulator internals**: no `EscapeParser`; `Terminal` is not an
   `EscapeHandler`, but its handler methods write the equivalent sequence
-  (and throw `StateError` mid-sequence). No `Buffer.resize`, no
-  `TerminalViewState.renderTerminal`; `TerminalView.scrollController` is
-  ignored.
-- **One `TerminalView` per `Terminal`.** No web.
+  (and throw `StateError` mid-sequence). No `Buffer.resize`.
+  `TerminalViewState.renderTerminal` only has the members that relate cells
+  and positions. `TerminalView.scrollController` works by whole rows.
+- **One `TerminalView` per `Terminal`.**
+
+## Coming from xterm2
+
+The package adds members of `xterm2` 5.6.0 with the same names
+(clipboard callbacks, `onPaste` and `onCopy`, `terminal.search`, search
+highlights and underlines, `onHyperlinkTap`, pointer options, shell
+integration callbacks) and keeps xterm 4.0.0's behaviour where the two differ:
+
+- `Terminal.paste` does not clean the text, and `Buffer.clear` keeps no line.
+- The view writes no OSC 52 text to the clipboard by itself (set
+  `onClipboardStore`) and does not answer whether the theme is dark (set
+  `onColorSchemeQuery`).
+- The default shortcuts are xterm's (Ctrl+V, Ctrl+A).
+- `onHyperlinkTap` gives an address that the program chose: check it before
+  opening it.
+- `buffer.lines.evictedCount` does not exist (use `buffer.createAnchor` to
+  follow a cell), nor does `TerminalView.paintExtension` (paint over the view
+  with `TerminalViewState.renderTerminal`).
+
+Look every other member up in `COMPATIBILITY_XTERM2.md`: ❌ is planned, 🚫 will
+not come.
 
 ## When something looks wrong
 

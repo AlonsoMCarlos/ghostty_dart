@@ -112,11 +112,13 @@ void main() {
       final exportedElements = exported.values.toSet();
       final unexported = <String>[];
       final pathContext = session.resourceProvider.pathContext;
+      final ffi = pathContext.join(lib, 'src', 'ffi');
       final files = Directory(pathContext.join(lib, 'src'))
           .listSync(recursive: true)
           .whereType<File>()
           .where((f) => f.path.endsWith('.dart'))
-          .where((f) => !f.path.endsWith('bindings.g.dart'));
+          // The bindings and their web stand-in for dart:ffi, never exported.
+          .where((f) => !f.path.startsWith(ffi));
       for (final file in files) {
         final result = await session.getResolvedLibrary(
           pathContext.normalize(file.absolute.path),
@@ -141,6 +143,10 @@ void main() {
       }
       expect(unexported, isEmpty);
     },
+    // Resolves every library under lib/src. With analyzer 14 this takes
+    // ~10 s on the Linux runner but more than the default 30 s on the
+    // macOS runner (2026-12-12, PR #33), so it gets more room.
+    timeout: const Timeout(Duration(minutes: 3)),
   );
 }
 
@@ -166,6 +172,7 @@ const _modules = [
 /// FFI plumbing, hot-path decoders and dispatch enums no signature uses.
 const _internalTypes = {
   'CellBits',
+  'CellList',
   'CellTranscoder',
   'Effect',
   'EncodeBuffer',
@@ -198,7 +205,7 @@ String _uriOf(Element element) => '${element.library?.uri}';
 bool _isInternalFile(String uri) =>
     uri.endsWith('/internal.dart') ||
     uri.endsWith('_native.dart') ||
-    uri.endsWith('/bindings.g.dart');
+    uri.contains('/src/ffi/');
 
 /// Walks the public signature of one exported element.
 final class _Auditor {

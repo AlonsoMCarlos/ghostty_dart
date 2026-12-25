@@ -2,11 +2,10 @@
 /// [VtTerminalSelection] extension that makes and installs them.
 library;
 
-import 'dart:ffi';
-
 import '../core/core.dart';
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import '../grid/grid_ref.dart' show GridRef, gridRefFromNative;
 import '../grid/tracked_grid_ref.dart' show TrackedGridRef;
 import '../terminal/terminal.dart' show VtTerminal;

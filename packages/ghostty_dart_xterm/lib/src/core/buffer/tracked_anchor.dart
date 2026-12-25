@@ -17,13 +17,23 @@ final class TrackedCellAnchor extends CellAnchor {
     required BufferLine super.owner,
     required this.ref,
     required this.lines,
-  });
+  }) : _past = lines.isRowEnd(offset) ? 1 : 0;
 
   /// The tracked reference; disposed with the anchor or the terminal.
   final TrackedGridRef ref;
 
   /// The lines of the buffer the anchor was created in.
   final BufferLines lines;
+
+  /// How many columns the anchor is after the tracked cell. 1 at the end of a
+  /// row, where there is no cell: the exclusive end of a range that takes the
+  /// whole row. Any number after a move while the screen of [lines] was not
+  /// the active one, which is the only one whose cells can be tracked anew.
+  int _past;
+
+  // After a reflow the distance may not fit in the row any more.
+  int _columnOf(GridPoint point) =>
+      _past == 0 ? point.x : (point.x + _past).clamp(0, lines.buffer.viewWidth);
 
   /// The `Terminal` the anchor belongs to.
   Object get terminal => lines.buffer.terminal;
@@ -37,7 +47,10 @@ final class TrackedCellAnchor extends CellAnchor {
   }
 
   @override
-  int get x => point?.x ?? super.x;
+  int get x {
+    final point = this.point;
+    return point == null ? super.x : _columnOf(point);
+  }
 
   @override
   int get y {
@@ -54,7 +67,7 @@ final class TrackedCellAnchor extends CellAnchor {
     if (point == null) {
       throw StateError('the anchor is not attached');
     }
-    return CellOffset(point.x, point.y);
+    return CellOffset(_columnOf(point), point.y);
   }
 
   /// The current line of the anchored cell (a fresh snapshot), or `null`
@@ -74,8 +87,12 @@ final class TrackedCellAnchor extends CellAnchor {
   void reparent(BufferLine owner, int offset) {
     super.reparent(owner, offset);
     if (ref.isDisposed) return;
-    if (owner.attached && identical(indexedItemOwner(owner), lines)) {
-      ref.moveTo(GridPoint.screen(offset, owner.index));
+    if (owner.attached &&
+        identical(indexedItemOwner(owner), lines) &&
+        lines.isActive) {
+      _moveTo(offset, owner.index);
+    } else {
+      ref.dispose();
     }
   }
 
@@ -83,7 +100,17 @@ final class TrackedCellAnchor extends CellAnchor {
   void reposition(int offset) {
     super.reposition(offset);
     final point = this.point;
-    if (point != null) ref.moveTo(GridPoint.screen(offset, point.y));
+    if (point == null) return;
+    if (lines.isActive) {
+      _moveTo(offset, point.y);
+    } else {
+      _past = offset - point.x;
+    }
+  }
+
+  void _moveTo(int offset, int row) {
+    _past = lines.isRowEnd(offset) ? 1 : 0;
+    ref.moveTo(GridPoint.screen(offset - _past, row));
   }
 
   @override
@@ -91,6 +118,14 @@ final class TrackedCellAnchor extends CellAnchor {
     super.dispose();
     if (!ref.isDisposed) ref.dispose();
   }
+}
+
+/// The lines of the buffer that [anchor] is in, or `null` if it is detached.
+BufferLines? bufferLinesOf(CellAnchor anchor) {
+  if (anchor is TrackedCellAnchor) return anchor.lines;
+  final line = anchor.line;
+  final owner = line == null ? null : indexedItemOwner(line);
+  return owner is BufferLines ? owner : null;
 }
 
 /// A tracked anchor at cell [offset] of [line] when [line] is a current

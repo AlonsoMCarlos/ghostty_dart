@@ -61,10 +61,10 @@ packages:
     dependency: transitive
     description:
       name: cli_util
-      sha256: "71e43f1976c3eae2d9468a5b4d6600bf8cae61508b87f27fa1799228935d48ab"
+      sha256: d074d976edc0137e8730a064b22c8e5ea25c7ef7dde32bd94ab736934fb815f5
       url: "https://pub.dev"
     source: hosted
-    version: "0.5.2"
+    version: "0.6.2"
   collection:
     dependency: transitive
     description:
@@ -109,10 +109,10 @@ packages:
     dependency: "direct main"
     description:
       name: dartdoc
-      sha256: "3dfb23b7a01510d4554da221b28cbe7f37c9c07fccdba5b3133519d953c4598b"
+      sha256: "935e08363234cebfcb244fa072b2ff2c54376e389db70dfff78af900dce8ce42"
       url: "https://pub.dev"
     source: hosted
-    version: "9.0.11"
+    version: "10.0.0"
   ffi:
     dependency: transitive
     description:
@@ -261,10 +261,10 @@ packages:
     dependency: "direct main"
     description:
       name: pana
-      sha256: "0c76e89f3dea0398df0e13d61f733903c864a9f7fac58087d2c1cbfba9950c20"
+      sha256: "574d5c6e35f23b9cd43092600d8aa7adafbc5a36f1b6f66b0fca36105c5f2e61"
       url: "https://pub.dev"
     source: hosted
-    version: "0.23.19"
+    version: "0.23.20"
   path:
     dependency: transitive
     description:

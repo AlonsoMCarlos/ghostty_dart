@@ -124,6 +124,15 @@ void main() {
       expect((geometry.cols, geometry.rows), (12, 4));
     });
 
+    testWidgets('a view with no room keeps the size', (tester) async {
+      final h = await pumpTerminalView(tester);
+      h.resizes.clear();
+      tester.view.physicalSize = Size.zero;
+      await tester.pump();
+      expect(h.resizes, isEmpty);
+      expect((h.controller.cols, h.controller.rows), (20, 10));
+    });
+
     testWidgets('a resize from the app is fitted again', (tester) async {
       final h = await pumpTerminalView(tester);
       h.controller.resize(5, 5);

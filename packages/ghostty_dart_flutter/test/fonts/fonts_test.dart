@@ -2,12 +2,12 @@
 // against the FIPS 180-4 / NIST example vectors, and the pinned files.
 
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fonts.dart';
+import '../support/host.dart';
 
 String _sha(String text) => sha256Hex(Uint8List.fromList(utf8.encode(text)));
 
@@ -42,14 +42,14 @@ void main() {
     });
   });
 
-  test('every bundled file matches its pinned hash', () {
+  test('every bundled file matches its pinned hash', () async {
     if (skipWithoutBundledFonts) {
       markTestSkipped('fonts not bundled');
       return;
     }
     for (final MapEntry(key: path, value: expected)
         in jetBrainsMonoSha256.entries) {
-      expect(sha256Hex(File(path).readAsBytesSync()), expected, reason: path);
+      expect(sha256Hex(await readFile(path)), expected, reason: path);
     }
   });
 }

@@ -37,8 +37,10 @@ class TerminalRenderWidget extends LeafRenderObjectWidget {
     required this.focused,
     this.hideCursor = false,
     this.textScaler = TextScaler.noScaling,
+    this.zoom = 1,
     this.cursorStyle,
     this.alwaysShowCursor = false,
+    this.cursorBlink,
     this.backgroundOpacity = 1.0,
     this.cursorHidden,
     this.cacheBudget = RenderTerminal.defaultCacheBudget,
@@ -70,6 +72,9 @@ class TerminalRenderWidget extends LeafRenderObjectWidget {
   /// (`VtCellMetrics.measure`); applied to [textStyle]'s font size.
   final TextScaler textScaler;
 
+  /// The scale an ancestor shows the view at (`VtTerminalView.zoom`).
+  final double zoom;
+
   /// Draws the cursor in this shape instead of the one the program asked
   /// for (DECSCUSR); `null` follows the program. For xterm's `cursorType`.
   final VtCursorStyle? cursorStyle;
@@ -77,6 +82,9 @@ class TerminalRenderWidget extends LeafRenderObjectWidget {
   /// Draws the cursor even while the program hides it (DECTCEM). For
   /// xterm's `alwaysShowCursor`.
   final bool alwaysShowCursor;
+
+  /// Whether the cursor blinks; `null` follows the program.
+  final bool? cursorBlink;
 
   /// The opacity of the default background (0 to 1), so the app behind
   /// shows through. Cell backgrounds stay opaque. For xterm's
@@ -104,8 +112,10 @@ class TerminalRenderWidget extends LeafRenderObjectWidget {
     focused: focused,
     hideCursor: hideCursor,
     textScaler: textScaler,
+    zoom: zoom,
     cursorStyle: cursorStyle,
     alwaysShowCursor: alwaysShowCursor,
+    cursorBlink: cursorBlink,
     backgroundOpacity: backgroundOpacity,
     cursorHidden: cursorHidden,
     blinkEnabled: TickerMode.valuesOf(context).enabled,
@@ -122,8 +132,10 @@ class TerminalRenderWidget extends LeafRenderObjectWidget {
       ..focused = focused
       ..hideCursor = hideCursor
       ..textScaler = textScaler
+      ..zoom = zoom
       ..cursorStyle = cursorStyle
       ..alwaysShowCursor = alwaysShowCursor
+      ..cursorBlink = cursorBlink
       ..backgroundOpacity = backgroundOpacity
       ..cursorHidden = cursorHidden
       ..blinkEnabled = TickerMode.valuesOf(context).enabled
@@ -187,7 +199,8 @@ final class _CachedRow {
 /// like the cursor: read once per paint (not while the render is held),
 /// filled over whole cells after the cursor, in creation order, and never
 /// part of a row's content key, so they record no row (ADR 0011,
-/// amendment of 2026-11-11).
+/// amendment of 2026-11-11). Those that change the colour of the text are
+/// part of the row, and every row is scanned again when one moves.
 ///
 /// **Images** (ADR 0014): the Kitty graphics placements of the frame,
 /// re-read only when their generation changes, with one texture per placed
@@ -218,8 +231,10 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
     required bool focused,
     bool hideCursor = false,
     TextScaler textScaler = TextScaler.noScaling,
+    double zoom = 1,
     VtCursorStyle? cursorStyle,
     bool alwaysShowCursor = false,
+    bool? cursorBlink,
     double backgroundOpacity = 1.0,
     ValueListenable<bool>? cursorHidden,
     bool blinkEnabled = true,
@@ -232,8 +247,10 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
        _focused = focused,
        _hideCursor = hideCursor,
        _textScaler = textScaler,
+       _zoom = zoom,
        _cursorStyle = cursorStyle,
        _alwaysShowCursor = alwaysShowCursor,
+       _cursorBlink = cursorBlink,
        _backgroundOpacity = backgroundOpacity,
        _blinkEnabled = blinkEnabled,
        _cacheBudget = cacheBudget,
@@ -269,8 +286,10 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
   bool _hideCursor;
   ValueListenable<bool>? _cursorHidden;
   TextScaler _textScaler;
+  double _zoom;
   VtCursorStyle? _cursorStyle;
   bool _alwaysShowCursor;
+  bool? _cursorBlink;
   double _backgroundOpacity;
   bool _blinkEnabled;
   int _cacheBudget;
@@ -354,6 +373,14 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
     markNeedsPaint();
   }
 
+  /// See [TerminalRenderWidget.zoom].
+  double get zoom => _zoom;
+  set zoom(double value) {
+    if (value == _zoom) return;
+    _zoom = value;
+    markNeedsPaint();
+  }
+
   /// See [TerminalRenderWidget.cursorStyle].
   VtCursorStyle? get cursorStyle => _cursorStyle;
   set cursorStyle(VtCursorStyle? value) {
@@ -375,6 +402,16 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
   set backgroundOpacity(double value) {
     if (value == _backgroundOpacity) return;
     _backgroundOpacity = value;
+    markNeedsPaint();
+  }
+
+  /// Whether the cursor blinks while the view has the focus; `null` follows
+  /// the program.
+  bool? get cursorBlink => _cursorBlink;
+  set cursorBlink(bool? value) {
+    if (value == _cursorBlink) return;
+    _cursorBlink = value;
+    _blinkOn = true;
     markNeedsPaint();
   }
 
@@ -495,6 +532,9 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
 
   // Highlight overlay, positioned as of the last frame read.
   List<ViewportHighlight> _highlights = const [];
+
+  /// The highlights that change the colour of the text, part of the rows.
+  List<ViewportHighlight> _textHighlights = const [];
 
   Color? _lastBackground;
   int _rowRecordings = 0;
@@ -677,8 +717,8 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
         ? _recorder!
         : _prepareRecorder();
     if (!held) {
+      _pullHighlights();
       _pullFrame(recorder);
-      _highlights = _source.viewportHighlights();
     }
 
     final colors = _colors;
@@ -705,7 +745,7 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
     }
     _images.paintAbove(canvas, grid, _geometry);
     final drawn = _paintCursor(canvas, grid, recorder);
-    if (_highlights.isNotEmpty) _paintHighlights(canvas, grid);
+    if (_highlights.isNotEmpty) _paintHighlights(canvas, grid, recorder);
     canvas.restore();
     _syncBlink(drawn);
     _source.painted(flooded: _floodStreak >= floodFrames);
@@ -728,11 +768,16 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
       _rescanAll = true;
     }
     final current = _recorder;
-    final useAtlas = _textRendering == VtTextRendering.atlas;
+    // Zoomed in so far that ASCII alone would fill the atlas's share of the
+    // budget, few cells are left on screen, and paragraphs draw them sharp.
+    final useAtlas =
+        _textRendering == VtTextRendering.atlas &&
+        (_zoom == 1 || GlyphAtlas.prefillBytes(metrics, _zoom) <= _atlasBudget);
     if (current != null &&
         current.metrics == metrics &&
         current.textStyle == _textStyle &&
         current.textScaler == _textScaler &&
+        current.zoom == _zoom &&
         (current.atlas != null) == useAtlas &&
         !_atlasOverBudget(current.atlas)) {
       return current;
@@ -745,6 +790,7 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
       metrics: metrics,
       textStyle: _textStyle,
       textScaler: _textScaler,
+      zoom: _zoom,
       paragraphs: _paragraphs,
       atlasLedger: useAtlas ? _ledger : null,
       // 2 MiB pages for the default budget, smaller ones for small budgets.
@@ -763,6 +809,47 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
   }
 
   bool _rescanAll = false;
+
+  void _pullHighlights() {
+    final highlights = _source.viewportHighlights();
+    if (highlights.isEmpty && _textHighlights.isEmpty) {
+      _highlights = const [];
+      return;
+    }
+    final onText = [
+      for (final h in highlights)
+        if (h.textColor != null) h,
+    ];
+    _highlights = [
+      for (final h in highlights)
+        if (h.textColor == null) h,
+    ];
+    if (!listEquals(onText, _textHighlights)) {
+      _textHighlights = onText;
+      _rescanAll = true;
+    }
+  }
+
+  List<RowHighlight> _rowHighlights(int y, int cols) => _textHighlights.isEmpty
+      ? const []
+      : [
+          for (final h in _textHighlights)
+            if (_cellsOf(h, y, cols) case (final start, final end)?)
+              (
+                start: start,
+                end: end,
+                background: h.color.toARGB32(),
+                foreground: h.textColor!.toARGB32(),
+              ),
+        ];
+
+  /// The first cell of [highlight] on row [y] and the one after its last.
+  static (int, int)? _cellsOf(ViewportHighlight highlight, int y, int cols) {
+    if (y < highlight.startY || y > highlight.endY) return null;
+    final start = y == highlight.startY ? highlight.startX : 0;
+    final end = y == highlight.endY ? math.min(highlight.endX + 1, cols) : cols;
+    return start < end ? (start, end) : null;
+  }
 
   /// Reads the frame and re-records the rows whose content changed.
   void _pullFrame(RowRecorder recorder) {
@@ -820,7 +907,12 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
           final id = row.id;
           final cached = _rows[id];
           if (cached == null || row.isDirty || _rescanAll) {
-            recorder.scan(row, colors, selection);
+            recorder.scan(
+              row,
+              colors,
+              selection,
+              _rowHighlights(y, row.length),
+            );
             _rowScans++;
             if (cached == null || !recorder.scanMatches(cached.content)) {
               final content = recorder.takeScan();
@@ -932,28 +1024,30 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
     return true;
   }
 
-  /// Fills the cells of every highlight on the visible rows, in order.
-  void _paintHighlights(Canvas canvas, Offset grid) {
+  /// Paints every highlight that is not part of the rows, in order.
+  void _paintHighlights(Canvas canvas, Offset grid, RowRecorder recorder) {
     final rows = _visibleRowIds.length;
     final cols = math.min(_rowCols, _geometry.cols);
-    if (rows == 0 || cols == 0) return;
     final width = _geometry.metrics.width;
     final height = _geometry.metrics.height;
     final paint = Paint();
     for (final h in _highlights) {
       paint.color = h.color;
-      final first = math.max(h.startY, 0);
+      final (top, bottom) = h.isUnderline
+          ? recorder.underlineSpan
+          : (0, height);
       final last = math.min(h.endY, rows - 1);
-      for (var y = first; y <= last; y++) {
-        final from = y == h.startY ? h.startX : 0;
-        final to = math.min(y == h.endY ? h.endX : cols - 1, cols - 1);
-        if (to < from) continue;
+      for (var y = math.max(h.startY, 0); y <= last; y++) {
+        final cells = _cellsOf(h, y, cols);
+        if (cells == null) continue;
+        final (start, end) = cells;
+        final rowTop = grid.dy + y * height;
         canvas.drawRect(
-          Rect.fromLTWH(
-            grid.dx + from * width,
-            grid.dy + y * height,
-            (to - from + 1) * width,
-            height,
+          Rect.fromLTRB(
+            grid.dx + start * width,
+            rowTop + top,
+            grid.dx + end * width,
+            rowTop + bottom,
           ),
           paint,
         );
@@ -970,7 +1064,8 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
     if (cursor == null || position == null || isCursorHidden) return false;
     if (!cursor.isVisible && !_alwaysShowCursor) return false;
     if (position.y >= _visibleRowIds.length) return false;
-    final blinks = _focused && _blinkEnabled && cursor.isBlinking;
+    final blinks =
+        _focused && _blinkEnabled && (_cursorBlink ?? cursor.isBlinking);
     if (blinks && !_blinkOn) return true;
 
     final metrics = _geometry.metrics;
@@ -1116,6 +1211,7 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
     _colors = null;
     _cursor = null;
     _highlights = const [];
+    _textHighlights = const [];
     _rowCols = 0;
   }
 }

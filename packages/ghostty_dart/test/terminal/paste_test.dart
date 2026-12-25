@@ -6,10 +6,12 @@ import 'dart:typed_data';
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/terminal_support.dart';
 import 'pty_capture.dart';
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   test('plain text is written as is', () {
     withTerminal(20, 3, (terminal) {
       late PasteResult result;

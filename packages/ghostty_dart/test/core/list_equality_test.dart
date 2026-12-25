@@ -1,7 +1,10 @@
 import 'package:ghostty_dart/src/core/internal.dart';
 import 'package:test/test.dart';
 
-void main() {
+import '../support/load.dart';
+
+Future<void> main() async {
+  await loadForTest();
   test('listEquals compares length and elements in order', () {
     final list = [1, 2, 3];
     expect(listEquals(list, list), isTrue);

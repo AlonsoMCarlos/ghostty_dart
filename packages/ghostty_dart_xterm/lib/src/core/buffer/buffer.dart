@@ -16,6 +16,7 @@ import 'line.dart';
 import 'range.dart';
 import 'range_line.dart';
 import 'terminal_engine.dart';
+import 'tracked_anchor.dart';
 
 /// One screen of a [Terminal]: the main buffer (with scrollback) or the
 /// alternate buffer used by full-screen programs.
@@ -284,8 +285,9 @@ class Buffer {
   void clear() {
     final terminal = _active;
     terminal.eraseDisplay();
-    terminal.eraseScrollbackOnly();
+    // Before the last write, which tells the TerminalController.
     _lines.detachAnchors();
+    terminal.eraseScrollbackOnly();
   }
 
   /// Inserts [count] blank cells at the cursor (ICH).
@@ -320,6 +322,13 @@ class Buffer {
   CellAnchor createAnchorFromCursor() {
     return createAnchor(cursorX, absoluteCursorY);
   }
+
+  /// Whether [anchor] points at a cell of this buffer: it was created in it
+  /// and its cell has not left the scrollback. From xterm2.
+  bool ownsAnchor(CellAnchor anchor) =>
+      anchor is TrackedCellAnchor &&
+      identical(anchor.lines, _lines) &&
+      anchor.attached;
 
   /// The terminal, for a mutator; throws [StateError] when this buffer is
   /// not the active one (or was not created by a [Terminal]).
@@ -391,6 +400,38 @@ class Buffer {
     return BufferRangeLine(
       CellOffset(start, position.y),
       CellOffset(end, position.y),
+    );
+  }
+
+  /// The text of the whole line at [position], which may be wrapped over
+  /// several rows, without the blanks around it: from its first cell to the
+  /// cell after its last. `null` outside the buffer; every row of the line if
+  /// it is blank. From xterm2.
+  BufferRangeLine? getLineBoundary(CellOffset position) {
+    if (position.y < 0 || position.y >= height) return null;
+    var first = position.y;
+    while (first > 0 && lines[first].isWrapped) {
+      first--;
+    }
+    var last = position.y;
+    while (last + 1 < height && lines[last + 1].isWrapped) {
+      last++;
+    }
+
+    CellOffset? begin;
+    CellOffset? end;
+    for (var y = first; y <= last; y++) {
+      final line = lines[y];
+      for (var x = 0; x < viewWidth; x++) {
+        final char = line.getCodePoint(x);
+        if (char == 0 || char == 0x09 || char == 0x20) continue;
+        begin ??= CellOffset(x, y);
+        end = CellOffset(x + max(line.getWidth(x), 1), y);
+      }
+    }
+    return BufferRangeLine(
+      begin ?? CellOffset(0, first),
+      end ?? CellOffset(viewWidth, last),
     );
   }
 

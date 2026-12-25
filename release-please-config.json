@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/v17.6.0/schemas/config.json",
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/v17.13.1/schemas/config.json",
   "release-type": "dart",
   "include-component-in-tag": true,
   "include-v-in-tag": true,
@@ -7,6 +7,7 @@
   "bump-minor-pre-major": true,
   "bump-patch-for-minor-pre-major": true,
   "separate-pull-requests": true,
+  "always-update": true,
   "signoff": "Carlos Alonso Martín <42724534+AlonsoMCarlos@users.noreply.github.com>",
   "packages": {
     "packages/ghostty_dart": {

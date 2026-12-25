@@ -18,19 +18,19 @@ we can support.
 
 | Package | What it is | Status |
 |---|---|---|
-| [`ghostty_dart`](packages/ghostty_dart) | Pure Dart bindings: the whole libghostty-vt 1.0 C API, with prebuilt, pinned and attested native binaries | [![pub package](https://img.shields.io/pub/v/ghostty_dart.svg)](https://pub.dev/packages/ghostty_dart) |
+| [`ghostty_dart`](packages/ghostty_dart) | Pure Dart bindings: the whole libghostty-vt 1.1 C API, with prebuilt, pinned and attested native binaries | [![pub package](https://img.shields.io/pub/v/ghostty_dart.svg)](https://pub.dev/packages/ghostty_dart) |
 | [`ghostty_dart_flutter`](packages/ghostty_dart_flutter) | A Flutter terminal widget: rendering, keyboard, mouse, IME, selection and scrolling | [![pub package](https://img.shields.io/pub/v/ghostty_dart_flutter.svg)](https://pub.dev/packages/ghostty_dart_flutter) |
 | [`ghostty_dart_xterm`](packages/ghostty_dart_xterm) | An adapter with the public API of [`xterm`](https://pub.dev/packages/xterm) 4.0.0, with a generated [compatibility list](packages/ghostty_dart_xterm/COMPATIBILITY.md) and a [migration guide](packages/ghostty_dart_xterm/MIGRATING_FROM_XTERM.md) | [![pub package](https://img.shields.io/pub/v/ghostty_dart_xterm.svg)](https://pub.dev/packages/ghostty_dart_xterm) |
 
-Web support (a wasm backend) is planned too. Until it exists, the packages
-run on native platforms only; see the
+They run on Linux, macOS, Windows, Android, iOS and the web; see the
 [platform table](packages/ghostty_dart/README.md#platforms).
 
 ## Repository
 
 - [`packages/`](packages): the packages above.
 - [`apps/demo/`](apps/demo): a Flutter app that runs your shell in
-  `ghostty_dart_flutter`'s terminal view (Linux, macOS, Windows).
+  `ghostty_dart_flutter`'s terminal view (Linux, macOS, Windows), or a fake
+  one in the browser ([live demo](https://alonsomcarlos.github.io/ghostty_dart/)).
 - [`benchmarks/`](benchmarks): reproducible benchmarks against xterm 4.0.0
   and xterm2: parser throughput, and frame times of the widgets.
 - [`native/`](native) and [`tool/native/`](tool/native): the pinned

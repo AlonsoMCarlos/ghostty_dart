@@ -1,11 +1,10 @@
 /// Tracked grid references (`grid_ref_tracked.h`).
 library;
 
-import 'dart:ffi';
-
 import '../core/core.dart';
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import '../terminal/terminal.dart' show VtTerminal;
 import 'grid_ref.dart';
 

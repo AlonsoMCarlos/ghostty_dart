@@ -1,17 +1,19 @@
 import 'package:ghostty_dart/ghostty_dart.dart';
-import 'package:ghostty_dart/src/ffi/bindings.g.dart';
+import 'package:ghostty_dart/src/ffi/bindings.dart';
 import 'package:ghostty_dart/src/input/key.dart';
 import 'package:ghostty_dart/src/input/mouse.dart';
 import 'package:ghostty_dart/src/input/reports.dart';
 import 'package:test/test.dart';
 
 import '../support/expect_support.dart';
+import '../support/load.dart';
 
 /// Checks that [codec] maps exactly [expected] (member -> raw constant) and
 /// sends every other value to [unknown]. Copied from
 /// `test/core/enum_codec_test.dart`.
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   test('VtKey matches GhosttyKey', () {
     expectCodec(vtKeyCodec, VtKey.values, VtKey.unknown, {
       VtKey.unidentified: GhosttyKey.GHOSTTY_KEY_UNIDENTIFIED,

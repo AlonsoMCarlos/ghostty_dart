@@ -3,11 +3,10 @@
 /// codepoint lists. Not exported.
 library;
 
-import 'dart:ffi';
-
 import '../core/core.dart';
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 
 /// Throws [StateError] when [member] (e.g. `'TerminalSearch.feed'`), a
 /// member of an object bound to the terminal behind [terminal], is called

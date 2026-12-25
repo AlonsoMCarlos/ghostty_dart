@@ -12,6 +12,7 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 
 import '../theme/terminal_theme.dart';
 import 'controller_internals.dart';
+import 'library_support.dart';
 
 /// Called with bytes the terminal sends to the program: encoded keys and
 /// text, mouse reports, pastes, and the terminal's replies to queries.
@@ -44,10 +45,10 @@ typedef VtTerminalResizeCallback =
 ///
 /// ## Callbacks
 ///
-/// [onOutput], [onBell] and [onTitleChanged] are never called while the
-/// terminal is parsing: events raised during [writeBytes] are queued and
-/// delivered, in order, after the terminal returns. A callback may
-/// therefore call [write] again (a local echo, for example); what that
+/// [onOutput], [onReply], [onBell] and [onTitleChanged] are never called
+/// while the terminal is parsing: events raised during [writeBytes] are
+/// queued and delivered, in order, after the terminal returns. A callback
+/// may therefore call [write] again (a local echo, for example); what that
 /// raises is delivered after the events already queued.
 ///
 /// ## Notifications
@@ -104,10 +105,12 @@ class VtTerminalController extends ChangeNotifier {
     int? imageStorageLimit,
     VtTerminalTheme theme = VtTerminalTheme.defaultTheme,
     this.onOutput,
+    this.onReply,
     this.onResize,
     this.onBell,
     this.onTitleChanged,
     this.scrollToBottomOnInput = true,
+    this.win32InputEnabled = true,
     OptionAsAlt macosOptionAsAlt = OptionAsAlt.none,
   }) : terminal = VtTerminal(cols: cols, rows: rows),
        _theme = theme,
@@ -171,6 +174,17 @@ class VtTerminalController extends ChangeNotifier {
   /// [VtTerminalOutputCallback]. Without it, output is discarded.
   VtTerminalOutputCallback? onOutput;
 
+  /// Receives, instead of [onOutput], the bytes the user did not cause:
+  /// replies to the program's queries (cursor position, device attributes,
+  /// colours...), the size reports of DEC mode 2048 and the focus reports of
+  /// [sendFocus].
+  ///
+  /// The program expects them as much as the user's input, so forward them
+  /// to the same place. Set this when several terminals show one program, as
+  /// clients of a shared session do: only one of them may answer, and the
+  /// others drop these bytes. `null`, the default, sends them to [onOutput].
+  VtTerminalOutputCallback? onReply;
+
   /// Called after [resize] changed the grid; see [VtTerminalResizeCallback].
   VtTerminalResizeCallback? onResize;
 
@@ -185,6 +199,28 @@ class VtTerminalController extends ChangeNotifier {
   /// lone modifier keys never scroll. Defaults to `true`.
   bool scrollToBottomOnInput;
 
+  /// Whether [sendKey] sends Windows key records (win32-input-mode) while
+  /// the terminal is in DEC mode 9001. Defaults to `true`.
+  ///
+  /// ConPTY, the Windows pseudoconsole, sets that mode for every console,
+  /// also over SSH. The records carry the whole key event, so programs that
+  /// read keys with the console API (PowerShell, cmd) get Ctrl+Enter,
+  /// Shift+Enter and Ctrl+Space, which the legacy encoding loses there, and
+  /// key releases. Windows Terminal does the same. A program that turned on
+  /// the Kitty keyboard protocol or xterm's `modifyOtherKeys` gets that
+  /// instead, and everywhere else this changes nothing.
+  ///
+  /// The cost is for programs that ask the Windows console for raw input
+  /// (`ENABLE_VIRTUAL_TERMINAL_INPUT`, such as Node.js in raw mode) and
+  /// neither of those protocols: the console hands them Shift+Enter as
+  /// Enter and Ctrl+Enter as a line feed, while without the records they
+  /// tell them apart. Set this to `false` if your app runs such a program;
+  /// it applies from the next key.
+  ///
+  /// Text from IMEs, soft keyboards and pastes is always sent as text.
+  /// Needs libghostty-vt 1.1.0; with an older library it has no effect.
+  bool win32InputEnabled;
+
   VtTerminalTheme _theme;
   OptionAsAlt _macosOptionAsAlt;
   bool _disposed = false;
@@ -197,6 +233,13 @@ class VtTerminalController extends ChangeNotifier {
   int _depth = 0;
   bool _flushing = false;
   final _pending = ListQueue<void Function()>();
+
+  /// Whether the terminal is writing a paste, which leaves through the same
+  /// callback as its replies.
+  bool _pasting = false;
+
+  /// See [ControllerInternals.userInputs].
+  int _userInputs = 0;
 
   /// Whether [dispose] has been called.
   bool get isDisposed => _disposed;
@@ -286,8 +329,8 @@ class VtTerminalController extends ChangeNotifier {
   /// Feeds [data], the program's output, to the terminal.
   ///
   /// Replies the terminal generates (to cursor position or device
-  /// attribute queries, for example) reach [onOutput] after this call
-  /// returns, then listeners are notified.
+  /// attribute queries, for example) reach [onReply], or [onOutput] without
+  /// it, after this call returns, then listeners are notified.
   void writeBytes(Uint8List data) {
     _checkNotDisposed();
     if (data.isEmpty) return;
@@ -364,12 +407,33 @@ class VtTerminalController extends ChangeNotifier {
   /// (deferring the callback and the notification past the frame); call
   /// this only without a view, and never during build or layout.
   void resize(int cols, int rows, {int? cellWidthPx, int? cellHeightPx}) {
-    if (!_resizeTerminal(cols, rows, cellWidthPx, cellHeightPx)) return;
+    final shift = _resizeTerminal(cols, rows, cellWidthPx, cellHeightPx);
+    if (shift == null) return;
+    _resizeShift = shift;
     _deliverResize();
   }
 
-  /// Resizes the terminal at once and returns whether anything changed.
-  bool _resizeTerminal(
+  /// How many rows the last resize moved the text on screen: negative is up,
+  /// 0 when it stayed. A terminal that gets shorter pushes its top rows into
+  /// the scrollback, so the text jumps up unless there was room below it.
+  ///
+  /// It follows the cursor's line, or the first visible line while the user
+  /// is scrolled back. Read it in [onResize], or right after [resize]; an app
+  /// can then slide the view instead of letting the text jump, for example
+  /// while the soft keyboard opens. A view with
+  /// `VtTerminalView.autoResize` has already painted the new size when
+  /// [onResize] comes; to compensate in the same frame, turn that off and call
+  /// [resize] yourself.
+  int get resizeShift {
+    _checkNotDisposed();
+    return _resizeShift;
+  }
+
+  int _resizeShift = 0;
+
+  /// Resizes the terminal at once and returns how far the text moved (see
+  /// [resizeShift]), or `null` if the size is already that.
+  int? _resizeTerminal(
     int cols,
     int rows,
     int? cellWidthPx,
@@ -382,17 +446,35 @@ class VtTerminalController extends ChangeNotifier {
         rows == vt.rows &&
         (widthPx == null || widthPx == vt.widthPx) &&
         (heightPx == null || heightPx == vt.heightPx)) {
-      return false;
+      return null;
     }
-    _guard(
-      () => vt.resize(
-        cols,
-        rows,
-        cellWidthPx: cellWidthPx,
-        cellHeightPx: cellHeightPx,
-      ),
+    final anchor = vt.trackGridRef(
+      vt.scrollbar.isAtBottom
+          ? GridPoint.active(vt.cursorX, vt.cursorY)
+          : const GridPoint.viewport(0, 0),
     );
-    return true;
+    int? anchorRow() {
+      final point = anchor?.pointIn(PointSpace.screen);
+      return point == null ? null : point.y - vt.scrollbar.offset;
+    }
+
+    try {
+      final before = anchorRow();
+      // Inside the guard: what the resize raises is delivered after it, and
+      // may write to the terminal or dispose this controller.
+      final after = _guard(() {
+        vt.resize(
+          cols,
+          rows,
+          cellWidthPx: cellWidthPx,
+          cellHeightPx: cellHeightPx,
+        );
+        return anchorRow();
+      });
+      return before == null || after == null ? 0 : after - before;
+    } finally {
+      anchor?.dispose();
+    }
   }
 
   void _deliverResize() {
@@ -415,7 +497,10 @@ class VtTerminalController extends ChangeNotifier {
     int cellWidthPx,
     int cellHeightPx,
   ) {
-    if (!_resizeTerminal(cols, rows, cellWidthPx, cellHeightPx)) return;
+    final shift = _resizeTerminal(cols, rows, cellWidthPx, cellHeightPx);
+    if (shift == null) return;
+    // One onResize reports every resize of the frame.
+    _resizeShift = _resizeDeliveryScheduled ? _resizeShift + shift : shift;
     if (_resizeDeliveryScheduled) return;
     _resizeDeliveryScheduled = true;
     SchedulerBinding.instance
@@ -430,20 +515,25 @@ class VtTerminalController extends ChangeNotifier {
   // User input out
   // ---------------------------------------------------------------------
 
-  /// Encodes [event] for the terminal's current modes (legacy, or the Kitty
-  /// keyboard protocol when the program enabled it) and sends it to
-  /// [onOutput].
+  /// Encodes [event] for the terminal's current modes (legacy, the Kitty
+  /// keyboard protocol when the program enabled it, or Windows key records,
+  /// see [win32InputEnabled]) and sends it to [onOutput].
   ///
   /// Returns `true` if bytes were sent; `false` for events that encode to
   /// nothing (a lone modifier in legacy mode, a release without Kitty
   /// release reporting).
   bool sendKey(VtKeyEvent event) {
     final vt = _checked;
-    // set_from_terminal resets Option-as-Alt (key/encoder.h), so set it
-    // again for every event.
+    // set_from_terminal resets Option-as-Alt and win32-input-mode
+    // (key/encoder.h), so set them again for every event. Never pass
+    // `win32Input` when it is off: libghostty-vt 1.0 does not know it.
+    final win32 = _wantsWin32Input(vt) && !_systemKeys.contains(event.key);
     _keyEncoder
       ..setFromTerminal(vt)
-      ..configure(macosOptionAsAlt: _macosOptionAsAlt);
+      ..configure(
+        macosOptionAsAlt: _macosOptionAsAlt,
+        win32Input: win32 ? true : null,
+      );
     final bytes = _keyEncoder.encode(event);
     if (bytes.isEmpty) return false;
     final scrolls =
@@ -462,6 +552,46 @@ class VtTerminalController extends ChangeNotifier {
     VtKey.metaLeft,
     VtKey.metaRight,
     VtKey.capsLock,
+    VtKey.numLock,
+    VtKey.scrollLock,
+  };
+
+  /// Whether the console behind the terminal reads Windows key records. The
+  /// Kitty protocol wins over them inside the encoder; `modifyOtherKeys`
+  /// does not, so it is checked here.
+  bool _wantsWin32Input(VtTerminal vt) =>
+      win32InputEnabled &&
+      hasLibghosttyVt11 &&
+      vt.isModeEnabled(TerminalMode.win32Input) &&
+      !vt.isModifyOtherKeysState2;
+
+  /// Keys that belong to the system. They have key records too, but sending
+  /// one takes the key from the platform (volume, media, Print Screen), and
+  /// no console program expects it.
+  static const _systemKeys = {
+    VtKey.browserBack,
+    VtKey.browserFavorites,
+    VtKey.browserForward,
+    VtKey.browserHome,
+    VtKey.browserRefresh,
+    VtKey.browserSearch,
+    VtKey.browserStop,
+    VtKey.eject,
+    VtKey.launchApp1,
+    VtKey.launchApp2,
+    VtKey.launchMail,
+    VtKey.mediaPlayPause,
+    VtKey.mediaSelect,
+    VtKey.mediaStop,
+    VtKey.mediaTrackNext,
+    VtKey.mediaTrackPrevious,
+    VtKey.power,
+    VtKey.printScreen,
+    VtKey.sleep,
+    VtKey.audioVolumeDown,
+    VtKey.audioVolumeMute,
+    VtKey.audioVolumeUp,
+    VtKey.wakeUp,
   };
 
   /// Sends [text] to the program as UTF-8, unchanged: committed IME or
@@ -482,8 +612,17 @@ class VtTerminalController extends ChangeNotifier {
   PasteResult paste(String text, {bool allowUnsafe = false}) {
     final vt = _checked;
     final result = _guard(() {
-      final result = vt.pasteText(text, allowUnsafe: allowUnsafe);
-      if (result == PasteResult.pasted) _scrollToBottomForInput();
+      _pasting = true;
+      final PasteResult result;
+      try {
+        result = vt.pasteText(text, allowUnsafe: allowUnsafe);
+      } finally {
+        _pasting = false;
+      }
+      if (result == PasteResult.pasted) {
+        _userInputs++;
+        _scrollToBottomForInput();
+      }
       return result;
     });
     _notify();
@@ -511,7 +650,9 @@ class VtTerminalController extends ChangeNotifier {
   void sendFocus({required bool focused}) {
     final vt = _checked;
     if (!vt.isModeEnabled(TerminalMode.focusEvent)) return;
-    _emit(encodeFocusEvent(focused ? VtFocusEvent.gained : VtFocusEvent.lost));
+    _emitReply(
+      encodeFocusEvent(focused ? VtFocusEvent.gained : VtFocusEvent.lost),
+    );
   }
 
   // ---------------------------------------------------------------------
@@ -547,7 +688,13 @@ class VtTerminalController extends ChangeNotifier {
   final _highlights = <VtTerminalHighlight>[];
 
   /// Highlights the cells from [start] to [end], both inclusive, with
-  /// [color], painted over the text; for search results, for example.
+  /// [color]; for search results, for example.
+  ///
+  /// With a [textColor], [color] is the background of the cells and
+  /// [textColor] the colour of their text (the theme has a pair for search
+  /// results, [VtTerminalTheme.searchHitBackground] and
+  /// [VtTerminalTheme.searchHitForeground]). Without one, [color] is painted
+  /// over the text.
   ///
   /// [start] and [end] may be in any [PointSpace] and in either order;
   /// the range runs in line order between them, like a non-rectangular
@@ -555,8 +702,9 @@ class VtTerminalController extends ChangeNotifier {
   /// highlight follows its text as output scrolls it, until the text
   /// leaves the scrollback. Every view of this controller paints each
   /// live highlight, in creation order, over whole cells (with [color]'s
-  /// alpha) after the text and the cursor. A highlight is painted only
-  /// while the screen it was made on (primary or alternate) is active.
+  /// alpha): after the text and the cursor, or, with a [textColor], before
+  /// the selection. A highlight is painted only while the screen it was made
+  /// on (primary or alternate) is active.
   ///
   /// The returned [VtTerminalHighlight] belongs to this controller:
   /// [VtTerminalHighlight.dispose] removes it, and [dispose] removes
@@ -579,6 +727,24 @@ class VtTerminalController extends ChangeNotifier {
     GridPoint start,
     GridPoint end, {
     required Color color,
+    Color? textColor,
+  }) => _addHighlight(start, end, color, textColor: textColor);
+
+  /// Underlines the cells from [start] to [end], both inclusive, with [color],
+  /// over any underline of the program; for a link under the pointer, for
+  /// example. In everything else it is like [addHighlight].
+  VtTerminalHighlight addUnderline(
+    GridPoint start,
+    GridPoint end, {
+    required Color color,
+  }) => _addHighlight(start, end, color, isUnderline: true);
+
+  VtTerminalHighlight _addHighlight(
+    GridPoint start,
+    GridPoint end,
+    Color color, {
+    Color? textColor,
+    bool isUnderline = false,
   }) {
     final vt = _checked;
     final highlight = _guard(() {
@@ -598,6 +764,8 @@ class VtTerminalController extends ChangeNotifier {
       return VtTerminalHighlight._(
         this,
         color,
+        textColor,
+        isUnderline,
         reversed ? to : from,
         reversed ? from : to,
         vt.activeScreen,
@@ -608,7 +776,8 @@ class VtTerminalController extends ChangeNotifier {
     return highlight;
   }
 
-  /// The live highlights, in creation order (see [addHighlight]).
+  /// The live highlights ([addHighlight]) and underlines ([addUnderline]), in
+  /// creation order.
   /// Unmodifiable; a new list after every change.
   List<VtTerminalHighlight> get highlights {
     _checkNotDisposed();
@@ -621,7 +790,8 @@ class VtTerminalController extends ChangeNotifier {
 
   /// The live highlights on the active screen with both ends known, as
   /// screen points with `start` before `end`, in creation order.
-  List<({Color color, GridPoint start, GridPoint end})> _screenHighlights() {
+  List<({VtTerminalHighlight highlight, GridPoint start, GridPoint end})>
+  _screenHighlights() {
     if (_highlights.isEmpty || _disposed) return const [];
     final screen = terminal.activeScreen;
     return [
@@ -629,7 +799,7 @@ class VtTerminalController extends ChangeNotifier {
         if (highlight._screen == screen)
           if (highlight.start case final start?)
             if (highlight.end case final end?)
-              (color: highlight.color, start: start, end: end),
+              (highlight: highlight, start: start, end: end),
     ];
   }
 
@@ -755,7 +925,11 @@ class VtTerminalController extends ChangeNotifier {
 
   void _emit(Uint8List bytes) => _deliver(() => onOutput?.call(bytes));
 
+  void _emitReply(Uint8List bytes) =>
+      _deliver(() => (onReply ?? onOutput)?.call(bytes));
+
   void _sendUserInput(Uint8List bytes, {required bool scroll}) {
+    _userInputs++;
     final scrolled = scroll && _scrollToBottomForInput();
     _emit(bytes);
     if (scrolled) _notify();
@@ -777,7 +951,11 @@ class VtTerminalController extends ChangeNotifier {
       ..onWritePty = (data) {
         // The library reuses its buffer after the callback returns.
         final copy = Uint8List.fromList(data);
-        self.target?._emit(copy);
+        final controller = self.target;
+        if (controller == null) return;
+        controller._pasting
+            ? controller._emit(copy)
+            : controller._emitReply(copy);
       }
       ..onBell = () {
         self.target?._deliver(() => self.target?.onBell?.call());
@@ -859,8 +1037,11 @@ final class _Internals implements ControllerInternals {
   }) => _controller._resizeDuringLayout(cols, rows, cellWidthPx, cellHeightPx);
 
   @override
-  List<({Color color, GridPoint start, GridPoint end})> screenHighlights() =>
-      _controller._screenHighlights();
+  List<({VtTerminalHighlight highlight, GridPoint start, GridPoint end})>
+  screenHighlights() => _controller._screenHighlights();
+
+  @override
+  int get userInputs => _controller._userInputs;
 
   @override
   bool get isAnimating => _controller._animationTimer != null;
@@ -880,6 +1061,8 @@ final class VtTerminalHighlight {
   VtTerminalHighlight._(
     this.controller,
     this.color,
+    this.textColor,
+    this.isUnderline,
     this._start,
     this._end,
     this._screen,
@@ -888,8 +1071,15 @@ final class VtTerminalHighlight {
   /// The controller that paints this highlight.
   final VtTerminalController controller;
 
-  /// The fill colour, painted with its alpha over the text.
+  /// The colour of the cells or, if it [isUnderline], of the line.
   final Color color;
+
+  /// The colour of the text, or `null` if the highlight leaves it as it is.
+  final Color? textColor;
+
+  /// Whether it is a line under the text
+  /// ([VtTerminalController.addUnderline]).
+  final bool isUnderline;
 
   final TrackedGridRef _start;
   final TrackedGridRef _end;

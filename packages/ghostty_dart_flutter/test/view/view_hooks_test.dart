@@ -55,6 +55,14 @@ Future<ViewHarness> pumpHooked(
   return h;
 }
 
+/// An app's own action, which records that it ran.
+class _RecordingAction<T extends Intent> extends Action<T> {
+  int calls = 0;
+
+  @override
+  void invoke(T intent) => calls++;
+}
+
 /// Sends `TextInputClient.updateEditingStateWithDeltas` with one delta.
 Future<void> sendDelta(
   WidgetTester tester, {
@@ -716,6 +724,54 @@ void main() {
       expect(state.globalCursorRect, Rect.zero);
     });
 
+    testWidgets('cells convert to and from global coordinates, under a scale '
+        'too', (tester) async {
+      setWindow(tester, width: 600, height: 400);
+      final h = createViewHarness(tester);
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: Transform.scale(
+              scale: 2,
+              alignment: Alignment.topLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 40, top: 30),
+                child: SizedBox(
+                  width: 200,
+                  height: 100,
+                  child: VtTerminalView(
+                    key: h.viewKey,
+                    controller: h.controller,
+                    textStyle: viewStyle,
+                    padding: const EdgeInsets.all(5),
+                    zoom: 2,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final state = h.viewKey.currentState!;
+      expect(state.cellSize, const Size(10, 10));
+      const cell = GridPoint.viewport(3, 2);
+      final rect = state.globalCellRect(cell);
+      expect(rect, const Rect.fromLTWH(150, 110, 20, 20));
+      expect(state.cellAt(rect.center), cell);
+      // The nearest cell of a 19 x 9 grid.
+      expect(state.cellAt(Offset.zero), const GridPoint.viewport(0, 0));
+      expect(
+        state.cellAt(const Offset(599, 399)),
+        const GridPoint.viewport(18, 8),
+      );
+      expect(
+        state.globalCursorRect,
+        state.globalCellRect(const GridPoint.viewport(0, 0)),
+      );
+    });
+
     testWidgets('hasInputConnection follows the keyboard', (tester) async {
       final h = await pumpHooked(tester);
       final state = h.viewKey.currentState!;
@@ -730,5 +786,95 @@ void main() {
       final hw = await pumpHooked(tester, hardwareKeyboardOnly: true);
       expect(hw.viewKey.currentState!.hasInputConnection, isFalse);
     });
+  });
+
+  testWidgets('an ancestor Actions replaces copy and paste', (tester) async {
+    setWindow(tester);
+    final h = createViewHarness(tester);
+    final copy = _RecordingAction<CopySelectionTextIntent>();
+    final paste = _RecordingAction<PasteTextIntent>();
+    await tester.pumpWidget(
+      wrapView(
+        Actions(
+          actions: {CopySelectionTextIntent: copy, PasteTextIntent: paste},
+          child: VtTerminalView(
+            key: h.viewKey,
+            controller: h.controller,
+            textStyle: viewStyle,
+            autofocus: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    h.controller
+      ..write('hello')
+      ..selectAll();
+    await tester.pump();
+
+    // Ctrl+Insert copies too, only while something is selected.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+    await tester.sendKeyEvent(LogicalKeyboardKey.insert);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+
+    expect(copy.calls, 2);
+    expect(paste.calls, 1);
+    expect(h.takeOutput(), '');
+  });
+
+  testWidgets('onLongPressStart replaces the selection of the word', (
+    tester,
+  ) async {
+    setWindow(tester);
+    final h = createViewHarness(tester);
+    final presses = <GridPoint>[];
+    await tester.pumpWidget(
+      wrapView(
+        VtTerminalView(
+          controller: h.controller,
+          textStyle: viewStyle,
+          onLongPressStart: (_, cell) => presses.add(cell),
+        ),
+      ),
+    );
+    h.controller.write('alpha bravo');
+    await tester.pump();
+    await tester.longPressAt(h.cell(7, 0));
+    await tester.pump();
+
+    expect(presses, [const GridPoint.viewport(7, 0)]);
+    expect(h.controller.selection, isNull);
+  });
+
+  testWidgets('cursorBlink overrides the program', (tester) async {
+    setWindow(tester);
+    final h = createViewHarness(tester);
+    Future<bool> blinks({bool? cursorBlink}) async {
+      await tester.pumpWidget(
+        wrapView(
+          VtTerminalView(
+            controller: h.controller,
+            textStyle: viewStyle,
+            autofocus: true,
+            cursorBlink: cursorBlink,
+          ),
+        ),
+      );
+      await tester.pump();
+      return tester
+          .renderObject<RenderTerminal>(find.byType(TerminalRenderWidget))
+          .debugBlinking;
+    }
+
+    h.controller.write('\x1b[1 q');
+    expect(await blinks(), isTrue);
+    expect(await blinks(cursorBlink: false), isFalse);
+    h.controller.write('\x1b[2 q');
+    expect(await blinks(), isFalse);
+    expect(await blinks(cursorBlink: true), isTrue);
   });
 }

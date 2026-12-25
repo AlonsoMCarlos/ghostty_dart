@@ -3,10 +3,7 @@
 /// reach a wrapper's handle without exposing `dart:ffi` publicly.
 library;
 
-import 'dart:ffi';
-
-import 'package:ffi/ffi.dart';
-
+import '../ffi/ffi.dart';
 import 'library_info.dart';
 import 'result.dart';
 

@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:ghostty_dart/ghostty_dart.dart';
 
 import '../controller/controller_internals.dart';
+import '../controller/library_support.dart';
 import '../controller/terminal_controller.dart';
 import '../theme/terminal_theme.dart';
 import '../view/flood_pacing.dart';
@@ -318,10 +319,12 @@ final class ControllerSeams
     final top = vt.scrollbar.offset;
     final rows = vt.rows;
     return [
-      for (final (:color, :start, :end) in highlights)
+      for (final (:highlight, :start, :end) in highlights)
         if (end.y >= top && start.y < top + rows)
           (
-            color: color,
+            color: highlight.color,
+            textColor: highlight.textColor,
+            isUnderline: highlight.isUnderline,
             startX: start.x,
             startY: start.y - top,
             endX: end.x,
@@ -407,10 +410,19 @@ final class ControllerSeams
   @override
   bool get isAlternateScreen => !isDisposed && controller.isAlternateScreen;
 
+  @override
+  int get userInputs => _internals.userInputs;
+
   // TerminalPointerSink
 
   @override
   bool get isMouseTracking => !isDisposed && controller.isMouseTracking;
+
+  @override
+  bool get tracksShiftedMouse =>
+      isMouseTracking &&
+      hasLibghosttyVt11 &&
+      (controller.terminal.isMouseShiftCaptured ?? false);
 
   @override
   bool isModeEnabled(TerminalMode mode) =>

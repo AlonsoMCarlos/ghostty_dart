@@ -1,6 +1,6 @@
 # 0011. `ghostty_dart_flutter` widget architecture
 
-**Status:** Accepted (2026-11-10), with the amendments below. Proposed 2026-11-09. Research: `docs/internal/research/2026-11-09-flutter-rendering.md` and `2026-11-09-flutter-input.md` (2026-11-09). Points marked "to measure" are measured by the benchmark (`benchmarks/widget`) and the grid pixel tests; the frame-time targets below are still unmeasured.
+**Status:** Accepted (2026-11-10), with the amendments below. Proposed 2026-11-09. Research: `docs/internal/research/2026-11-09-flutter-rendering.md` and `2026-11-09-flutter-input.md` (2026-11-09). Points marked "to measure" are measured by the benchmark (`benchmarks/widget`) and the grid pixel tests; the frame-time targets below are still unmeasured. **Superseded in part by [ADR 0015](0015-web-backend.md) (2026-12-24): the package also runs on the web.**
 
 ## Context
 - No existing Flutter terminal tracks dirty rows. xterm 4.0.0 paints one paragraph per cell and repaints everything on every write. xterm2 also paints per cell. flterm uses a `drawRawAtlas` glyph atlas but publishes no numbers.
@@ -201,3 +201,70 @@ Where a frame fits in a vsync the pacing does what decision 1 intended for `smoo
 3. `bench:firehose` runs `smooth,balanced` by default.
 
 Still to measure: the same run at 120/144 Hz on a platform whose embedder gives the engine real vsync (Linux ticks at 60 Hz whatever the monitor, see the previous amendment).
+
+## Amendment (2026-12-24, Windows key records and Shift with the mouse)
+
+**Context.** libghostty-vt 1.1.0 can encode keys as Windows key records (win32-input-mode) and tells which programs want the mouse with Shift held. It leaves turning the records on to the embedder: ConPTY sets DEC mode 9001 for every console, also for programs that asked the console for raw input (`ENABLE_VIRTUAL_TERMINAL_INPUT`), and the terminal cannot see which kind is reading (`key/encoder.h`).
+
+**Measured** on 2026-12-24 with the ConPTY of GitHub's `windows-latest` runner, `flutter_pty2` 4.0.0 and `KeyEncoder`; each program printed what it read. ConPTY set mode 9001 for all of them.
+
+| Key | PowerShell `RawUI.ReadKey` (console API): legacy | with records | Node.js raw mode and `ENABLE_VIRTUAL_TERMINAL_INPUT`: legacy | with records |
+|---|---|---|---|---|
+| Ctrl+Enter | nothing arrives | Ctrl+Enter | `CSI 27;5;13~` | LF |
+| Shift+Enter | nothing arrives | Shift+Enter | `CSI 27;2;13~` | CR |
+| Ctrl+Space | Ctrl+Shift+2 | Ctrl+Space | NUL (Node.js printed nothing) | the same |
+| Ctrl+Shift+P | not measured | not measured | `CSI 112;6u` | 0x10 |
+| Enter, Backspace, Ctrl+Backspace, Esc, Shift+Tab, Up, Ctrl+Left, F5, Alt+x | arrive | arrive | arrive | the same |
+
+Git Bash (MSYS2) read the same bytes as Node.js up to Ctrl+C, which ended the PowerShell and Git Bash programs in both modes, so what came after it was not measured there.
+
+**Decision.**
+
+1. `VtTerminalController.sendKey` sends key records while mode 9001 is set, unless the program turned on the Kitty protocol (the encoder's own rule) or `modifyOtherKeys` state 2. Windows' default shells read the console API and lose keys today; a program that wants more than the console gives it has two protocols to ask for it. Windows Terminal follows the mode too.
+2. `win32InputEnabled` (default `true`) turns it off for apps that run a raw-input program without those protocols, where the legacy encoding tells more keys apart. It is a plain field read on every key, so an app that knows the console's mode can switch it.
+3. The mode decides, not the platform: a console reached over SSH sets it as well.
+4. Only what the encoder already got changes. Plain text stays with the platform text input (IME, dead keys), and pastes and soft-keyboard text stay text; the console turns them into key events itself.
+5. Volume, media, browser, launch, power and Print Screen keys are never sent as records: a sent key is a handled key, and Windows would not act on it.
+6. Shift bypasses mouse tracking unless the program set XTSHIFTESCAPE (`CSI > 1 s`), for buttons, motion, the wheel and the pointer shape. This is Ghostty's default (`mouse-shift-capture = false`).
+
+With libghostty-vt 1.0.x (`source: system`) neither applies, and the behaviour is the previous one.
+
+`apps/demo/test/conpty_test.dart` keeps the PowerShell column true on every CI run. It clears the test process's standard handles while it spawns: `flutter test` has redirected ones, and a child started with those reads and writes them instead of its pseudoconsole.
+
+## Amendment (2026-12-25, touch: inertia, scroll hook and replies)
+
+**Context.** Issue #66: a touch drag stopped dead with the finger, an app could not take a scroll over (to page a remote history, for example), and `onOutput` mixed what the user types with what the terminal answers by itself, which matters when several terminals show one program and only one may answer.
+
+**Decision.**
+
+1. **Inertia with Flutter's own physics.** A drag (finger, stylus, trackpad) that ends fast goes on with `VtTerminalView.scrollPhysics` over the ambient `ScrollConfiguration`'s, through an unbounded simulation that only produces distances: there is still no `ScrollPosition`. Its rows take the same route as the drag's.
+2. **It stops when it should not go on**: a new press (a touch that stops it does nothing else, as in Flutter's scrollables), the wheel, an end of the scrollback, user input (which brings the viewport back to the bottom), and any change of who gets the rows. Without the last one a fling over the scrollback would become arrow keys for a program that opens meanwhile.
+3. **A program gets one screen of rows per fling at most** (`maxProgramInertiaRows`): every row is an arrow key or a wheel report, and a program works through hundreds of them long after the finger stopped. The scrollback has no limit.
+4. **`onTerminalScroll` sees rows before the router does**, whatever their route or device, and may consume them. An app that decides late gives them back with `VtTerminalViewState.scrollRows`, on the view and not on the controller, because a wheel report needs the view's geometry. Dragging the scrollbar's thumb is not a scroll of rows and stays out. With a hook the view claims every vertical drag.
+5. **`VtTerminalController.onReply`** gets the replies to queries, size reports and focus reports; without it they go to `onOutput`, as before.
+6. **The device's touch slop** (`MediaQuery.gestureSettings`) decides when a finger drags, as in Flutter's scrollables. With Flutter's default of 18 pixels a slow swipe never became a drag on a phone.
+7. **A view with no room keeps the terminal's size.** Android lays the first frame out at 0 × 0, which told the program it had one cell and wrapped its first output there.
+
+**Evidence.** A throwaway app (profile build) on an arm64 phone, Snapdragon 7 Gen 3, Android 16, an adaptive 60–120 Hz display, driven with `adb shell input`: library loading, Gboard (text, ñ, accents, held backspace), the key toolbar, flings over the scrollback, arrow keys and wheel reports (53 rows for a fling on 36 rows, drag included), the hook, handles, rotation, background and resume. Points 6 and 7 come from there, and so does a long press keeping its whole word while the finger trembles. An input method that composes, and iOS, have not been tried.
+
+## Amendment (2026-12-25, selection handles)
+
+**Decision.** This takes "mobile selection handles" off the Deferred list.
+
+1. A touch or stylus long press that selects a word shows a handle at each end. A mouse press, or an empty selection, takes them away: a selection made by the mouse or by the app has none.
+2. They are children of the view, over the grid and under the scrollbar, and not in an `Overlay`: the view keeps working without that ancestor, and the handles scroll, move and scale with the text in the same frame. The price is that nothing can be drawn (or touched) outside the view, so a handle that would hang below the last row or left of the first column is moved inside, over the text.
+3. The look comes from Flutter's `TextSelectionControls` (`VtTerminalView.selectionControls`), so an app passes Material's or Cupertino's; the default is a drop in the cursor's colour, because `lib/` imports neither library. The toolbar of those controls is not used: the app decides what copies.
+4. A handle claims its pointer at once (an enclosing list or page view would win a vertical drag otherwise), and its touch is not a tap on the terminal, so it does not open the keyboard. Past the top or the bottom of the grid the viewport scrolls a row every 50 ms.
+
+## Amendment (2026-12-25, what xterm2's API needs from the view)
+
+**Context.** ADR 0016 gives the adapter xterm2's API. Four of its members needed something the view did not have.
+
+**Decision.** All additive and free of xterm; nothing changes for a view that does not use them.
+
+1. **Highlights with a text colour.** `VtTerminalController.addHighlight(textColor:)` draws its text in that colour over an opaque background, so it cannot be an overlay like the other highlights: its cells are recoloured in the row picture. Any change in the set of these highlights rescans the visible rows once, and rows whose cells did not change keep their picture. The selection paints over them. Highlights without `textColor` are still an overlay, over everything.
+2. **`VtTerminalController.addUnderline`** is a highlight that fills only the underline's place in each cell, in the overlay.
+3. **Copy and paste are overridable actions** (`Action.overridable`), as `EditableText`'s are: an ancestor `Actions` replaces them for every shortcut.
+4. **`VtTerminalView.cursorBlink`** overrides what the program asks for, and **`onLongPressStart`** hands a long press to the app, which then selects nothing.
+5. **`VtTerminalScrollEvent.modifiers`** tells the keys held, and `scrollRows(modifiers:)` takes them back: without them the reports of rows given back lost Ctrl. They default to none, so a scroll the app makes by itself does not pick up the keys of the shortcut that asked for it.
+6. **Shift with a sideways wheel**, which some systems send for Shift and the wheel, scrolls the scrollback also when `mouseReportFilter` keeps the wheel from a program that asked for Shift.

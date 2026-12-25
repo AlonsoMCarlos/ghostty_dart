@@ -64,6 +64,10 @@ const _opDecoration = 5; // start, end, bits, underline argb, argb
 const _decoStrike = 1 << 3;
 const _decoOverline = 1 << 4;
 
+/// The cells from [start] to [end] (exclusive) of a row, which take
+/// [background] and [foreground] (ARGB) instead of their colours.
+typedef RowHighlight = ({int start, int end, int background, int foreground});
+
 /// Everything that decides the pixels of one recorded row: a compact list
 /// of draw operations (background spans, selection, text runs and
 /// clusters with their colours, faces and columns, decorations) plus the
@@ -218,6 +222,7 @@ final class RowRecorder {
     required this.textStyle,
     required this.paragraphs,
     this.textScaler = TextScaler.noScaling,
+    this.zoom = 1,
     this.atlasLedger,
     this.atlasPageBytes = GlyphAtlas.defaultMaxPageBytes,
   }) : _fontSize = textScaler.scale(textStyle.fontSize ?? kDefaultFontSize) {
@@ -231,6 +236,9 @@ final class RowRecorder {
     _underlineTop = math.min(underlineTop, metrics.height - 3 * _thickness);
     _strikeTop = _snap(metrics.baseline - _fontSize * strikethroughOffsetEm);
   }
+
+  /// The scale an ancestor shows the view at; [atlas] is rasterised for it.
+  final double zoom;
 
   /// Where [atlas] counts its images; `null` for no atlas.
   final AtlasLedger? atlasLedger;
@@ -247,6 +255,7 @@ final class RowRecorder {
           metrics: metrics,
           styleOf: _uiStyle,
           ledger: atlasLedger!,
+          zoom: zoom,
           maxPageBytes: atlasPageBytes,
         );
 
@@ -274,7 +283,9 @@ final class RowRecorder {
   Int32List _spriteColors = Int32List(0);
   // Nearest sampling: sprites map one texel to one device pixel, and it
   // measured ~4 % less raster time than bilinear (ADR 0012).
-  final _atlasPaint = Paint();
+  // Texels land on device pixels only at zoom 1.
+  late final _atlasPaint = Paint()
+    ..filterQuality = zoom == 1 ? FilterQuality.none : FilterQuality.low;
   final _fallback = <int>[];
 
   // Draws every run glyph of the row from the atlas, one drawRawAtlas per
@@ -387,7 +398,7 @@ final class RowRecorder {
     int count,
     bool only,
   ) {
-    final scale = 1 / metrics.devicePixelRatio;
+    final scale = 1 / atlas.scale;
     final left = -atlas.padX * scale;
     final top = -atlas.padTop * scale;
     final cell = metrics.width;
@@ -462,6 +473,10 @@ final class RowRecorder {
   final double _fontSize;
   late final double _thickness;
   late final double _underlineTop;
+
+  /// The top and the bottom of a single underline, from the top of the row.
+  (double, double) get underlineSpan =>
+      (_underlineTop, _underlineTop + _thickness);
   late final double _strikeTop;
 
   final _text = StringBuffer();
@@ -482,21 +497,30 @@ final class RowRecorder {
     FontFeature.disable('calt'),
   ];
 
-  /// Scans [row] with [colors]; [selection] fills the selected cells.
+  /// Scans [row] with [colors]; [selection] fills the selected cells, over
+  /// the [highlights].
   ///
   /// The result is kept in this recorder until the next scan: compare it
   /// with [scanMatches], and [takeScan] it to keep or record it.
-  void scan(RenderRow row, RenderColors colors, Color selection) {
+  void scan(
+    RenderRow row,
+    RenderColors colors,
+    Color selection, [
+    List<RowHighlight> highlights = const [],
+  ]) {
     _ops.clear();
     _texts.clear();
     _hash = row.length;
     _scanBackgrounds(row, colors);
+    for (final h in highlights) {
+      _op4(_opBackground, h.start, h.end - h.start, h.background);
+    }
     final start = row.selectionStart;
     final end = row.selectionEnd;
     if (start != null && end != null) {
       _op4(_opSelection, start, end + 1 - start, selection.toARGB32());
     }
-    _scanText(row, colors);
+    _scanText(row, colors, highlights);
   }
 
   /// Whether the last [scan] equals [content].
@@ -850,15 +874,27 @@ final class RowRecorder {
     }
   }
 
-  void _scanText(RenderRow row, RenderColors colors) {
+  void _scanText(
+    RenderRow row,
+    RenderColors colors,
+    List<RowHighlight> highlights,
+  ) {
     final length = row.length;
     var x = 0;
     while (x < length) {
-      final end = row.styleRunEnd(x);
+      var end = row.styleRunEnd(x);
+      int? highlighted;
+      for (final h in highlights) {
+        if (h.start > x) {
+          end = math.min(end, h.start);
+        } else if (h.end > x) {
+          end = math.min(end, h.end);
+          highlighted = h.foreground;
+        }
+      }
       final style = row.styleAt(x);
       if (!style.invisible) {
-        final foreground = _foreground(style, colors);
-        final color = foreground.toARGB32();
+        final color = highlighted ?? _foreground(style, colors).toARGB32();
         final faces = _faces(style);
         _text.clear();
         var segment = -1;

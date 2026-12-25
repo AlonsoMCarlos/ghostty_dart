@@ -244,10 +244,17 @@ void main() {
 
       final transform = calls('TextInput.setEditableSizeAndTransform').last;
       final args = transform.arguments as Map<Object?, Object?>;
-      expect(args['width'], h.geometry.viewSize.width);
-      expect(args['height'], h.geometry.viewSize.height);
       final matrix = (args['transform']! as List<Object?>).cast<double>();
-      expect(matrix[12], scopeOffset.dx);
+      if (kIsWeb) {
+        // The browser's text field sits on the cursor, after its sentinel.
+        expect(args['width'], h.geometry.viewSize.width + 2 * 10);
+        expect(args['height'], 20);
+        expect(matrix[12], scopeOffset.dx - 2 * 10);
+      } else {
+        expect(args['width'], h.geometry.viewSize.width);
+        expect(args['height'], h.geometry.viewSize.height);
+        expect(matrix[12], scopeOffset.dx);
+      }
       expect(matrix[13], scopeOffset.dy);
       Map<Object?, Object?> lastCaret() =>
           calls('TextInput.setCaretRect').last.arguments

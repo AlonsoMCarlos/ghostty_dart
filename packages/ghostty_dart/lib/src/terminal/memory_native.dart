@@ -2,10 +2,9 @@
 /// `VtTerminal.compressionActivity` and `VtTerminal.compress`. Not exported.
 library;
 
-import 'dart:ffi';
-
 import '../core/internal.dart';
-import '../ffi/bindings.g.dart';
+import '../ffi/bindings.dart';
+import '../ffi/ffi.dart';
 import 'memory.dart';
 
 /// Reads `GHOSTTY_TERMINAL_DATA_MEMORY_USAGE` (a sized struct).

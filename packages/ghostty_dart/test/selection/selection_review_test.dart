@@ -4,10 +4,12 @@
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:test/test.dart';
 
+import '../support/load.dart';
 import '../support/selection_support.dart';
 import '../support/terminal_support.dart';
 
-void main() {
+Future<void> main() async {
+  await loadForTest();
   group('ranges', () {
     test('a range from deep scrollback across wrapped lines', () {
       withTerminal(8, 3, (t) {

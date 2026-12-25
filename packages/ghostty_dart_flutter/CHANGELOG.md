@@ -1,5 +1,58 @@
 # Changelog
 
+## [0.1.9](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.8...ghostty_dart_flutter-v0.1.9) (2026-12-25)
+
+
+### Features
+
+* **ghostty_dart_flutter:** an app can replace copy and paste ([9ecccc1](https://github.com/AlonsoMCarlos/ghostty_dart/commit/9ecccc1ad032f4d16ce0fe97f39a98121d465cbf)), refs [#66](https://github.com/AlonsoMCarlos/ghostty_dart/issues/66)
+* **ghostty_dart_flutter:** highlights that change the text's colour, underlines, a long press of the app and a cursor blink override ([ec6c9ed](https://github.com/AlonsoMCarlos/ghostty_dart/commit/ec6c9ed4c41263178b59c38f1484c51d53ff797a))
+* **ghostty_dart_flutter:** scroll events tell the modifier keys ([5758c91](https://github.com/AlonsoMCarlos/ghostty_dart/commit/5758c9192556364bd42fc4a16ec0d4cf1bc98e9e))
+
+## [0.1.8](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.7...ghostty_dart_flutter-v0.1.8) (2026-12-25)
+
+
+### Features
+
+* **ghostty_dart_flutter:** handles for a selection made by touch ([0527ccc](https://github.com/AlonsoMCarlos/ghostty_dart/commit/0527ccc31778c91a8d5384e6a5e6d59c2f5ba948))
+* **ghostty_dart_flutter:** scroll inertia, and a hook to take scrolls over ([66e21c7](https://github.com/AlonsoMCarlos/ghostty_dart/commit/66e21c7074bfe27b431b46bb20ab13cb7b30b6fc))
+* **ghostty_dart_flutter:** sharp text under zoom, and public cell geometry ([7a3c759](https://github.com/AlonsoMCarlos/ghostty_dart/commit/7a3c759d328e186c2fbcb6011c1d8deb5b0e2736))
+* **ghostty_dart_flutter:** tell the terminal's replies from user input ([27e109f](https://github.com/AlonsoMCarlos/ghostty_dart/commit/27e109fd902e55ee06de74cc5fdd90262ae00ff7))
+
+
+### Bug Fixes
+
+* **ghostty_dart_flutter:** slow drags, long presses and the first size on a phone ([8397831](https://github.com/AlonsoMCarlos/ghostty_dart/commit/839783150a1a72c23f0364715137bd34c670680e)), refs [#66](https://github.com/AlonsoMCarlos/ghostty_dart/issues/66)
+
+## [0.1.7](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.6...ghostty_dart_flutter-v0.1.7) (2026-12-24)
+
+
+### Features
+
+* **ghostty_dart_flutter:** run on the web ([7827671](https://github.com/AlonsoMCarlos/ghostty_dart/commit/7827671541f4967d54b05f9b852dc4c4970d59f4))
+
+## [0.1.6](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.5...ghostty_dart_flutter-v0.1.6) (2026-12-24)
+
+
+### Documentation
+
+* **ghostty_dart_flutter:** refresh the README's benchmarks ([5370136](https://github.com/AlonsoMCarlos/ghostty_dart/commit/53701366f9d3c462666fa2ff1a70bd7cf46857cb))
+
+## [0.1.5](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.4...ghostty_dart_flutter-v0.1.5) (2026-12-24)
+
+
+### Features
+
+* **ghostty_dart_flutter:** report the mouse with Shift to programs that ask for it ([c7de365](https://github.com/AlonsoMCarlos/ghostty_dart/commit/c7de3650cb3c4d618a048f6e20024efeac4fe9d5))
+* **ghostty_dart_flutter:** send Windows key records to console programs ([aaf115d](https://github.com/AlonsoMCarlos/ghostty_dart/commit/aaf115d09b7c62db9db2ed1592a7ca30be41dd32))
+
+## [0.1.4](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.3...ghostty_dart_flutter-v0.1.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **input:** fall back to the logical key for keys without a HID usage ([#38](https://github.com/AlonsoMCarlos/ghostty_dart/issues/38)) ([54a5418](https://github.com/AlonsoMCarlos/ghostty_dart/commit/54a54188dc1c84e50b3f567b64113adf72388afa))
+
 ## [0.1.3](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.2...ghostty_dart_flutter-v0.1.3) (2026-11-13)
 
 

@@ -115,7 +115,7 @@ void main() {
       expect(text, isNot(contains('\x1b')));
       final lines = text.split('\r\n');
       expect(lines.first, isEmpty); // starts with CR LF: scrolls first
-      expect(lines.skip(1), hasLength(scrollLinesPerFrame));
+      expect(lines.skip(1), hasLength(scrollLinesPerFrame(desktopGrid)));
       for (final line in lines.skip(1)) {
         expect(line.length, lessThanOrEqualTo(160));
         expect(line.codeUnits.every((c) => c >= 0x20 && c < 0x7f), isTrue);
@@ -123,24 +123,23 @@ void main() {
     }
   });
 
-  test('htop-like rewrites 20 % of the cells, in every row', () {
-    final fieldAt = RegExp(r'\x1b\[(\d+);(\d+)H\x1b\[[0-9;]*m([ 0-9]+)');
-    final columns = htopFieldColumns;
-    for (final bytes in frameWrites(Scenario.htop, 10)) {
-      final fields = fieldAt.allMatches(utf8.decode(bytes)).toList();
-      expect(fields, hasLength(benchRows * htopFieldsPerRow));
-      final cells = fields.fold(0, (sum, m) => sum + m.group(3)!.length);
-      expect(cells / (benchRows * benchCols), 0.2);
-      expect({
-        for (final m in fields) int.parse(m.group(1)!),
-      }, hasLength(benchRows));
-      for (final m in fields) {
-        expect(columns, contains(int.parse(m.group(2)!)));
-        expect(
-          int.parse(m.group(2)!) + htopFieldWidth - 1,
-          lessThan(benchCols),
-        );
+  for (final grid in [desktopGrid, phoneGrid]) {
+    test('htop-like rewrites 20 % of the cells, in every row of $grid', () {
+      final fieldAt = RegExp(r'\x1b\[(\d+);(\d+)H\x1b\[[0-9;]*m([ 0-9]+)');
+      final (:columns, :width) = htopFields(grid);
+      for (final bytes in frameWrites(Scenario.htop, 10, grid: grid)) {
+        final fields = fieldAt.allMatches(utf8.decode(bytes)).toList();
+        expect(fields, hasLength(grid.rows * columns.length));
+        final cells = fields.fold(0, (sum, m) => sum + m.group(3)!.length);
+        expect(cells / (grid.rows * grid.cols), 0.2);
+        expect({
+          for (final m in fields) int.parse(m.group(1)!),
+        }, hasLength(grid.rows));
+        for (final m in fields) {
+          expect(columns, contains(int.parse(m.group(2)!)));
+          expect(int.parse(m.group(2)!) + width - 1, lessThan(grid.cols));
+        }
       }
-    }
-  });
+    });
+  }
 }

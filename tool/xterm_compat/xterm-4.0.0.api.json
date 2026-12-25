@@ -1,7 +1,11 @@
 {
-  "xterm": "4.0.0",
-  "archiveSha256": "168dfedca77cba33fdb6f52e2cd001e9fde216e398e89335c19b524bb22da3a2",
-  "libSha256": "c59d9d0d2146f6a4a10ef33f296fc3968fcf5d0546b3aea443df1451bd16c929",
+  "pins": {
+    "xterm": {
+      "version": "4.0.0",
+      "archiveSha256": "168dfedca77cba33fdb6f52e2cd001e9fde216e398e89335c19b524bb22da3a2",
+      "libSha256": "c59d9d0d2146f6a4a10ef33f296fc3968fcf5d0546b3aea443df1451bd16c929"
+    }
+  },
   "symbols": {
     "AltInputHandler": {
       "kind": "class",
