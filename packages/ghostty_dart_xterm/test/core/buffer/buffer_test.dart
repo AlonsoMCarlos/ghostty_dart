@@ -354,6 +354,26 @@ void main() {
       anchor.dispose();
     });
 
+    test('the end of a row is a place too', () {
+      final terminal = Terminal();
+      addTearDown(terminal.dispose);
+      final cols = terminal.viewWidth;
+      final end = terminal.buffer.createAnchor(cols, 1);
+
+      expect(end.offset, CellOffset(cols, 1));
+      expect(end.x, cols);
+      expect(terminal.buffer.ownsAnchor(end), isTrue);
+      terminal.write('\r\n' * terminal.viewHeight);
+      expect(end.offset, CellOffset(cols, 1), reason: 'still attached');
+
+      end.reposition(3);
+      expect(end.offset, const CellOffset(3, 1));
+      end.reposition(cols);
+      expect(end.offset, CellOffset(cols, 1));
+      end.reposition(0);
+      expect(end.offset, const CellOffset(0, 1));
+    });
+
     test('createAnchorFromCursor and dispose', () {
       final terminal = newTerminal();
       terminal.write('ab\r\ncd');

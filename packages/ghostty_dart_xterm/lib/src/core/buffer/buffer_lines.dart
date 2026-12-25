@@ -76,14 +76,20 @@ final class BufferLines
   bool isCurrent(int epoch) =>
       !(engine?.isDisposed ?? false) && epoch == _epoch;
 
-  /// A tracked anchor at cell [offset] of [line], or `null` when [line] is
-  /// not a current line of this (active) buffer or [offset] is outside the
-  /// grid.
+  /// Whether [offset] is just after the last cell of a row, where there is no
+  /// cell to track.
+  bool isRowEnd(int offset) => offset > 0 && offset == activeVt?.cols;
+
+  /// A tracked anchor at cell [offset] of [line], or after its last cell;
+  /// `null` when [line] is not a current line of this (active) buffer or
+  /// [offset] is outside the grid.
   CellAnchor? track(BufferLine line, int offset) {
     if (!line.attached || offset < 0) return null;
     final vt = activeVt;
     if (vt == null) return null;
-    final ref = vt.trackGridRef(GridPoint.screen(offset, line.index));
+    final ref = vt.trackGridRef(
+      GridPoint.screen(isRowEnd(offset) ? offset - 1 : offset, line.index),
+    );
     if (ref == null) return null;
     final anchor = TrackedCellAnchor(
       offset,
