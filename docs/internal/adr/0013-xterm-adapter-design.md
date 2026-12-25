@@ -1,6 +1,6 @@
 # 0013. `ghostty_dart_xterm` design: an xterm 4.0.0 adapter over the widget's controller
 
-**Status:** Accepted (2026-11-11). Refines ADR 0004 (xterm compatibility as a thin adapter); ADR 0004 stays in force. Plan run: `.claude/plan-runs/20261111-xterm-adapter/` (research `investigacion/00-xterm-api.md`, `00-xterm-tests.md`, `00-gap-analysis.md`; cross-task names in `contratos.md`). **Superseded in part by [ADR 0015](0015-web-backend.md) (2026-12-24): the package also runs on the web.**
+**Status:** Accepted (2026-11-11). Refines ADR 0004 (xterm compatibility as a thin adapter); ADR 0004 stays in force. Plan run: `.claude/plan-runs/20261111-xterm-adapter/` (research `investigacion/00-xterm-api.md`, `00-xterm-tests.md`, `00-gap-analysis.md`; cross-task names in `contratos.md`). **Superseded in part by [ADR 0015](0015-web-backend.md) (2026-12-24): the package also runs on the web.** **Amended by [ADR 0016](0016-xterm2-api-in-the-adapter.md) (2026-12-25): it also offers members of xterm2.**
 
 ## Context
 - ADR 0004 decided the adapter's goal (xterm 4.0.0's public API, migration by import change, no "drop-in" claim without evidence) but not its shape.

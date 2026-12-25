@@ -21,3 +21,4 @@ Format: `NNNN-short-title.md` with sections **Status**, **Context**, **Decision*
 | [0013](0013-xterm-adapter-design.md) | `ghostty_dart_xterm` adapter design | Accepted |
 | [0014](0014-kitty-graphics-in-the-widget.md) | Kitty graphics images in `ghostty_dart_flutter` | Accepted |
 | [0015](0015-web-backend.md) | Web backend: one idiomatic layer over a small `dart:ffi` for the web | Accepted |
+| [0016](0016-xterm2-api-in-the-adapter.md) | The adapter also offers xterm2's API, as additions | Accepted |

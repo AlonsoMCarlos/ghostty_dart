@@ -24,7 +24,7 @@ final class ExtractError implements Exception {
 ///
 /// [analysisRoot] is a directory whose package config resolves the URIs (the
 /// workspace for `package:` URIs). Members are kept when declared in a library
-/// whose URI starts with [ownUriPrefix] or in the symbol's own library, so
+/// whose URI starts with one of [ownUriPrefixes] or in the symbol's own library, so
 /// members a class inherits from Flutter or the SDK are left out; with
 /// [keepForeign] they are kept too and marked [ApiMember.foreign] (the
 /// adapter side: an inherited member is still present for a caller). A
@@ -36,7 +36,7 @@ final class ExtractError implements Exception {
 Future<ApiModel> extractApi({
   required String analysisRoot,
   required Map<String, String> libraries,
-  required String ownUriPrefix,
+  required List<String> ownUriPrefixes,
   bool requireAll = false,
   bool keepForeign = false,
 }) async {
@@ -79,7 +79,7 @@ Future<ApiModel> extractApi({
         name,
         element,
         libs,
-        ownUriPrefix,
+        ownUriPrefixes,
         keepForeign,
         writable: setters.contains(name),
       );
@@ -132,26 +132,25 @@ Map<String, Object?> _executableSig(ExecutableElement e) => {
   if (e.isStatic) 'static': true,
 };
 
-String _source(Element element, String ownUriPrefix) {
+String _source(Element element, List<String> ownUriPrefixes) {
   final uri = element.library!.uri.toString();
-  return uri.startsWith(ownUriPrefix)
-      ? uri.substring(ownUriPrefix.length)
-      : uri;
+  final prefix = ownUriPrefixes.where(uri.startsWith).firstOrNull;
+  return prefix != null ? uri.substring(prefix.length) : uri;
 }
 
 ApiSymbol _symbol(
   String name,
   Element element,
   List<String> libs,
-  String ownUriPrefix,
+  List<String> ownUriPrefixes,
   bool keepForeign, {
   required bool writable,
 }) {
-  final source = _source(element, ownUriPrefix);
+  final source = _source(element, ownUriPrefixes);
   final libraryUri = element.library!.uri.toString();
   bool isOwn(Element e) {
     final uri = e.library?.uri.toString() ?? '';
-    return uri.startsWith(ownUriPrefix) || uri == libraryUri;
+    return ownUriPrefixes.any(uri.startsWith) || uri == libraryUri;
   }
 
   ApiSymbol make(String kind, Map<String, Object?> sig, {String? display}) =>
