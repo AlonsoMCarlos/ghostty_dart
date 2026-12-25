@@ -14,14 +14,12 @@ import 'package:flutter/widgets.dart';
 /// your own map to `TerminalView.shortcuts` to change them.
 Map<ShortcutActivator, Intent> get defaultTerminalShortcuts {
   switch (defaultTargetPlatform) {
-    case TargetPlatform.android:
-    case TargetPlatform.fuchsia:
-    case TargetPlatform.linux:
-    case TargetPlatform.windows:
-      return _defaultShortcuts;
     case TargetPlatform.iOS:
     case TargetPlatform.macOS:
       return _defaultAppleShortcuts;
+    // Not a list: HarmonyOS's Flutter has one platform more.
+    default:
+      return _defaultShortcuts;
   }
 }
 
