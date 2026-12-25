@@ -1,4 +1,4 @@
-<!-- source: README.md@f3af71618137146f8686b5550cedc5dfce2e2c1d -->
+<!-- source: README.md@82be4750edbb27b8cafaf5a6079edd1aa2470645 -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_flutter/README.md) | **Español**
 
 # ghostty_dart_flutter
@@ -52,7 +52,7 @@ ejecuta tu shell en Linux, macOS y Windows.
 | Linux | ✅ | Pruebas de *widgets* y *goldens* en CI; compilación de la demo en CI |
 | macOS | ✅ | Pruebas de *widgets* en CI (los *goldens* son solo de Linux) |
 | Windows | ✅ | Pruebas de *widgets*, y de teclas a través de una consola real (ConPTY), en CI (los *goldens* son solo de Linux) |
-| Android | ✅ | A mano en un móvil arm64 con Android 16: Gboard, desplazamiento y selección táctiles, zoom y rotación; no en CI |
+| Android | ✅ | CI: el emulador con Android 7.0 y 16 (desplazamiento y selección táctiles, teclado en pantalla y rotación). A mano en un móvil arm64 con Android 16: lo mismo, y el zoom |
 | iOS | ⚠️ | Aún no se ha probado en un dispositivo (se comprueba el formato de la biblioteca nativa) |
 | Web (compilada a JavaScript y a WebAssembly) | ✅ | Pruebas de *widgets* en Chrome en CI (los *goldens* son solo de Linux); aún sin probar en el navegador de un móvil |
 

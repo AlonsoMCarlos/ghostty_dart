@@ -168,6 +168,70 @@ jobs:
       - name: Build the demo for the web
         run: mise run demo:build-web
 
+  # Real touches, Android's own keyboard and rotation, with the published
+  # library in an app outside the workspace. The runner image brings the
+  # Android SDK and a JDK; the emulator and its images are pinned in
+  # tool/test_android.sh.
+  android:
+    name: android (emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install tools (mise.toml, verified against mise.lock)
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        # Installing takes 15-80 s; a stalled download (seen once, 30 min) fails fast.
+        timeout-minutes: 10
+        with:
+          version: 2026.11.2 # keep in sync with the other workflows (checked by test:release)
+          cache: true
+
+      - name: Locate pub cache
+        run: echo "PUB_CACHE=$RUNNER_TEMP/pub-cache" >> "$GITHUB_ENV"
+
+      - name: Cache pub packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.PUB_CACHE }}
+          key: pub-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pubspec.lock') }}
+
+      # Maven Central limits how much GitHub's runners may ask for (429). What
+      # Gradle downloads depends on the Flutter version, which mise.lock pins.
+      - name: Cache Gradle's downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+            !~/.gradle/caches/modules-2/modules-2.lock
+          key: gradle-${{ runner.os }}-${{ hashFiles('mise.lock') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      # github.blog/changelog/2024-04-02-github-actions-hardware-accelerated-android-virtualization-now-available
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Test on the emulator
+        run: mise run test:android
+
+      # What the screen showed after each test, and the logs.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: android
+          path: |
+            benchmarks/widget/build/android/api*/
+          if-no-files-found: warn
+          retention-days: 7
+
   # Linux only: the score and the archive do not depend on the runner OS.
   # Needs network (pana resolves dependencies and clones `repository`), but no
   # native build: pana never runs build hooks.

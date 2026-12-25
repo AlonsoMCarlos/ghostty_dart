@@ -47,7 +47,7 @@ runs your shell on Linux, macOS and Windows.
 | Linux | ✅ | Widget tests and goldens in CI; demo build in CI |
 | macOS | ✅ | Widget tests in CI (goldens are Linux only) |
 | Windows | ✅ | Widget tests, and keys through a real console (ConPTY), in CI (goldens are Linux only) |
-| Android | ✅ | By hand on an arm64 phone with Android 16: Gboard, touch scrolling and selection, zoom, rotation; not in CI |
+| Android | ✅ | CI: the emulator with Android 7.0 and 16 (touch scrolling and selection, the soft keyboard, rotation). By hand on an arm64 phone with Android 16: the same, and zoom |
 | iOS | ⚠️ | Not yet tried on a device (the native library is format-checked) |
 | Web (JavaScript and WebAssembly builds) | ✅ | Widget tests in Chrome in CI (goldens are Linux only); not yet tried on a phone's browser |
 
