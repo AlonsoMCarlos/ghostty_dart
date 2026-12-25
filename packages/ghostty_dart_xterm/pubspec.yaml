@@ -31,7 +31,7 @@ dependencies:
   flutter:
     sdk: flutter
   ghostty_dart: ^0.1.6
-  ghostty_dart_flutter: ^0.1.7
+  ghostty_dart_flutter: ^0.1.9
 
 dev_dependencies:
   # Flutter 3.50 deprecates package:flutter/material.dart in favour of the
