@@ -1,5 +1,5 @@
 {
-  "comment": "Hand-kept statuses for packages/ghostty_dart_xterm/COMPATIBILITY_XTERM2.md: what xterm2 5.6.0 has and xterm 4.0.0 does not, or does differently. status.json holds for the rest. Same format and rules (src/compare.dart). A missing member without an entry is planned (issue #66). Regenerate with `mise run compat`.",
+  "comment": "Hand-kept statuses for packages/ghostty_dart_xterm/COMPATIBILITY_XTERM2.md: what xterm2 5.6.0 has and xterm 4.0.0 does not, or does differently. status.json holds for the rest, except for what is \"same\" here. Same format and rules (src/compare.dart). A missing member without an entry is planned (issue #66). Regenerate with `mise run compat`.",
   "entries": {
     "Terminal.onClipboardStore": {
       "status": "differs",
@@ -60,6 +60,70 @@
     "Terminal.onSemanticPrompt": {
       "status": "differs",
       "reason": "also VS Code's OSC 633 in xterm2; here it goes to onPrivateOSC"
+    },
+    "BufferLine.getCombiningCharacters": {
+      "status": "differs",
+      "reason": "only for a line read from a terminal; a line made by the app has none"
+    },
+    "BufferLine.getUnderlineColor": {
+      "status": "differs",
+      "reason": "only for a line read from a terminal; a line made by the app has none"
+    },
+    "BufferLine.getSemanticContent": {
+      "status": "differs",
+      "reason": "only for a line read from a terminal; a line made by the app has none"
+    },
+    "BufferLine.hasCombiningCharacters": {
+      "status": "differs",
+      "reason": "only for a line read from a terminal; a line made by the app has none"
+    },
+    "CursorStyle.isUnderline": {
+      "status": "differs",
+      "reason": "true for every kind of underline, as in xterm 4.0.0; xterm2 only for a single one"
+    },
+    "TerminalHighlight.dispose": {
+      "status": "differs",
+      "reason": "leaves the anchors to the caller, as xterm 4.0.0 does; xterm2 disposes them"
+    },
+    "TerminalStyle.fromTextStyle": {
+      "status": "differs",
+      "reason": "ignores the weight of the text style, as xterm 4.0.0 does"
+    },
+    "TerminalView.mouseCursor": {
+      "status": "differs",
+      "reason": "while a click would open a link the pointer is a hand only if onHyperlinkTap is set; xterm2 shows it over every link"
+    },
+    "KeytabInputHandler.call": {
+      "status": "differs",
+      "reason": "a keytab record whose action is a shortcut gives its name, as in xterm 4.0.0 (xterm2: null)"
+    },
+    "Terminal.setColumnMode": {
+      "status": "differs",
+      "reason": "no-op, as in xterm 4.0.0, and never called by parsing: libghostty-vt parses (ADR 0013); xterm2 clears the screen"
+    },
+    "Terminal.setMargins": {
+      "status": "differs",
+      "reason": "writes DECSTBM and moves the cursor back, as xterm 4.0.0 does (xterm2 leaves it at the first cell); libghostty-vt ignores a one-line region (top == bottom), as xterm2 does"
+    },
+    "Buffer.clear": {
+      "status": "differs",
+      "reason": "writes ED 2 and ED 3, as xterm 4.0.0 clears everything; xterm2 keeps the line of the cursor and moves it to the bottom"
+    },
+    "TerminalController.setPointerInputs": {
+      "status": "differs",
+      "reason": "the wheel is reported whatever the set says, as in xterm 4.0.0; in xterm2 the set needs PointerInput.scroll"
+    },
+    "TerminalView.onTapUp": {
+      "status": "differs",
+      "reason": "called for a click that selected nothing (xterm2 also calls it for the clicks that select a word or a line)"
+    },
+    "TerminalView.shortcuts": {
+      "status": "differs",
+      "reason": "null means defaultTerminalShortcuts, which are xterm 4.0.0's; paste never asks before pasting"
+    },
+    "defaultTerminalShortcuts": {
+      "status": "differs",
+      "reason": "xterm 4.0.0's map: Ctrl+V pastes and Ctrl+A selects all (xterm2: with Shift), and no keys scroll or go to a prompt"
     }
   },
   "groups": [
@@ -347,6 +411,87 @@
         "Terminal.selectionColorOverride",
         "Terminal.selectionForegroundColorOverride",
         "Terminal.specialColorOverrides"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "libghostty-vt does not give the number of a link; compare what Terminal.hyperlinkAt returns",
+      "keys": [
+        "BufferLine.getHyperlinkId",
+        "CellAttr.hyperlinkMarker",
+        "CellAttr.hyperlinkMask",
+        "CellAttr.hyperlinkShift",
+        "CellData.hyperlinkId",
+        "CursorStyle.hyperlinkId"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "libghostty-vt ignores SGR 51 and 52",
+      "keys": [
+        "CellAttr.encircled",
+        "CellAttr.frameMask",
+        "CellAttr.framed",
+        "CursorStyle.isEncircled",
+        "CursorStyle.isFramed",
+        "CursorStyle.setEncircled",
+        "CursorStyle.setFramed",
+        "CursorStyle.unsetFrame"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "Terminal.semanticPromptState has it",
+      "keys": [
+        "CursorStyle.semanticAttrs"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016)",
+      "keys": [
+        "TerminalCellForegroundFilter",
+        "TerminalPaintCallback",
+        "TerminalPaintContext",
+        "TerminalPaintExtension",
+        "TerminalView.paintExtension"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "libghostty-vt scrolls, so there is no Scrollable; use TerminalView.scrollController",
+      "keys": [
+        "TerminalViewState.scrollableState"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "bold text keeps its colour, as in xterm 4.0.0",
+      "keys": [
+        "TerminalStyle.drawBoldTextWithBrightColors"
+      ]
+    },
+    {
+      "status": "wont",
+      "reason": "the lines are the font's, stretched to join between cells",
+      "keys": [
+        "TerminalStyle.boxDrawingWeight"
+      ]
+    },
+    {
+      "status": "same",
+      "reason": "xterm2 fixed the bug of xterm 4.0.0 that status.json tells",
+      "keys": [
+        "ClickMouseHandler.call",
+        "UpDownMouseHandler.call",
+        "TerminalController.setSuspendPointerInput",
+        "Terminal.moveCursorY",
+        "Terminal.cursorNextLine",
+        "Terminal.cursorPrecedingLine",
+        "Buffer.moveCursorY",
+        "Buffer.moveCursor",
+        "Terminal.scrollUp",
+        "Buffer.scrollUp"
       ]
     }
   ]

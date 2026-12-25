@@ -32,7 +32,7 @@ Symbols and members per library (a symbol counts once, plus one per member).
 | `utils.dart` | 0 | 0 | 0 | 25 | 25 |
 | **All** | **893** | **65** | **35** | **134** | **1127** |
 
-Additions beyond xterm: 64.
+Additions beyond xterm: 128.
 
 ## `core.dart`
 
@@ -114,7 +114,7 @@ class, `src/core/buffer/buffer.dart`. ⚠️ differs: a view of a libghostty-vt 
 
 ### `BufferLine`
 
-class, `src/core/buffer/line.dart`. ⚠️ differs: a line read from a terminal is a snapshot: its setters change the snapshot only; a grapheme cluster keeps its first code point; every underline style reads as underline and overline is dropped (ADR 0013).
+class, `src/core/buffer/line.dart`. ⚠️ differs: a line read from a terminal is a snapshot: its setters change the snapshot only; a grapheme cluster keeps its first code point (getCombiningCharacters has the rest); every kind of underline also reads as underline (ADR 0013, ADR 0016).
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
@@ -314,7 +314,7 @@ class, `src/core/cell.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `CellData()` | constructor | ✅ |  |
+| `CellData()` | constructor | ✅ | adds `underlineColor` |
 | `CellData.empty()` | constructor | ✅ |  |
 | `background` | property | ✅ |  |
 | `content` | property | ✅ |  |
@@ -393,7 +393,7 @@ class, `src/core/cursor.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `CursorStyle()` | constructor | ✅ |  |
+| `CursorStyle()` | constructor | ✅ | adds `underlineColor` |
 | `attrs` | property | ✅ |  |
 | `background` | property | ✅ |  |
 | `empty` | static property | ✅ |  |
@@ -1010,14 +1010,14 @@ class, `src/ui/terminal_text_style.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `TerminalStyle()` | constructor | ✅ |  |
+| `TerminalStyle()` | constructor | ✅ | adds `fontWeight` |
 | `TerminalStyle.fromTextStyle()` | constructor | ✅ |  |
-| `copyWith()` | method | ✅ |  |
+| `copyWith()` | method | ✅ | adds `fontWeight` |
 | `fontFamily` | property | ✅ |  |
 | `fontFamilyFallback` | property | ✅ |  |
 | `fontSize` | property | ✅ |  |
 | `height` | property | ✅ |  |
-| `toTextStyle()` | method | ✅ |  |
+| `toTextStyle()` | method | ✅ | adds `decorationColor`; adds `doubleUnderline`; adds `decorationStyle`; adds `strikethrough`; adds `overline` |
 
 ### `TerminalTheme`
 
@@ -1066,7 +1066,7 @@ class, `src/terminal_view.dart`. ⚠️ differs: keys typed into the view are en
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `TerminalView()` | constructor | ✅ | adds `onPaste`; adds `onCopy` |
+| `TerminalView()` | constructor | ✅ | adds `onPaste`; adds `onCopy`; adds `onHover`; adds `onExit`; adds `onHyperlinkTap`; adds `onLongPressStart`; adds `cursorBlink`; adds `mouseWheelSensitivity`; adds `touchScrollLinesPerWheelEvent`; adds `shiftOverridesMouseReporting`; adds `dragOverridesMouseReporting` |
 | `alwaysShowCursor` | property | ✅ |  |
 | `autoResize` | property | ✅ |  |
 | `autofocus` | property | ✅ |  |
@@ -1293,7 +1293,45 @@ class, `src/utils/debugger_view.dart`. 🚫 won't support: the debugger is built
 
 | Member | Kind |
 |---|---|
+| `Buffer.getLineBoundary` | method |
 | `Buffer.ownsAnchor` | method |
+| `BufferLine.getCombiningCharacters` | method |
+| `BufferLine.getSemanticContent` | method |
+| `BufferLine.getUnderlineColor` | method |
+| `BufferLine.hasCombiningCharacters` | property |
+| `BufferLine.isProtected` | method |
+| `CellAttr.dashedUnderline` | property |
+| `CellAttr.dottedUnderline` | property |
+| `CellAttr.doubleUnderline` | property |
+| `CellAttr.overline` | property |
+| `CellAttr.protected` | property |
+| `CellAttr.semanticInput` | property |
+| `CellAttr.semanticMask` | property |
+| `CellAttr.semanticPrompt` | property |
+| `CellAttr.undercurl` | property |
+| `CellAttr.underlineMask` | property |
+| `CellAttr.visualMask` | property |
+| `CellData.underlineColor` | property |
+| `CellFlags.overline` | property |
+| `CursorStyle.isDashedUnderline` | property |
+| `CursorStyle.isDottedUnderline` | property |
+| `CursorStyle.isDoubleUnderline` | property |
+| `CursorStyle.isOverline` | property |
+| `CursorStyle.isProtected` | property |
+| `CursorStyle.isUndercurl` | property |
+| `CursorStyle.resetUnderlineColor` | method |
+| `CursorStyle.setDashedUnderline` | method |
+| `CursorStyle.setDottedUnderline` | method |
+| `CursorStyle.setDoubleUnderline` | method |
+| `CursorStyle.setOverline` | method |
+| `CursorStyle.setProtected` | method |
+| `CursorStyle.setUndercurl` | method |
+| `CursorStyle.setUnderlineColor256` | method |
+| `CursorStyle.setUnderlineColorRgb` | method |
+| `CursorStyle.underlineColor` | property |
+| `CursorStyle.unsetOverline` | method |
+| `CursorStyle.unsetProtected` | method |
+| `LineExtras` | class |
 | `Terminal.altEscPrefixMode` | property |
 | `Terminal.altSendsEscapeMode` | property |
 | `Terminal.backarrowKeyMode` | property |
@@ -1337,7 +1375,15 @@ class, `src/utils/debugger_view.dart`. 🚫 won't support: the debugger is built
 | `Terminal.synchronizedUpdateMode` | property |
 | `Terminal.writeBytes` | method |
 | `TerminalColorScheme` | enum |
+| `TerminalController.clearSearchHighlights` | method |
+| `TerminalController.currentSearchHighlight` | property |
+| `TerminalController.searchHighlights` | property |
 | `TerminalController.selectionFor` | method |
+| `TerminalController.setCurrentSearchHighlight` | method |
+| `TerminalController.setSearchHighlights` | method |
+| `TerminalController.underline` | method |
+| `TerminalController.underlines` | property |
+| `TerminalHighlight.rangeFor` | method |
 | `TerminalKeyEventType` | enum |
 | `TerminalKeyboardEvent.capsLock` | property |
 | `TerminalKeyboardEvent.numLock` | property |
@@ -1350,10 +1396,28 @@ class, `src/utils/debugger_view.dart`. 🚫 won't support: the debugger is built
 | `TerminalMouseModifiers` | class |
 | `TerminalProgressReport` | class |
 | `TerminalProgressState` | enum |
+| `TerminalSearch` | extension |
+| `TerminalSearchHighlight` | class |
+| `TerminalSearchMatch` | class |
 | `TerminalSemanticPromptContent` | enum |
 | `TerminalSemanticPromptKind` | enum |
 | `TerminalSemanticPromptState` | class |
+| `TerminalStyle.fontWeight` | property |
+| `TerminalStyle.measureCellSize` | method |
+| `TerminalUnderline` | class |
+| `TerminalView.cursorBlink` | property |
+| `TerminalView.dragOverridesMouseReporting` | property |
+| `TerminalView.mouseWheelSensitivity` | property |
 | `TerminalView.onCopy` | property |
+| `TerminalView.onExit` | property |
+| `TerminalView.onHover` | property |
+| `TerminalView.onHyperlinkTap` | property |
+| `TerminalView.onLongPressStart` | property |
 | `TerminalView.onPaste` | property |
+| `TerminalView.shiftOverridesMouseReporting` | property |
+| `TerminalView.touchScrollLinesPerWheelEvent` | property |
 | `TerminalViewGeometry` | class |
+| `clipboardTerminalShortcuts` | variable |
 | `ensureVtInitialized` | function |
+| `isFingerPointer` | function |
+| `setLineExtras` | function |

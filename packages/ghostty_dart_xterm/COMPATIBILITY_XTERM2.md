@@ -25,14 +25,14 @@ Symbols and members per library (a symbol counts once, plus one per member).
 
 | Library | ✅ | ⚠️ | ❌ | 🚫 | Total |
 |---|---:|---:|---:|---:|---:|
-| `core.dart` | 808 | 83 | 58 | 536 | 1485 |
-| `ui.dart` | 119 | 19 | 63 | 0 | 201 |
+| `core.dart` | 854 | 80 | 0 | 551 | 1485 |
+| `ui.dart` | 157 | 21 | 0 | 23 | 201 |
 | `zmodem.dart` | 0 | 0 | 35 | 0 | 35 |
 | `suggestion.dart` | 26 | 0 | 0 | 0 | 26 |
 | `utils.dart` | 0 | 0 | 0 | 26 | 26 |
-| **All** | **953** | **102** | **156** | **562** | **1773** |
+| **All** | **1037** | **101** | **35** | **600** | **1773** |
 
-Additions beyond xterm2: 4.
+Additions beyond xterm2: 6.
 
 ## `core.dart`
 
@@ -78,7 +78,7 @@ class, `src/core/buffer/buffer.dart`. ⚠️ differs: a view of a libghostty-vt 
 | `carriageReturn()` | method | 🚫 | changes or describes xterm2's own line store; the screen lives in libghostty-vt (ADR 0004, ADR 0016) |
 | `changeRectAttributes()` | method | 🚫 | changes or describes xterm2's own line store; the screen lives in libghostty-vt (ADR 0004, ADR 0016) |
 | `charset` | property | 🚫 | charset state lives in libghostty-vt; xterm's Charset type is not exported either |
-| `clear()` | method | ⚠️ | writes ED 2 and ED 3: the erased cells keep the current background colour; the cursor stays and anchors are detached, as in xterm |
+| `clear()` | method | ⚠️ | writes ED 2 and ED 3, as xterm 4.0.0 clears everything; xterm2 keeps the line of the cursor and moves it to the bottom |
 | `clearSavedCursorHyperlink()` | method | 🚫 | changes or describes xterm2's own line store; the screen lives in libghostty-vt (ADR 0004, ADR 0016) |
 | `clearScrollback()` | method | ✅ |  |
 | `copyRect()` | method | 🚫 | changes or describes xterm2's own line store; the screen lives in libghostty-vt (ADR 0004, ADR 0016) |
@@ -104,7 +104,7 @@ class, `src/core/buffer/buffer.dart`. ⚠️ differs: a view of a libghostty-vt 
 | `fillRect()` | method | 🚫 | changes or describes xterm2's own line store; the screen lives in libghostty-vt (ADR 0004, ADR 0016) |
 | `forceScrollToBottomGeneration` | property | 🚫 | changes or describes xterm2's own line store; the screen lives in libghostty-vt (ADR 0004, ADR 0016) |
 | `forwardIndex()` | method | 🚫 | changes or describes xterm2's own line store; the screen lives in libghostty-vt (ADR 0004, ADR 0016) |
-| `getLineBoundary()` | method | ❌ | planned |
+| `getLineBoundary()` | method | ✅ |  |
 | `getText()` | method | ⚠️ | parameter 2 (`trimWhitespace`) missing |
 | `getWordBoundary()` | method | ✅ |  |
 | `height` | property | ✅ |  |
@@ -124,9 +124,9 @@ class, `src/core/buffer/buffer.dart`. ⚠️ differs: a view of a libghostty-vt 
 | `marginRight` | property | 🚫 | changes or describes xterm2's own line store; the screen lives in libghostty-vt (ADR 0004, ADR 0016) |
 | `marginTop` | property | ⚠️ | libghostty-vt 1.0.0 does not expose the DECSTBM scroll margins (ADR 0013 known limits) |
 | `maxLines` | property | ✅ |  |
-| `moveCursor()` | method | ⚠️ | CUU/CUD stop at the scroll region's margins (xterm clamps to the screen only) |
+| `moveCursor()` | method | ✅ |  |
 | `moveCursorX()` | method | ✅ |  |
-| `moveCursorY()` | method | ⚠️ | CUU/CUD stop at the scroll region's margins (xterm clamps to the screen only) |
+| `moveCursorY()` | method | ✅ |  |
 | `ownsAnchor()` | method | ✅ |  |
 | `reset()` | method | 🚫 | changes or describes xterm2's own line store; the screen lives in libghostty-vt (ADR 0004, ADR 0016) |
 | `resetHorizontalMargins()` | method | 🚫 | changes or describes xterm2's own line store; the screen lives in libghostty-vt (ADR 0004, ADR 0016) |
@@ -142,7 +142,7 @@ class, `src/core/buffer/buffer.dart`. ⚠️ differs: a view of a libghostty-vt 
 | `scrollBack` | property | ✅ |  |
 | `scrollClear()` | method | 🚫 | changes or describes xterm2's own line store; the screen lives in libghostty-vt (ADR 0004, ADR 0016) |
 | `scrollDown()` | method | ✅ |  |
-| `scrollUp()` | method | ⚠️ | SU: on the main screen with a full-screen scroll region the lines scrolled off go to the scrollback (libghostty-vt); xterm drops them |
+| `scrollUp()` | method | ✅ |  |
 | `setCursor()` | method | ✅ |  |
 | `setCursorX()` | method | ✅ |  |
 | `setCursorY()` | method | ✅ |  |
@@ -160,7 +160,7 @@ class, `src/core/buffer/buffer.dart`. ⚠️ differs: a view of a libghostty-vt 
 
 ### `BufferLine`
 
-class, `src/core/buffer/line.dart`. ⚠️ differs: a line read from a terminal is a snapshot: its setters change the snapshot only; a grapheme cluster keeps its first code point; every underline style reads as underline and overline is dropped (ADR 0013).
+class, `src/core/buffer/line.dart`. ⚠️ differs: a line read from a terminal is a snapshot: its setters change the snapshot only; a grapheme cluster keeps its first code point (getCombiningCharacters has the rest); every kind of underline also reads as underline (ADR 0013, ADR 0016).
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
@@ -180,19 +180,19 @@ class, `src/core/buffer/line.dart`. ⚠️ differs: a line read from a terminal 
 | `getBackground()` | method | ✅ |  |
 | `getCellData()` | method | ⚠️ | named parameter `includeUnderlineColor` missing |
 | `getCodePoint()` | method | ✅ |  |
-| `getCombiningCharacters()` | method | ❌ | planned |
+| `getCombiningCharacters()` | method | ⚠️ | only for a line read from a terminal; a line made by the app has none |
 | `getContent()` | method | ✅ |  |
 | `getForeground()` | method | ✅ |  |
-| `getHyperlinkId()` | method | ❌ | planned |
-| `getSemanticContent()` | method | ❌ | planned |
+| `getHyperlinkId()` | method | 🚫 | libghostty-vt does not give the number of a link; compare what Terminal.hyperlinkAt returns |
+| `getSemanticContent()` | method | ⚠️ | only for a line read from a terminal; a line made by the app has none |
 | `getText()` | method | ✅ |  |
 | `getTrimmedLength()` | method | ✅ |  |
-| `getUnderlineColor()` | method | ❌ | planned |
+| `getUnderlineColor()` | method | ⚠️ | only for a line read from a terminal; a line made by the app has none |
 | `getWidth()` | method | ✅ |  |
-| `hasCombiningCharacters` | property | ❌ | planned |
+| `hasCombiningCharacters` | property | ⚠️ | only for a line read from a terminal; a line made by the app has none |
 | `index` | property | ✅ |  |
 | `insertCells()` | method | ⚠️ | parameter 4 (`end`) missing |
-| `isProtected()` | method | ❌ | planned |
+| `isProtected()` | method | ✅ |  |
 | `isWrapped` | property | ✅ |  |
 | `length` | property | ✅ |  |
 | `removeCells()` | method | ⚠️ | parameter 4 (`end`) missing |
@@ -341,29 +341,29 @@ class, `src/core/cell.dart`. ✅ same.
 | `CellAttr()` | constructor | ✅ |  |
 | `blink` | static property | ✅ |  |
 | `bold` | static property | ✅ |  |
-| `dashedUnderline` | static property | ❌ | planned |
-| `dottedUnderline` | static property | ❌ | planned |
-| `doubleUnderline` | static property | ❌ | planned |
-| `encircled` | static property | ❌ | planned |
+| `dashedUnderline` | static property | ✅ |  |
+| `dottedUnderline` | static property | ✅ |  |
+| `doubleUnderline` | static property | ✅ |  |
+| `encircled` | static property | 🚫 | libghostty-vt ignores SGR 51 and 52 |
 | `faint` | static property | ✅ |  |
-| `frameMask` | static property | ❌ | planned |
-| `framed` | static property | ❌ | planned |
-| `hyperlinkMarker` | static property | ❌ | planned |
-| `hyperlinkMask` | static property | ❌ | planned |
-| `hyperlinkShift` | static property | ❌ | planned |
+| `frameMask` | static property | 🚫 | libghostty-vt ignores SGR 51 and 52 |
+| `framed` | static property | 🚫 | libghostty-vt ignores SGR 51 and 52 |
+| `hyperlinkMarker` | static property | 🚫 | libghostty-vt does not give the number of a link; compare what Terminal.hyperlinkAt returns |
+| `hyperlinkMask` | static property | 🚫 | libghostty-vt does not give the number of a link; compare what Terminal.hyperlinkAt returns |
+| `hyperlinkShift` | static property | 🚫 | libghostty-vt does not give the number of a link; compare what Terminal.hyperlinkAt returns |
 | `inverse` | static property | ✅ |  |
 | `invisible` | static property | ✅ |  |
 | `italic` | static property | ✅ |  |
-| `overline` | static property | ❌ | planned |
-| `protected` | static property | ❌ | planned |
-| `semanticInput` | static property | ❌ | planned |
-| `semanticMask` | static property | ❌ | planned |
-| `semanticPrompt` | static property | ❌ | planned |
+| `overline` | static property | ✅ |  |
+| `protected` | static property | ✅ |  |
+| `semanticInput` | static property | ✅ |  |
+| `semanticMask` | static property | ✅ |  |
+| `semanticPrompt` | static property | ✅ |  |
 | `strikethrough` | static property | ✅ |  |
-| `undercurl` | static property | ❌ | planned |
+| `undercurl` | static property | ✅ |  |
 | `underline` | static property | ✅ |  |
-| `underlineMask` | static property | ❌ | planned |
-| `visualMask` | static property | ❌ | planned |
+| `underlineMask` | static property | ✅ |  |
+| `visualMask` | static property | ✅ |  |
 
 ### `CellColor`
 
@@ -396,16 +396,16 @@ class, `src/core/cell.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `CellData()` | constructor | ⚠️ | named parameter `underlineColor` missing |
+| `CellData()` | constructor | ⚠️ | `underlineColor` is named (xterm2: required named); `underlineColor` defaults to `0` (xterm2: `null`) |
 | `CellData.empty()` | constructor | ✅ |  |
 | `background` | property | ✅ |  |
 | `content` | property | ✅ |  |
 | `flags` | property | ✅ |  |
 | `foreground` | property | ✅ |  |
 | `getHash()` | method | ✅ |  |
-| `hyperlinkId` | property | ❌ | planned |
+| `hyperlinkId` | property | 🚫 | libghostty-vt does not give the number of a link; compare what Terminal.hyperlinkAt returns |
 | `toString()` | method | ✅ |  |
-| `underlineColor` | property | ❌ | planned |
+| `underlineColor` | property | ✅ |  |
 
 ### `CellFlags`
 
@@ -420,7 +420,7 @@ class, `src/core/buffer/cell_flags.dart`. ✅ same.
 | `inverse` | static property | ✅ |  |
 | `invisible` | static property | ✅ |  |
 | `italic` | static property | ✅ |  |
-| `overline` | static property | ❌ | planned |
+| `overline` | static property | ✅ |  |
 | `underline` | static property | ✅ |  |
 
 ### `CellOffset`
@@ -451,7 +451,7 @@ class, `src/core/mouse/handler.dart`. ✅ same.
 | Member | Kind | Status | Notes |
 |---|---|---|---|
 | `ClickMouseHandler()` | constructor | ✅ |  |
-| `call()` | method | ⚠️ | normal and UTF-8 mouse reports encode the row as 32 + y; xterm sends 32 + y + 1, an off-by-one (ADR 0013) |
+| `call()` | method | ✅ |  |
 
 ### `CtrlInputHandler`
 
@@ -478,66 +478,66 @@ class, `src/core/cursor.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `CursorStyle()` | constructor | ⚠️ | named parameter `underlineColor` missing; named parameter `hyperlinkId` missing; named parameter `semanticAttrs` missing |
+| `CursorStyle()` | constructor | ⚠️ | named parameter `hyperlinkId` missing; named parameter `semanticAttrs` missing |
 | `attrs` | property | ✅ |  |
 | `background` | property | ✅ |  |
 | `empty` | static property | ✅ |  |
 | `foreground` | property | ✅ |  |
-| `hyperlinkId` | property | ❌ | planned |
+| `hyperlinkId` | property | 🚫 | libghostty-vt does not give the number of a link; compare what Terminal.hyperlinkAt returns |
 | `isBlink` | property | ✅ |  |
 | `isBold` | property | ✅ |  |
-| `isDashedUnderline` | property | ❌ | planned |
-| `isDottedUnderline` | property | ❌ | planned |
-| `isDoubleUnderline` | property | ❌ | planned |
-| `isEncircled` | property | ❌ | planned |
+| `isDashedUnderline` | property | ✅ |  |
+| `isDottedUnderline` | property | ✅ |  |
+| `isDoubleUnderline` | property | ✅ |  |
+| `isEncircled` | property | 🚫 | libghostty-vt ignores SGR 51 and 52 |
 | `isFaint` | property | ✅ |  |
-| `isFramed` | property | ❌ | planned |
+| `isFramed` | property | 🚫 | libghostty-vt ignores SGR 51 and 52 |
 | `isInverse` | property | ✅ |  |
 | `isInvisible` | property | ✅ |  |
 | `isItalis` | property | ✅ |  |
-| `isOverline` | property | ❌ | planned |
-| `isProtected` | property | ❌ | planned |
-| `isUndercurl` | property | ❌ | planned |
-| `isUnderline` | property | ✅ |  |
+| `isOverline` | property | ✅ |  |
+| `isProtected` | property | ✅ |  |
+| `isUndercurl` | property | ✅ |  |
+| `isUnderline` | property | ⚠️ | true for every kind of underline, as in xterm 4.0.0; xterm2 only for a single one |
 | `reset()` | method | ✅ |  |
 | `resetBackgroundColor()` | method | ✅ |  |
 | `resetForegroundColor()` | method | ✅ |  |
-| `resetUnderlineColor()` | method | ❌ | planned |
-| `semanticAttrs` | property | ❌ | planned |
+| `resetUnderlineColor()` | method | ✅ |  |
+| `semanticAttrs` | property | 🚫 | Terminal.semanticPromptState has it |
 | `setBackgroundColor16()` | method | ✅ |  |
 | `setBackgroundColor256()` | method | ✅ |  |
 | `setBackgroundColorRgb()` | method | ✅ |  |
 | `setBlink()` | method | ✅ |  |
 | `setBold()` | method | ✅ |  |
-| `setDashedUnderline()` | method | ❌ | planned |
-| `setDottedUnderline()` | method | ❌ | planned |
-| `setDoubleUnderline()` | method | ❌ | planned |
-| `setEncircled()` | method | ❌ | planned |
+| `setDashedUnderline()` | method | ✅ |  |
+| `setDottedUnderline()` | method | ✅ |  |
+| `setDoubleUnderline()` | method | ✅ |  |
+| `setEncircled()` | method | 🚫 | libghostty-vt ignores SGR 51 and 52 |
 | `setFaint()` | method | ✅ |  |
 | `setForegroundColor16()` | method | ✅ |  |
 | `setForegroundColor256()` | method | ✅ |  |
 | `setForegroundColorRgb()` | method | ✅ |  |
-| `setFramed()` | method | ❌ | planned |
+| `setFramed()` | method | 🚫 | libghostty-vt ignores SGR 51 and 52 |
 | `setInverse()` | method | ✅ |  |
 | `setInvisible()` | method | ✅ |  |
 | `setItalic()` | method | ✅ |  |
-| `setOverline()` | method | ❌ | planned |
-| `setProtected()` | method | ❌ | planned |
+| `setOverline()` | method | ✅ |  |
+| `setProtected()` | method | ✅ |  |
 | `setStrikethrough()` | method | ✅ |  |
-| `setUndercurl()` | method | ❌ | planned |
+| `setUndercurl()` | method | ✅ |  |
 | `setUnderline()` | method | ✅ |  |
-| `setUnderlineColor256()` | method | ❌ | planned |
-| `setUnderlineColorRgb()` | method | ❌ | planned |
-| `underlineColor` | property | ❌ | planned |
+| `setUnderlineColor256()` | method | ✅ |  |
+| `setUnderlineColorRgb()` | method | ✅ |  |
+| `underlineColor` | property | ✅ |  |
 | `unsetBlink()` | method | ✅ |  |
 | `unsetBold()` | method | ✅ |  |
 | `unsetFaint()` | method | ✅ |  |
-| `unsetFrame()` | method | ❌ | planned |
+| `unsetFrame()` | method | 🚫 | libghostty-vt ignores SGR 51 and 52 |
 | `unsetInverse()` | method | ✅ |  |
 | `unsetInvisible()` | method | ✅ |  |
 | `unsetItalic()` | method | ✅ |  |
-| `unsetOverline()` | method | ❌ | planned |
-| `unsetProtected()` | method | ❌ | planned |
+| `unsetOverline()` | method | ✅ |  |
+| `unsetProtected()` | method | ✅ |  |
 | `unsetStrikethrough()` | method | ✅ |  |
 | `unsetUnderline()` | method | ✅ |  |
 
@@ -836,7 +836,7 @@ class, `src/core/input/handler.dart`. ✅ same.
 | Member | Kind | Status | Notes |
 |---|---|---|---|
 | `KeytabInputHandler()` | constructor | ✅ |  |
-| `call()` | method | ⚠️ | application cursor keys follow cursorKeysMode (DECCKM); xterm reads appKeypadMode there, a bug (ADR 0013) |
+| `call()` | method | ⚠️ | a keytab record whose action is a shortcut gives its name, as in xterm 4.0.0 (xterm2: null) |
 | `insertModifiers()` | method | ✅ |  |
 | `keytab` | property | ✅ |  |
 
@@ -948,8 +948,8 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 | `cursorColorOverride` | property | ✅ |  |
 | `cursorKeysMode` | property | ✅ |  |
 | `cursorLineHighlightMode` | property | 🚫 | libghostty-vt does not implement iTerm2's HighlightCursorLine |
-| `cursorNextLine()` | method | ⚠️ | CUU/CUD stop at the scroll region's margins (xterm clamps to the screen only) |
-| `cursorPrecedingLine()` | method | ⚠️ | CUU/CUD stop at the scroll region's margins (xterm clamps to the screen only) |
+| `cursorNextLine()` | method | ✅ |  |
+| `cursorPrecedingLine()` | method | ✅ |  |
 | `cursorVisibleMode` | property | ✅ |  |
 | `deleteChars()` | method | ✅ |  |
 | `deleteColumns()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
@@ -1010,7 +1010,7 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 | `mouseShiftCaptureMode` | property | ✅ |  |
 | `moveBackwardTabs()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `moveCursorX()` | method | ✅ |  |
-| `moveCursorY()` | method | ⚠️ | CUU/CUD stop at the scroll region's margins (xterm clamps to the screen only) |
+| `moveCursorY()` | method | ✅ |  |
 | `moveForwardTabs()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `nextLine()` | method | ✅ |  |
 | `notifyListeners()` | method | ✅ |  |
@@ -1092,7 +1092,7 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 | `saveDecMode()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `screenAlignmentTest()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `scrollDown()` | method | ✅ |  |
-| `scrollUp()` | method | ⚠️ | SU: on the main screen with a full-screen scroll region the lines scrolled off go to the scrollback (libghostty-vt); xterm drops them |
+| `scrollUp()` | method | ✅ |  |
 | `selectionColorOverride` | property | 🚫 | libghostty-vt answers colour queries (OSC 4, 10, 11 and 12) itself, with the view's theme and the program's changes, and does not implement the selection and special colours (OSC 5, 17 and 19) |
 | `selectionForegroundColorOverride` | property | 🚫 | libghostty-vt answers colour queries (OSC 4, 10, 11 and 12) itself, with the view's theme and the program's changes, and does not implement the selection and special colours (OSC 5, 17 and 19) |
 | `selectiveEraseRect()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
@@ -1132,7 +1132,7 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 | `setBackgroundColor256()` | method | ✅ |  |
 | `setBackgroundColorRgb()` | method | ✅ |  |
 | `setBracketedPasteMode()` | method | ✅ |  |
-| `setColumnMode()` | method | ⚠️ | no-op, as in xterm, and never called by parsing: libghostty-vt parses (ADR 0013) |
+| `setColumnMode()` | method | ⚠️ | no-op, as in xterm 4.0.0, and never called by parsing: libghostty-vt parses (ADR 0013); xterm2 clears the screen |
 | `setColumnsPerPage()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `setConformanceLevel()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `setCurrentDirectory()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
@@ -1186,7 +1186,7 @@ class, `src/terminal.dart`. ⚠️ differs: not an EscapeHandler: its handler me
 | `setLinesPerPage()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `setLockKeyStyle()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `setMarginBellVolume()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
-| `setMargins()` | method | ⚠️ | writes DECSTBM and moves the cursor back; libghostty-vt ignores a one-line region (top == bottom) |
+| `setMargins()` | method | ⚠️ | writes DECSTBM and moves the cursor back, as xterm 4.0.0 does (xterm2 leaves it at the first cell); libghostty-vt ignores a one-line region (top == bottom), as xterm2 does |
 | `setModifyOtherKeysMode()` | method | 🚫 | a method xterm2's parser calls; libghostty-vt parses, and does this itself. To have the terminal do it, write the sequence with Terminal.write (ADR 0004, ADR 0016) |
 | `setMouseMode()` | method | ✅ |  |
 | `setMouseReportMode()` | method | ✅ |  |
@@ -1481,21 +1481,21 @@ enum, `src/core/escape/handler.dart`. ✅ same.
 
 ### `TerminalSearch`
 
-extension, `src/terminal_search.dart`. ❌ missing: planned.
+extension, `src/terminal_search.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `search()` | method | ❌ | planned |
+| `search()` | method | ⚠️ | `maxResults` defaults to `1000` (xterm2: `_defaultSearchResultLimit`) |
 
 ### `TerminalSearchMatch`
 
-class, `src/terminal_search.dart`. ❌ missing: planned.
+class, `src/terminal_search.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `TerminalSearchMatch()` | constructor | ❌ | planned |
-| `range` | property | ❌ | planned |
-| `text` | property | ❌ | planned |
+| `TerminalSearchMatch()` | constructor | ✅ |  |
+| `range` | property | ✅ |  |
+| `text` | property | ✅ |  |
 
 ### `TerminalSemanticPromptClickMode`
 
@@ -1628,7 +1628,7 @@ class, `src/core/mouse/handler.dart`. ✅ same.
 | Member | Kind | Status | Notes |
 |---|---|---|---|
 | `UpDownMouseHandler()` | constructor | ✅ |  |
-| `call()` | method | ⚠️ | normal and UTF-8 mouse reports encode the row as 32 + y; xterm sends 32 + y + 1, an off-by-one (ADR 0013) |
+| `call()` | method | ✅ |  |
 
 ### `defaultInputHandler`
 
@@ -1701,7 +1701,7 @@ enum, `src/ui/selection_mode.dart`. ✅ same.
 
 ### `TerminalCellForegroundFilter`
 
-typedef, `src/ui/paint_extension.dart`. ❌ missing: planned.
+typedef, `src/ui/paint_extension.dart`. 🚫 won't support: runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016).
 
 ### `TerminalController`
 
@@ -1710,27 +1710,27 @@ class, `src/ui/controller.dart`. ✅ same.
 | Member | Kind | Status | Notes |
 |---|---|---|---|
 | `TerminalController()` | constructor | ⚠️ | `pointerInputs` defaults to `const PointerInputs({PointerInput.tap})` (xterm2: `const PointerInputs({PointerInput.tap, PointerInput.scroll})`) |
-| `clearSearchHighlights()` | method | ❌ | planned |
+| `clearSearchHighlights()` | method | ✅ |  |
 | `clearSelection()` | method | ✅ |  |
-| `currentSearchHighlight` | property | ❌ | planned |
+| `currentSearchHighlight` | property | ✅ |  |
 | `dispose()` | method | ✅ |  |
 | `highlight()` | method | ⚠️ | painted by ghostty_dart_flutter over the text and over the selection (xterm paints the selection last; only the blend order of translucent colours differs), and only while the screen (primary or alternate) it was made on is active |
 | `highlights` | property | ✅ |  |
 | `pointerInput` | property | ✅ |  |
-| `searchHighlights` | property | ❌ | planned |
+| `searchHighlights` | property | ✅ |  |
 | `selection` | property | ⚠️ | while a TerminalView shows the controller it is the selection on the screen (mouse selections included), read from libghostty-vt; a selection set with setSelection keeps xterm's anchors until the user changes it |
 | `selectionFor()` | method | ✅ |  |
 | `selectionMode` | property | ✅ |  |
-| `setCurrentSearchHighlight()` | method | ❌ | planned |
-| `setPointerInputs()` | method | ⚠️ | drag and move, when enabled, are reported as motion (xterm 4.0.0 never reports them); the wheel is reported whatever the set says, as in xterm |
-| `setSearchHighlights()` | method | ❌ | planned |
+| `setCurrentSearchHighlight()` | method | ✅ |  |
+| `setPointerInputs()` | method | ⚠️ | the wheel is reported whatever the set says, as in xterm 4.0.0; in xterm2 the set needs PointerInput.scroll |
+| `setSearchHighlights()` | method | ✅ |  |
 | `setSelection()` | method | ⚠️ | also selects the range on the screen of the view that shows the controller; an empty range shows nothing there |
 | `setSelectionMode()` | method | ✅ |  |
-| `setSuspendPointerInput()` | method | ⚠️ | suspending also stops wheel reports (xterm 4.0.0 still reports the wheel) |
+| `setSuspendPointerInput()` | method | ✅ |  |
 | `shouldSendPointerInput()` | method | ✅ | xterm2: @internal |
 | `suspendedPointerInputs` | property | ✅ |  |
-| `underline()` | method | ❌ | planned |
-| `underlines` | property | ❌ | planned |
+| `underline()` | method | ✅ |  |
+| `underlines` | property | ✅ |  |
 
 ### `TerminalHighlight`
 
@@ -1740,61 +1740,61 @@ class, `src/ui/controller.dart`. ✅ same.
 |---|---|---|---|
 | `TerminalHighlight()` | constructor | ✅ |  |
 | `color` | property | ✅ |  |
-| `dispose()` | method | ✅ |  |
+| `dispose()` | method | ⚠️ | leaves the anchors to the caller, as xterm 4.0.0 does; xterm2 disposes them |
 | `disposed` | property | ✅ |  |
 | `onDisposed` | property | ✅ |  |
 | `owner` | property | ✅ |  |
 | `p1` | property | ✅ |  |
 | `p2` | property | ✅ |  |
 | `range` | property | ✅ |  |
-| `rangeFor()` | method | ❌ | planned |
+| `rangeFor()` | method | ✅ |  |
 | `register()` | method | ✅ |  |
 | `registerCallback()` | method | ✅ |  |
 
 ### `TerminalPaintCallback`
 
-typedef, `src/ui/paint_extension.dart`. ❌ missing: planned.
+typedef, `src/ui/paint_extension.dart`. 🚫 won't support: runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016).
 
 ### `TerminalPaintContext`
 
-class, `src/ui/paint_extension.dart`. ❌ missing: planned.
+class, `src/ui/paint_extension.dart`. 🚫 won't support: runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016).
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `TerminalPaintContext()` | constructor | ❌ | planned |
-| `canvas` | property | ❌ | planned |
-| `cellOffset()` | method | ❌ | planned |
-| `cellSize` | property | ❌ | planned |
-| `controller` | property | ❌ | planned |
-| `endRow` | property | ❌ | planned |
-| `firstRow` | property | ❌ | planned |
-| `terminal` | property | ❌ | planned |
-| `viewport` | property | ❌ | planned |
+| `TerminalPaintContext()` | constructor | 🚫 | runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016) |
+| `canvas` | property | 🚫 | runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016) |
+| `cellOffset()` | method | 🚫 | runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016) |
+| `cellSize` | property | 🚫 | runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016) |
+| `controller` | property | 🚫 | runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016) |
+| `endRow` | property | 🚫 | runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016) |
+| `firstRow` | property | 🚫 | runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016) |
+| `terminal` | property | 🚫 | runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016) |
+| `viewport` | property | 🚫 | runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016) |
 
 ### `TerminalPaintExtension`
 
-class, `src/ui/paint_extension.dart`. ❌ missing: planned.
+class, `src/ui/paint_extension.dart`. 🚫 won't support: runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016).
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `TerminalPaintExtension()` | constructor | ❌ | planned |
-| `afterCellForegrounds` | property | ❌ | planned |
-| `beforeCellBackgrounds` | property | ❌ | planned |
-| `beforeCellForegrounds` | property | ❌ | planned |
-| `cellForegroundFilter` | property | ❌ | planned |
-| `repaint` | property | ❌ | planned |
+| `TerminalPaintExtension()` | constructor | 🚫 | runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016) |
+| `afterCellForegrounds` | property | 🚫 | runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016) |
+| `beforeCellBackgrounds` | property | 🚫 | runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016) |
+| `beforeCellForegrounds` | property | 🚫 | runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016) |
+| `cellForegroundFilter` | property | 🚫 | runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016) |
+| `repaint` | property | 🚫 | runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016) |
 
 ### `TerminalSearchHighlight`
 
-class, `src/ui/controller.dart`. ❌ missing: planned.
+class, `src/ui/controller.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `TerminalSearchHighlight()` | constructor | ❌ | planned |
-| `dispose()` | method | ❌ | planned |
-| `p1` | property | ❌ | planned |
-| `p2` | property | ❌ | planned |
-| `rangeFor()` | method | ❌ | planned |
+| `TerminalSearchHighlight()` | constructor | ✅ |  |
+| `dispose()` | method | ✅ |  |
+| `p1` | property | ✅ |  |
+| `p2` | property | ✅ |  |
+| `rangeFor()` | method | ✅ |  |
 
 ### `TerminalStyle`
 
@@ -1802,20 +1802,20 @@ class, `src/ui/terminal_text_style.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `TerminalStyle()` | constructor | ⚠️ | named parameter `drawBoldTextWithBrightColors` missing; named parameter `fontWeight` missing; named parameter `boxDrawingWeight` missing |
-| `TerminalStyle.fromTextStyle()` | constructor | ✅ |  |
+| `TerminalStyle()` | constructor | ⚠️ | named parameter `drawBoldTextWithBrightColors` missing; named parameter `boxDrawingWeight` missing |
+| `TerminalStyle.fromTextStyle()` | constructor | ⚠️ | ignores the weight of the text style, as xterm 4.0.0 does |
 | `==()` | operator | ✅ |  |
-| `boxDrawingWeight` | property | ❌ | planned |
-| `copyWith()` | method | ⚠️ | named parameter `drawBoldTextWithBrightColors` missing; named parameter `fontWeight` missing; named parameter `boxDrawingWeight` missing |
-| `drawBoldTextWithBrightColors` | property | ❌ | planned |
+| `boxDrawingWeight` | property | 🚫 | the lines are the font's, stretched to join between cells |
+| `copyWith()` | method | ⚠️ | named parameter `drawBoldTextWithBrightColors` missing; named parameter `boxDrawingWeight` missing |
+| `drawBoldTextWithBrightColors` | property | 🚫 | bold text keeps its colour, as in xterm 4.0.0 |
 | `fontFamily` | property | ✅ |  |
 | `fontFamilyFallback` | property | ✅ |  |
 | `fontSize` | property | ✅ |  |
-| `fontWeight` | property | ❌ | planned |
+| `fontWeight` | property | ✅ |  |
 | `hashCode` | property | ✅ |  |
 | `height` | property | ✅ |  |
-| `measureCellSize()` | method | ❌ | planned |
-| `toTextStyle()` | method | ⚠️ | named parameter `decorationColor` missing; named parameter `doubleUnderline` missing; named parameter `decorationStyle` missing; named parameter `strikethrough` missing; named parameter `overline` missing |
+| `measureCellSize()` | method | ✅ |  |
+| `toTextStyle()` | method | ✅ |  |
 
 ### `TerminalTheme`
 
@@ -1862,22 +1862,22 @@ class, `src/ui/themes.dart`. ✅ same.
 
 ### `TerminalUnderline`
 
-class, `src/ui/controller.dart`. ❌ missing: planned.
+class, `src/ui/controller.dart`. ✅ same.
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `TerminalUnderline()` | constructor | ❌ | planned |
-| `color` | property | ❌ | planned |
-| `dispose()` | method | ❌ | planned |
-| `disposed` | property | ❌ | planned |
-| `onDisposed` | property | ❌ | planned |
-| `owner` | property | ❌ | planned |
-| `p1` | property | ❌ | planned |
-| `p2` | property | ❌ | planned |
-| `range` | property | ❌ | planned |
-| `rangeFor()` | method | ❌ | planned |
-| `register()` | method | ❌ | planned |
-| `registerCallback()` | method | ❌ | planned |
+| `TerminalUnderline()` | constructor | ✅ |  |
+| `color` | property | ✅ |  |
+| `dispose()` | method | ✅ |  |
+| `disposed` | property | ✅ |  |
+| `onDisposed` | property | ✅ |  |
+| `owner` | property | ✅ |  |
+| `p1` | property | ✅ |  |
+| `p2` | property | ✅ |  |
+| `range` | property | ✅ |  |
+| `rangeFor()` | method | ✅ |  |
+| `register()` | method | ✅ |  |
+| `registerCallback()` | method | ✅ |  |
 
 ### `TerminalView`
 
@@ -1885,45 +1885,45 @@ class, `src/terminal_view.dart`. ⚠️ differs: keys typed into the view are en
 
 | Member | Kind | Status | Notes |
 |---|---|---|---|
-| `TerminalView()` | constructor | ⚠️ | named parameter `onHover` missing; named parameter `onExit` missing; named parameter `onHyperlinkTap` missing; named parameter `onLongPressStart` missing; named parameter `paintExtension` missing; named parameter `mouseWheelSensitivity` missing; named parameter `shiftOverridesMouseReporting` missing; named parameter `dragOverridesMouseReporting` missing; named parameter `cursorBlink` missing; named parameter `touchScrollLinesPerWheelEvent` missing |
+| `TerminalView()` | constructor | ⚠️ | named parameter `paintExtension` missing |
 | `alwaysShowCursor` | property | ✅ |  |
 | `autoResize` | property | ✅ |  |
 | `autofocus` | property | ✅ |  |
 | `backgroundOpacity` | property | ✅ |  |
 | `controller` | property | ✅ |  |
 | `createState()` | method | ✅ |  |
-| `cursorBlink` | property | ❌ | planned |
+| `cursorBlink` | property | ✅ |  |
 | `cursorType` | property | ✅ |  |
 | `deleteDetection` | property | ✅ |  |
-| `dragOverridesMouseReporting` | property | ❌ | planned |
+| `dragOverridesMouseReporting` | property | ✅ |  |
 | `focusNode` | property | ✅ |  |
 | `hardwareKeyboardOnly` | property | ✅ |  |
 | `keyboardAppearance` | property | ✅ |  |
 | `keyboardType` | property | ✅ |  |
-| `mouseCursor` | property | ✅ |  |
-| `mouseWheelSensitivity` | property | ❌ | planned |
+| `mouseCursor` | property | ⚠️ | while a click would open a link the pointer is a hand only if onHyperlinkTap is set; xterm2 shows it over every link |
+| `mouseWheelSensitivity` | property | ✅ |  |
 | `onCopy` | property | ✅ |  |
-| `onExit` | property | ❌ | planned |
-| `onHover` | property | ❌ | planned |
-| `onHyperlinkTap` | property | ❌ | planned |
+| `onExit` | property | ✅ |  |
+| `onHover` | property | ✅ |  |
+| `onHyperlinkTap` | property | ✅ |  |
 | `onKeyEvent` | property | ✅ |  |
-| `onLongPressStart` | property | ❌ | planned |
+| `onLongPressStart` | property | ✅ |  |
 | `onPaste` | property | ✅ |  |
 | `onSecondaryTapDown` | property | ✅ |  |
 | `onSecondaryTapUp` | property | ✅ |  |
-| `onTapUp` | property | ⚠️ | called for a click that selected nothing and was not reported to the program (xterm calls it for every tap) |
+| `onTapUp` | property | ⚠️ | called for a click that selected nothing (xterm2 also calls it for the clicks that select a word or a line) |
 | `padding` | property | ✅ |  |
-| `paintExtension` | property | ❌ | planned |
+| `paintExtension` | property | 🚫 | runs app code for every frame and cell, which the cached rows of the view exist to avoid; paint over the view with a CustomPaint and TerminalViewState.renderTerminal (ADR 0016) |
 | `readOnly` | property | ✅ |  |
 | `scrollController` | property | ⚠️ | libghostty-vt owns the scrollback, so the terminal shows the row nearest to the controller's position; each scroll by the user arrives as a jump (start, update and end) after the frame that shows it (ADR 0016) |
-| `shiftOverridesMouseReporting` | property | ❌ | planned |
-| `shortcuts` | property | ⚠️ | the select-all action (Ctrl+A, Cmd+A) selects the whole buffer, scrollback included (xterm: the screen); paste never asks before pasting, as in xterm |
+| `shiftOverridesMouseReporting` | property | ✅ |  |
+| `shortcuts` | property | ⚠️ | null means defaultTerminalShortcuts, which are xterm 4.0.0's; paste never asks before pasting |
 | `simulateScroll` | property | ⚠️ | sets the default of DEC mode 1007 (alternate scroll): a program that turns 1007 on still gets arrow keys when it is false |
 | `terminal` | property | ✅ |  |
 | `textScaler` | property | ✅ |  |
 | `textStyle` | property | ⚠️ | cells are measured from the font and snapped to device pixels, so a cell can be slightly larger or smaller than xterm's for the same font |
 | `theme` | property | ✅ |  |
-| `touchScrollLinesPerWheelEvent` | property | ❌ | planned |
+| `touchScrollLinesPerWheelEvent` | property | ✅ |  |
 
 ### `TerminalViewState`
 
@@ -1942,19 +1942,19 @@ class, `src/terminal_view.dart`. ✅ same.
 | `initState()` | method | ✅ |  |
 | `renderTerminal` | property | ⚠️ | not a render object: it has the members that relate cells and positions (cellSize, cursorOffset, getOffset, getCellOffset, globalToLocal, localToGlobal) (ADR 0016); type `TerminalViewGeometry` (xterm2: `RenderTerminal`) |
 | `requestKeyboard()` | method | ✅ |  |
-| `scrollableState` | property | ❌ | planned |
+| `scrollableState` | property | 🚫 | libghostty-vt scrolls, so there is no Scrollable; use TerminalView.scrollController |
 
 ### `clipboardTerminalShortcuts`
 
-variable, `src/ui/shortcut/shortcuts.dart`. ❌ missing: planned.
+variable, `src/ui/shortcut/shortcuts.dart`. ✅ same.
 
 ### `defaultTerminalShortcuts`
 
-variable, `src/ui/shortcut/shortcuts.dart`. ✅ same.
+variable, `src/ui/shortcut/shortcuts.dart`. ⚠️ differs: xterm 4.0.0's map: Ctrl+V pastes and Ctrl+A selects all (xterm2: with Shift), and no keys scroll or go to a prompt.
 
 ### `isFingerPointer`
 
-function, `src/ui/pointer_input.dart`. ❌ missing: planned.
+function, `src/ui/pointer_input.dart`. ✅ same.
 
 ## `zmodem.dart`
 
@@ -2134,7 +2134,9 @@ class, `src/utils/debugger_view.dart`. 🚫 won't support: the debugger is built
 
 | Member | Kind |
 |---|---|
+| `LineExtras` | class |
 | `Terminal.onOutputBytes` | property |
 | `Terminal.writeBytes` | method |
 | `TerminalViewGeometry` | class |
 | `ensureVtInitialized` | function |
+| `setLineExtras` | function |
