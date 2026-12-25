@@ -15,6 +15,9 @@ void main() {
     testWidgets(
       'opens on focus with the terminal configuration',
       (tester) async {
+        // The test engine's languages include Chinese.
+        tester.platformDispatcher.localesTestValue = const [Locale('es')];
+        addTearDown(tester.platformDispatcher.clearLocalesTestValue);
         final h = await InputHarness.pump(tester);
         expect(tester.testTextInput.hasAnyClients, isTrue);
         expect(tester.testTextInput.isVisible, isTrue);
@@ -29,7 +32,7 @@ void main() {
         expect(config['viewId'], tester.view.viewId);
         expect(
           (config['inputType']! as Map<Object?, Object?>)['name'],
-          defaultTargetPlatform == TargetPlatform.android
+          defaultTargetPlatform == TargetPlatform.android && !kIsWeb
               ? 'TextInputType.visiblePassword'
               : 'TextInputType.text',
         );
@@ -46,6 +49,27 @@ void main() {
         TargetPlatform.linux,
       }),
     );
+
+    for (final (locales, keyboardType, name) in [
+      (const [Locale('en', 'US'), Locale('ja', 'JP')], null, 'emailAddress'),
+      (const [Locale('zh', 'TW')], null, 'emailAddress'),
+      (const [Locale('ko')], TextInputType.url, 'url'),
+    ]) {
+      testWidgets(
+        'on Android, $locales and $keyboardType ask for $name',
+        (tester) async {
+          tester.platformDispatcher.localesTestValue = locales;
+          addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+          await InputHarness.pump(tester, keyboardType: keyboardType);
+          expect(
+            clientConfig(tester)['inputType'],
+            containsPair('name', 'TextInputType.$name'),
+          );
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.android),
+        skip: kIsWeb, // The browser's fields compose in every language.
+      );
+    }
 
     testWidgets('closeKeyboard and requestKeyboard', (tester) async {
       final h = await InputHarness.pump(tester);

@@ -205,6 +205,11 @@ void main() {
     final open = await _settled();
     expect(open.rows, lessThan(before.rows));
     expect(open.cols, before.cols);
+    String? editor;
+    do {
+      editor = await _shell('dumpsys input_method');
+    } while (editor == null);
+    expect(editor, contains('inputType=${Platform.environment['INPUT_TYPE']}'));
 
     // The middle of the keyboard is a letter in every layout.
     await _tap((open.width / 2, open.height - open.keyboard / 2));

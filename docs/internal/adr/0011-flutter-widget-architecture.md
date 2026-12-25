@@ -268,3 +268,23 @@ With libghostty-vt 1.0.x (`source: system`) neither applies, and the behaviour i
 4. **`VtTerminalView.cursorBlink`** overrides what the program asks for, and **`onLongPressStart`** hands a long press to the app, which then selects nothing.
 5. **`VtTerminalScrollEvent.modifiers`** tells the keys held, and `scrollRows(modifiers:)` takes them back: without them the reports of rows given back lost Ctrl. They default to none, so a scroll the app makes by itself does not pick up the keys of the shortcut that asked for it.
 6. **Shift with a sideways wheel**, which some systems send for Shift and the wheel, scrolls the scrollback also when `mouseReportFilter` keeps the wheel from a program that asked for Shift.
+
+## Amendment (2026-12-25, Chinese, Japanese and Korean on Android)
+
+**Context.** On Android the view asks for a field of type "visible password" (Input), so that a keyboard sends every letter as it is typed. In such a field a keyboard does not offer the languages that need composing. Tried on the emulator:
+
+| Keyboard | Type of today (`0x80091`) | Type of an email address (`0x800b1`) |
+| --- | --- | --- |
+| Gboard 15.1, Android 16: Japanese, Korean, Chinese (pinyin) | a Latin keyboard in their place | compose and convert; the text arrives once |
+| Gboard 15.1: English, Russian, Vietnamese | each letter at once | each letter at once |
+| OpenWnn (Japanese), Android 7.0 | skips kana | composes kana (converting crashes OpenWnn itself on that image) |
+
+`keyboardType: TextInputType.text` does not help: with `enableSuggestions: false` Flutter adds the bits of a visible password to every type of text (`TextInputPlugin.inputTypeFromTextInputType`). With the bits of an email address they make another type by accident, `TYPE_TEXT_VARIATION_FILTER`, which is no password. It is what `xterm`, and so `ghostty_dart_xterm`, ask for by default.
+
+**Decision.** With Chinese, Japanese or Korean among the languages of the device, the default on Android is `TextInputType.emailAddress`. Otherwise it stays `visiblePassword`, and an app's own `keyboardType` always wins.
+
+**Why not for everybody.** Some keyboards ignore "no suggestions" unless the field is a password, and then hold a Latin word back until it is confirmed: xterm.dart has that complaint open ([#143](https://github.com/TerminalStudio/xterm.dart/issues/143), [#176](https://github.com/TerminalStudio/xterm.dart/issues/176)), and developers report it of Samsung's. No such keyboard was at hand to try. For somebody who writes one of these languages that is the lesser evil; for everybody else it would be a loss.
+
+**Left open.** Somebody who added a Japanese keyboard but not the language to the device still gets the Latin one, unless the app passes `keyboardType`. The browser's fields do not have the problem.
+
+**Guard.** `mise run test:android` checks the type Android receives in both cases, because the second one depends on how Flutter adds those bits.

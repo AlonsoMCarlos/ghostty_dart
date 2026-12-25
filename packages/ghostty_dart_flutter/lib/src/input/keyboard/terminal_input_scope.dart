@@ -130,9 +130,7 @@ class TerminalInputScope extends StatefulWidget {
   /// while the scope is disposed.
   final ValueChanged<bool>? onComposingChanged;
 
-  /// The soft keyboard type; `null` picks [TextInputType.visiblePassword]
-  /// on Android (no suggestion strip) and [TextInputType.text] elsewhere.
-  /// xterm's `keyboardType`.
+  /// The soft keyboard type (`VtTerminalView.keyboardType`).
   final TextInputType? keyboardType;
 
   /// The soft keyboard's appearance on iOS (xterm's `keyboardAppearance`).
@@ -380,6 +378,7 @@ class TerminalInputScopeState extends State<TerminalInputScope>
   TextInputConfiguration _configuration() => terminalTextInputConfiguration(
     viewId: View.maybeOf(context)?.viewId,
     platform: defaultTargetPlatform,
+    locales: WidgetsBinding.instance.platformDispatcher.locales,
     keyboardType: widget.keyboardType,
     keyboardAppearance: widget.keyboardAppearance,
     obscureText: _passwordInput,

@@ -30,7 +30,8 @@ app=$out/app
 name=ghostty_dart_android_test
 port=5584
 export ANDROID_SERIAL=emulator-$port
-export COMPONENT=io.github.alonsomcarlos.$name/.MainActivity
+package=io.github.alonsomcarlos.$name
+export COMPONENT=$package/.MainActivity
 
 # unpack <url> <sha256> <dest>: <dest> with the verified archive's content.
 unpack() {
@@ -168,6 +169,13 @@ run() {
     adb wait-for-device
     device setprop bionic.linker.16kb.app_compat.enabled false
     device setprop pm.16kb.app_compat.disabled true
+    # With Japanese among its languages (Android 13 and later have them per
+    # app) the app must get a field in which a keyboard composes.
+    adb install -t "$out/app.apk" >/dev/null
+    device cmd locale set-app-locales "$package" --locales en-US,ja-JP
+    export INPUT_TYPE=0x800b1 # TYPE_TEXT_VARIATION_FILTER
+  else
+    export INPUT_TYPE=0x80091 # TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
   fi
   # A slow runner makes system apps "not respond", and their dialog would
   # take the touches.

@@ -269,11 +269,14 @@ class VtTerminalView extends StatefulWidget {
   /// apply.
   final MouseCursor? mouseCursor;
 
-  /// The soft keyboard type; `null` picks [TextInputType.visiblePassword]
-  /// on Android (no suggestion strip, no autocorrect) and
-  /// [TextInputType.text] elsewhere. (xterm's default is
-  /// [TextInputType.emailAddress], which Android keyboards still decorate
-  /// with suggestions.)
+  /// The soft keyboard type; `null` picks [TextInputType.text], and on
+  /// Android [TextInputType.visiblePassword]: no suggestion strip, no
+  /// autocorrect, and every letter arrives as it is typed.
+  ///
+  /// Android keyboards do not offer Chinese, Japanese or Korean in a field of
+  /// that type. If one of them is among the languages of the device, `null`
+  /// picks [TextInputType.emailAddress] there, xterm's default, which does
+  /// allow them. Some keyboards then hold a word back until it is confirmed.
   final TextInputType? keyboardType;
 
   /// The soft keyboard's appearance (honoured on iOS). Dark by default, as

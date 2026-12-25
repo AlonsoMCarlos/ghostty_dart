@@ -1,3 +1,6 @@
+import 'dart:ui' show Locale;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'sentinel_editor.dart';
@@ -11,11 +14,13 @@ import 'sentinel_editor.dart';
 /// [TextInputType.visiblePassword] on Android (the closest Flutter has to
 /// Termux's `TYPE_NULL`: no suggestion strip; research
 /// `docs/internal/research/2026-11-09-flutter-input.md` §3) and [TextInputType.text]
-/// elsewhere. [obscureText] is set while the program reads a password, so
-/// the IME neither shows nor learns it.
+/// elsewhere. With Chinese, Japanese or Korean among the user's [locales] it
+/// is [_composingType] on Android. [obscureText] is set while the program
+/// reads a password, so the IME neither shows nor learns it.
 TextInputConfiguration terminalTextInputConfiguration({
   required int? viewId,
   required TargetPlatform platform,
+  required List<Locale> locales,
   TextInputType? keyboardType,
   Brightness keyboardAppearance = Brightness.light,
   bool obscureText = false,
@@ -23,9 +28,13 @@ TextInputConfiguration terminalTextInputConfiguration({
   viewId: viewId,
   inputType:
       keyboardType ??
-      (platform == TargetPlatform.android
-          ? TextInputType.visiblePassword
-          : TextInputType.text),
+      switch (platform) {
+        TargetPlatform.android when !kIsWeb =>
+          locales.any((l) => _composedLanguages.contains(l.languageCode))
+              ? _composingType
+              : TextInputType.visiblePassword,
+        _ => TextInputType.text,
+      },
   obscureText: obscureText,
   autocorrect: false,
   enableSuggestions: false,
@@ -39,6 +48,16 @@ TextInputConfiguration terminalTextInputConfiguration({
   enableInteractiveSelection: false,
   enableDeltaModel: true,
 );
+
+/// The languages whose keyboards Gboard replaces with a Latin one in a field
+/// for a visible password.
+const _composedLanguages = {'zh', 'yue', 'ja', 'ko'};
+
+/// The Android type that lets those keyboards compose. Without suggestions
+/// Flutter adds the bits of a visible password to every type of text. With
+/// those of an email address they make `TYPE_TEXT_VARIATION_FILTER`, which is
+/// no password.
+const _composingType = TextInputType.emailAddress;
 
 /// The terminal's connection to the platform text input: soft keyboards,
 /// IMEs, dead keys and the emoji picker (ADR 0011, Input). Never exported.

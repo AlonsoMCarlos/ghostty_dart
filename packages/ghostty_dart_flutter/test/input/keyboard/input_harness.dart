@@ -59,6 +59,7 @@ final class InputHarness {
     TerminalTextSink? text,
     UnsafePasteCallback? onUnsafePaste,
     ValueGetter<OptionAsAlt>? macosOptionAsAlt,
+    TextInputType? keyboardType,
     bool focus = true,
   }) async {
     final controller = VtTerminalController(cols: 20, rows: 5);
@@ -89,6 +90,7 @@ final class InputHarness {
         text: text,
         onUnsafePaste: onUnsafePaste,
         macosOptionAsAlt: macosOptionAsAlt,
+        keyboardType: keyboardType,
       ),
     );
     if (focus) {
