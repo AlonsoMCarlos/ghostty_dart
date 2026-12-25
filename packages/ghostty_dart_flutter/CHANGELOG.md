@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.8](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.7...ghostty_dart_flutter-v0.1.8) (2026-12-25)
+
+
+### Features
+
+* **ghostty_dart_flutter:** handles for a selection made by touch ([0527ccc](https://github.com/AlonsoMCarlos/ghostty_dart/commit/0527ccc31778c91a8d5384e6a5e6d59c2f5ba948))
+* **ghostty_dart_flutter:** scroll inertia, and a hook to take scrolls over ([66e21c7](https://github.com/AlonsoMCarlos/ghostty_dart/commit/66e21c7074bfe27b431b46bb20ab13cb7b30b6fc))
+* **ghostty_dart_flutter:** sharp text under zoom, and public cell geometry ([7a3c759](https://github.com/AlonsoMCarlos/ghostty_dart/commit/7a3c759d328e186c2fbcb6011c1d8deb5b0e2736))
+* **ghostty_dart_flutter:** tell the terminal's replies from user input ([27e109f](https://github.com/AlonsoMCarlos/ghostty_dart/commit/27e109fd902e55ee06de74cc5fdd90262ae00ff7))
+
+
+### Bug Fixes
+
+* **ghostty_dart_flutter:** slow drags, long presses and the first size on a phone ([8397831](https://github.com/AlonsoMCarlos/ghostty_dart/commit/839783150a1a72c23f0364715137bd34c670680e)), refs [#66](https://github.com/AlonsoMCarlos/ghostty_dart/issues/66)
+
 ## [0.1.7](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.6...ghostty_dart_flutter-v0.1.7) (2026-12-24)
 
 
