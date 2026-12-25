@@ -283,6 +283,8 @@ With libghostty-vt 1.0.x (`source: system`) neither applies, and the behaviour i
 
 **Decision.** With Chinese, Japanese or Korean among the languages of the device, the default on Android is `TextInputType.emailAddress`. Otherwise it stays `visiblePassword`, and an app's own `keyboardType` always wins.
 
+While the program reads a password the type is `TextInputType.text`, whatever the app asked for: with `obscureText` Flutter adds the bits of a password, and those of an email address turn them into `TYPE_TEXT_VARIATION_WEB_EDIT_TEXT` (`0xa0`), an ordinary field. Nothing sets that mark in a view today: libghostty-vt has no call for it, only a decoded snapshot can carry it, and the controller creates its own terminal. Whoever connects it must also reopen the field: Flutter's Android side ignores `TextInput.updateConfig` (`TextInputChannel.java`, 3.50.4), so an open one keeps its type.
+
 **Why not for everybody.** Some keyboards ignore "no suggestions" unless the field is a password, and then hold a Latin word back until it is confirmed: xterm.dart has that complaint open ([#143](https://github.com/TerminalStudio/xterm.dart/issues/143), [#176](https://github.com/TerminalStudio/xterm.dart/issues/176)), and developers report it of Samsung's. No such keyboard was at hand to try. For somebody who writes one of these languages that is the lesser evil; for everybody else it would be a loss.
 
 **Left open.** Somebody who added a Japanese keyboard but not the language to the device still gets the Latin one, unless the app passes `keyboardType`. The browser's fields do not have the problem.

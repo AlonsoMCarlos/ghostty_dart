@@ -16,7 +16,8 @@ import 'sentinel_editor.dart';
 /// `docs/internal/research/2026-11-09-flutter-input.md` §3) and [TextInputType.text]
 /// elsewhere. With Chinese, Japanese or Korean among the user's [locales] it
 /// is [_composingType] on Android. [obscureText] is set while the program
-/// reads a password, so the IME neither shows nor learns it.
+/// reads a password, so the IME neither shows nor learns it; on Android it
+/// also overrides [keyboardType].
 TextInputConfiguration terminalTextInputConfiguration({
   required int? viewId,
   required TargetPlatform platform,
@@ -26,15 +27,16 @@ TextInputConfiguration terminalTextInputConfiguration({
   bool obscureText = false,
 }) => TextInputConfiguration(
   viewId: viewId,
-  inputType:
-      keyboardType ??
-      switch (platform) {
-        TargetPlatform.android when !kIsWeb =>
-          locales.any((l) => _composedLanguages.contains(l.languageCode))
-              ? _composingType
-              : TextInputType.visiblePassword,
-        _ => TextInputType.text,
-      },
+  inputType: switch (platform) {
+    // Any other type with obscureText may not be a password for Android.
+    TargetPlatform.android when !kIsWeb && obscureText => TextInputType.text,
+    _ when keyboardType != null => keyboardType,
+    TargetPlatform.android when !kIsWeb =>
+      locales.any((l) => _composedLanguages.contains(l.languageCode))
+          ? _composingType
+          : TextInputType.visiblePassword,
+    _ => TextInputType.text,
+  },
   obscureText: obscureText,
   autocorrect: false,
   enableSuggestions: false,

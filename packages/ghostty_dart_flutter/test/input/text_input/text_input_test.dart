@@ -387,6 +387,30 @@ void main() {
       expect(clientConfig(tester)['obscureText'], isTrue);
       expect(clientConfig(tester)['enableSuggestions'], isFalse);
     });
+
+    for (final keyboardType in [null, TextInputType.emailAddress]) {
+      testWidgets(
+        'on Android a password with $keyboardType is typed in a text field',
+        (tester) async {
+          tester.platformDispatcher.localesTestValue = const [Locale('ja')];
+          addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+          final sink = _PasswordSink();
+          await InputHarness.pump(
+            tester,
+            text: sink,
+            keyboardType: keyboardType,
+          );
+          sink.password = true;
+          await tester.pump();
+          expect(
+            clientConfig(tester)['inputType'],
+            containsPair('name', 'TextInputType.text'),
+          );
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.android),
+        skip: kIsWeb, // The browser has its own password field.
+      );
+    }
   });
 
   group('widget updates', () {
