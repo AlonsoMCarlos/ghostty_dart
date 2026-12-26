@@ -37,6 +37,8 @@ dev_dependencies:
   integration_test:
     sdk: flutter
   lints: ^6.1.0
+  # test_driver/touch_test.dart, on the host. Already locked.
+  test: ^1.32.0
   # tool/cpu_profile.dart (bench:attribution:profile). Already locked as a
   # dependency of flutter_driver, so this adds no package.
   vm_service: ^15.4.0

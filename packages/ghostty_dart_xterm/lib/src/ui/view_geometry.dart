@@ -72,7 +72,7 @@ final class TerminalViewGeometry {
     return box is RenderBox && box.hasSize ? box : null;
   }
 
-  /// The corner of the first visible cell: the padding.
+  /// The corner of the grid's first cell.
   Offset get _origin {
     final view = _viewKey.currentState;
     if (view == null) return Offset.zero;
@@ -81,7 +81,7 @@ final class TerminalViewGeometry {
     return globalToLocal(cell.center) - cellSize.center(Offset.zero);
   }
 
-  /// The buffer row at the top of the view.
+  /// The buffer row at the top of the grid.
   int get _firstRow =>
       terminalInternals(_terminal).vtController.scrollbar.offset;
 }

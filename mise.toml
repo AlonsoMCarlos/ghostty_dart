@@ -593,6 +593,16 @@ flutter drive -d "$usage_device" "$impeller" \
   --dart-define=BENCH_FONT_DIR="{{config_root}}/packages/ghostty_dart_flutter/test/fonts"
 '''
 
+[tasks."test:android"]
+description = "Touch, soft keyboard and rotation on the Android emulator, with the published library (Linux with KVM; needs ANDROID_HOME)"
+usage = 'arg "[api]" var=#true help="API levels: 36 (16 KB pages) and 24 (the oldest supported); both by default"'
+shell = "bash -c"
+run = 'tool/test_android.sh $usage_api'
+
+[tasks."test:ios"]
+description = "Touch, soft keyboard and rotation on the iOS simulator, with the published library (macOS with Xcode)"
+run = "tool/test_ios.sh"
+
 [tasks.cooldown]
 description = "Fail if any locked dependency was published less than 3 days ago"
 run = "dart run tool/check_cooldown.dart"

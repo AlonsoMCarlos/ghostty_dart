@@ -1,3 +1,6 @@
+import 'dart:ui' show Locale;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'sentinel_editor.dart';
@@ -11,21 +14,29 @@ import 'sentinel_editor.dart';
 /// [TextInputType.visiblePassword] on Android (the closest Flutter has to
 /// Termux's `TYPE_NULL`: no suggestion strip; research
 /// `docs/internal/research/2026-11-09-flutter-input.md` §3) and [TextInputType.text]
-/// elsewhere. [obscureText] is set while the program reads a password, so
-/// the IME neither shows nor learns it.
+/// elsewhere. With Chinese, Japanese or Korean among the user's [locales] it
+/// is [_composingType] on Android. [obscureText] is set while the program
+/// reads a password, so the IME neither shows nor learns it; on Android it
+/// also overrides [keyboardType].
 TextInputConfiguration terminalTextInputConfiguration({
   required int? viewId,
   required TargetPlatform platform,
+  required List<Locale> locales,
   TextInputType? keyboardType,
   Brightness keyboardAppearance = Brightness.light,
   bool obscureText = false,
 }) => TextInputConfiguration(
   viewId: viewId,
-  inputType:
-      keyboardType ??
-      (platform == TargetPlatform.android
-          ? TextInputType.visiblePassword
-          : TextInputType.text),
+  inputType: switch (platform) {
+    // Any other type with obscureText may not be a password for Android.
+    TargetPlatform.android when !kIsWeb && obscureText => TextInputType.text,
+    _ when keyboardType != null => keyboardType,
+    TargetPlatform.android when !kIsWeb =>
+      locales.any((l) => _composedLanguages.contains(l.languageCode))
+          ? _composingType
+          : TextInputType.visiblePassword,
+    _ => TextInputType.text,
+  },
   obscureText: obscureText,
   autocorrect: false,
   enableSuggestions: false,
@@ -39,6 +50,16 @@ TextInputConfiguration terminalTextInputConfiguration({
   enableInteractiveSelection: false,
   enableDeltaModel: true,
 );
+
+/// The languages whose keyboards Gboard replaces with a Latin one in a field
+/// for a visible password.
+const _composedLanguages = {'zh', 'yue', 'ja', 'ko'};
+
+/// The Android type that lets those keyboards compose. Without suggestions
+/// Flutter adds the bits of a visible password to every type of text. With
+/// those of an email address they make `TYPE_TEXT_VARIATION_FILTER`, which is
+/// no password.
+const _composingType = TextInputType.emailAddress;
 
 /// The terminal's connection to the platform text input: soft keyboards,
 /// IMEs, dead keys and the emoji picker (ADR 0011, Input). Never exported.
@@ -135,7 +156,11 @@ final class TerminalTextInput with TextInputClient, DeltaTextInputClient {
       connection?.setEditingState(editor.value);
     }
     for (final edit in edits) {
-      if (!edit.isEmpty) onEdit(edit);
+      if (_returnIsText && edit == const SentinelEdit(text: '\r')) {
+        onAction(TextInputAction.newline);
+      } else if (!edit.isEmpty) {
+        onEdit(edit);
+      }
     }
     _setComposing(editor.composingText);
     onUpdate?.call();
@@ -147,8 +172,18 @@ final class TerminalTextInput with TextInputClient, DeltaTextInputClient {
     onComposing(text);
   }
 
+  /// iOS reports Return twice: as an action and as a line feed in the text
+  /// (`shouldChangeTextInRange:replacementText:` in Flutter's
+  /// `FlutterTextInputPlugin.mm`). The text is the one that keeps its place
+  /// among the letters, because these wait to be sent in a batch.
+  static bool get _returnIsText =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
   @override
-  void performAction(TextInputAction action) => onAction(action);
+  void performAction(TextInputAction action) {
+    if (_returnIsText && action == TextInputAction.newline) return;
+    onAction(action);
+  }
 
   /// macOS sends editing selectors for keys the framework left to the
   /// platform. As Ghostty does (`doCommand(by:)` in

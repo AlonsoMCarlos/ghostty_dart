@@ -27,15 +27,16 @@ class _CountingSource extends Fake implements TerminalFrameSource {
   @override
   bool get isRenderHeld => inner.isRenderHeld;
   @override
-  RenderState updateFrame() {
+  RenderState updateFrame({int historyRows = 0}) {
     updates++;
-    return inner.updateFrame();
+    return inner.updateFrame(historyRows: historyRows);
   }
 
   @override
   void endFrame() => inner.endFrame();
   @override
-  List<ViewportHighlight> viewportHighlights() => inner.viewportHighlights();
+  List<ViewportHighlight> viewportHighlights({int historyRows = 0}) =>
+      inner.viewportHighlights(historyRows: historyRows);
   @override
   void painted({required bool flooded}) => inner.painted(flooded: flooded);
   @override

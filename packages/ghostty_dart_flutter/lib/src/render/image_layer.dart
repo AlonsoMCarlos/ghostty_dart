@@ -277,7 +277,8 @@ final class KittyImageLayer {
   static int _mul(int c, int a) => (c * a + 127) ~/ 255;
 
   /// Draws the [ImageLayer.belowBackground] and [ImageLayer.belowText]
-  /// placements into the grid of [geometry], whose top-left is [grid].
+  /// placements into the grid of [geometry], whose top-left is [grid], and
+  /// the history above it.
   void paintBelow(Canvas canvas, Offset grid, TerminalGeometry geometry) =>
       _paint(_below, canvas, grid, geometry);
 
@@ -315,7 +316,14 @@ final class KittyImageLayer {
         clipped = true;
         canvas
           ..save()
-          ..clipRect(grid & geometry.gridRect.size);
+          ..clipRect(
+            Rect.fromLTWH(
+              grid.dx,
+              grid.dy - geometry.historyHeight,
+              geometry.gridRect.width,
+              geometry.historyHeight + geometry.gridRect.height,
+            ),
+          );
       }
       canvas.drawImageRect(
         image,

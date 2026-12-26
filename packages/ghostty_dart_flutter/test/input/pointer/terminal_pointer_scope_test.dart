@@ -738,18 +738,18 @@ void main() {
       expect(h.controller.selection, isNull);
     });
 
-    testWidgets('a stylus drag scrolls too', (tester) async {
-      final h = await pumpPointerScope(tester);
-      writeLines(h.controller, 30);
-      final bottom = h.bar.offset;
-      final pen = await tester.startGesture(
-        h.cell(5, 1),
-        kind: PointerDeviceKind.stylus,
-      );
-      await pen.moveBy(const Offset(0, 40));
-      await pen.up();
-      expect(h.bar.offset, bottom - 2);
-    });
+    for (final kind in [PointerDeviceKind.stylus, PointerDeviceKind.unknown]) {
+      testWidgets('a drag of kind ${kind.name} scrolls too', (tester) async {
+        final h = await pumpPointerScope(tester);
+        writeLines(h.controller, 30);
+        final bottom = h.bar.offset;
+        final drag = await tester.startGesture(h.cell(5, 1), kind: kind);
+        await drag.moveBy(const Offset(0, 40));
+        await drag.up();
+        expect(h.bar.offset, bottom - 2);
+        expect(h.controller.selection, isNull);
+      });
+    }
 
     testWidgets('a long press selects a word; a drag extends it either way', (
       tester,

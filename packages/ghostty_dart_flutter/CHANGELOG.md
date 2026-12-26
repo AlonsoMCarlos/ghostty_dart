@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.1.13](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.12...ghostty_dart_flutter-v0.1.13) (2026-12-25)
+
+
+### Features
+
+* **ghostty_dart_flutter:** fill a view taller than the grid with scrollback ([4fa79d3](https://github.com/AlonsoMCarlos/ghostty_dart/commit/4fa79d3833414b43a6ad879559afd2d67161b93c)), refs [#82](https://github.com/AlonsoMCarlos/ghostty_dart/issues/82)
+
+## [0.1.12](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.11...ghostty_dart_flutter-v0.1.12) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ghostty_dart_flutter:** send Return once on iOS ([7afc8a2](https://github.com/AlonsoMCarlos/ghostty_dart/commit/7afc8a2bf5501cb748b756d9dd0ae7e9237c6861))
+
+## [0.1.11](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.10...ghostty_dart_flutter-v0.1.11) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ghostty_dart_flutter:** ask Android for a password field for passwords ([9ca357a](https://github.com/AlonsoMCarlos/ghostty_dart/commit/9ca357a2c9fcee9a3295a2bcb3549faa9cdfb1a0))
+* **ghostty_dart_flutter:** type Chinese, Japanese and Korean on Android ([c98ea1e](https://github.com/AlonsoMCarlos/ghostty_dart/commit/c98ea1ef0ebfc07f5711aa6cb49560de63c19f9c))
+
+## [0.1.10](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.9...ghostty_dart_flutter-v0.1.10) (2026-12-25)
+
+
+### Bug Fixes
+
+* **flutter:** accept ohos in the default shortcut switch ([#36](https://github.com/AlonsoMCarlos/ghostty_dart/issues/36)) ([6c4a659](https://github.com/AlonsoMCarlos/ghostty_dart/commit/6c4a659b3c6901e21f749184caff5d8a9a869190))
+* **ghostty_dart_flutter:** scroll with pointers of unknown kind ([398a1f7](https://github.com/AlonsoMCarlos/ghostty_dart/commit/398a1f71db9dbad4968082a3da970ec0b52f15f4))
+* **input:** do not reset the editing state while the IME composes ([#39](https://github.com/AlonsoMCarlos/ghostty_dart/issues/39)) ([5536e3b](https://github.com/AlonsoMCarlos/ghostty_dart/commit/5536e3bc1e30a5eca0accaefd02da46b41349321))
+
 ## [0.1.9](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.8...ghostty_dart_flutter-v0.1.9) (2026-12-25)
 
 

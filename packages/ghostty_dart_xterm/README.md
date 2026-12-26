@@ -51,7 +51,7 @@ changing their import.
 |---|---|---|
 | Linux, macOS, Windows | ✅ | Tests in CI on all three |
 | Android | ✅ | By hand on an arm64 phone with Android 16: Gboard, touch scrolling and selection; not in CI |
-| iOS | ⚠️ | Not yet tried on a device |
+| iOS | ⚠️ | The widget underneath, in CI on the simulator; not yet tried on a device |
 | Web (JavaScript and WebAssembly builds) | ✅ | Tests in Chrome in CI |
 
 ## Quick start

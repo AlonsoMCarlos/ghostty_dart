@@ -125,6 +125,9 @@ class _TerminalPageState extends State<TerminalPage> {
 - `VtTerminalViewState` has `cellSize`, `cellAt(globalPosition)` and
   `globalCellRect(cell)` for popups and overlays, and
   `controller.resizeShift` tells how many rows a resize moved the text.
+- An app that resizes the terminal only after the keyboard animation passes
+  `autoResize: false` with `fillWithScrollback: true`: a view taller than the
+  grid then shows the scrollback above it, where the resize will leave it.
 
 ## Connecting a real shell
 

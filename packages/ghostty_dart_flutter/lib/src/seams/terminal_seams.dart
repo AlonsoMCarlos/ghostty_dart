@@ -78,23 +78,25 @@ abstract interface class TerminalFrameSource implements Listenable {
   /// [VtTerminalController.renderHoldTimeout].
   bool get isRenderHeld;
 
-  /// Copies the terminal into the shared [RenderState] and returns it.
+  /// Copies the terminal into the shared [RenderState] and returns it, with
+  /// up to [historyRows] rows from above the viewport.
   ///
   /// Call it once per paint, from `paint` (never from inside a terminal
   /// callback). The rows the state yields are borrowed until the next
   /// [updateFrame] or [endFrame] (see [RenderState]). The same instance is
   /// returned every time. Throws [StateError] after disposal.
-  RenderState updateFrame();
+  RenderState updateFrame({int historyRows = 0});
 
   /// Marks the frame drawn ([RenderState.markClean]). Call it after every
   /// row of [RenderState.dirtyRows] was re-recorded.
   void endFrame();
 
   /// The controller's highlights ([VtTerminalController.addHighlight])
-  /// that may be visible, in creation order, positioned for the viewport
-  /// as of now. Read it once per paint, next to [updateFrame], and not
-  /// while [isRenderHeld]. Empty when there are none or after disposal.
-  List<ViewportHighlight> viewportHighlights();
+  /// that may be visible, with [historyRows] rows shown above the viewport,
+  /// in creation order, positioned for the viewport as of now. Read it once
+  /// per paint, next to [updateFrame], and not while [isRenderHeld]. Empty
+  /// when there are none or after disposal.
+  List<ViewportHighlight> viewportHighlights({int historyRows = 0});
 
   /// A copy of the current pixels of the Kitty graphics image [imageId] on
   /// the active screen, or `null` when there is no such image, its pixels

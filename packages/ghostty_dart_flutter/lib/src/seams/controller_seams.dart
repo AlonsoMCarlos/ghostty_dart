@@ -294,7 +294,7 @@ final class ControllerSeams
   bool get isRenderHeld => !isDisposed && _internals.isRenderHeld;
 
   @override
-  RenderState updateFrame() {
+  RenderState updateFrame({int historyRows = 0}) {
     final internals = internalsOf(controller);
     assert(
       internals.frameOwner == null || identical(internals.frameOwner, this),
@@ -302,14 +302,16 @@ final class ControllerSeams
       'drives at most one VtTerminalView at a time.',
     );
     internals.frameOwner = this;
-    return internals.renderState..update(controller.terminal);
+    return internals.renderState
+      ..overscanRequest = RenderOverscan(above: historyRows)
+      ..update(controller.terminal);
   }
 
   @override
   void endFrame() => internalsOf(controller).renderState.markClean();
 
   @override
-  List<ViewportHighlight> viewportHighlights() {
+  List<ViewportHighlight> viewportHighlights({int historyRows = 0}) {
     if (isDisposed) return const [];
     final highlights = _internals.screenHighlights();
     if (highlights.isEmpty) return const [];
@@ -320,7 +322,7 @@ final class ControllerSeams
     final rows = vt.rows;
     return [
       for (final (:highlight, :start, :end) in highlights)
-        if (end.y >= top && start.y < top + rows)
+        if (end.y >= top - historyRows && start.y < top + rows)
           (
             color: highlight.color,
             textColor: highlight.textColor,

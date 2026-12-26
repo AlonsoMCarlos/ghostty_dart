@@ -35,6 +35,8 @@ const _arenaDevices = {
   PointerDeviceKind.touch,
   PointerDeviceKind.stylus,
   PointerDeviceKind.invertedStylus,
+  // Android's Voice Access scrolls with it.
+  PointerDeviceKind.unknown,
 };
 
 /// Mouse, touch, stylus, trackpad and wheel input for the view (ADR 0011).
@@ -519,8 +521,7 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
   // -------------------------------------------------------------------
 
   static bool _isMouse(PointerEvent event) =>
-      event.kind == PointerDeviceKind.mouse ||
-      event.kind == PointerDeviceKind.unknown;
+      event.kind == PointerDeviceKind.mouse;
 
   /// Whether mouse events go to the program now (it tracks the mouse, and
   /// Shift is not held or the program wants it).
