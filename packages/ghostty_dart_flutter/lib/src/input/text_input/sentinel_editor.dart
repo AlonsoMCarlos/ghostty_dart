@@ -13,6 +13,15 @@ import 'package:flutter/widgets.dart';
 /// Backspaces one `deleteSurroundingText` can produce.
 const deleteDetectionSentinel = '  ';
 
+/// The longer [deleteDetectionSentinel] of iOS, which stops repeating a held
+/// Backspace once nothing is left to delete.
+///
+/// Never exported.
+///
+/// It repeats every 100 ms, so the reset to the sentinel can be up to three
+/// seconds late; with two spaces, 200 ms was too late.
+final iosDeleteDetectionSentinel = ' ' * 32;
+
 /// What the terminal should receive for one editing step: [backspaces]
 /// Backspace presses, then [text].
 ///

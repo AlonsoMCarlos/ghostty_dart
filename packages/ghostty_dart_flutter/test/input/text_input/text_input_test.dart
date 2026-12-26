@@ -122,6 +122,23 @@ void main() {
     });
 
     testWidgets(
+      'a held Backspace on iOS outlasts resets that are late',
+      (tester) async {
+        final h = await InputHarness.pump(tester);
+        var text = tester.testTextInput.editingState!['text'] as String;
+        // Two seconds of it, without any of the resets.
+        for (var i = 0; i < 16 && text.isNotEmpty; i++) {
+          final end = text.length;
+          await sendDeltas(tester, [delta(text, '', end - 1, end)]);
+          text = text.substring(1);
+        }
+        expect(h.sent, '\x7f' * 16);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      skip: kIsWeb, // A browser on iOS has its own text input.
+    );
+
+    testWidgets(
       'Return on iOS, reported as an action and as text, is one Enter',
       (tester) async {
         final h = await InputHarness.pump(tester);

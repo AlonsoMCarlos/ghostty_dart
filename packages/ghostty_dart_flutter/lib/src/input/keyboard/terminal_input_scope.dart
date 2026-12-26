@@ -242,8 +242,16 @@ class TerminalInputScopeState extends State<TerminalInputScope>
     onComposing: _onComposing,
     onAction: _onAction,
     onUpdate: _onTextInputUpdate,
-    sentinel: widget.deleteDetection ? deleteDetectionSentinel : '',
+    sentinel: _sentinel,
   );
+
+  String get _sentinel {
+    if (!widget.deleteDetection) return '';
+    // A browser could delete all the spaces as one word.
+    return !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+        ? iosDeleteDetectionSentinel
+        : deleteDetectionSentinel;
+  }
 
   bool get _acceptsInput => !widget.readOnly && !widget.keys.isDisposed;
 
