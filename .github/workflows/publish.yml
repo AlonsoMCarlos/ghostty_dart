@@ -57,7 +57,7 @@ defaults:
 
 env:
   # Keep in sync with the other workflows (checked by test:release).
-  MISE_VERSION: 2026.11.2
+  MISE_VERSION: 2026.12.15
   # See native-build.yml: mise installs only the tools a job names.
   MISE_AUTO_INSTALL: "false"
   MISE_TASK_RUN_AUTO_INSTALL: "false"
@@ -95,7 +95,7 @@ jobs:
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
         run: mise run release:validate-tag
-      # Then every tool of mise.toml (check needs zig, minisign, actionlint,
+      # Then every tool of mise.toml (check needs zig, minisign, arbitre,
       # ...), verified against mise.lock.
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         # Installing takes 15-80 s; a stalled download (seen once, 30 min) fails fast.

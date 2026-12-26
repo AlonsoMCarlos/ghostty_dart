@@ -59,7 +59,7 @@ If a change contradicts an ADR, write a new ADR that supersedes it. Do not silen
 
 ## Toolchain: mise is the standard
 
-- **[mise](https://mise.jdx.dev) manages every tool.** `mise install` at the repo root installs the exact versions in `mise.toml`: Flutter 3.50.4 (which bundles Dart 3.14.4; an SDK hotfix the maintainer had adopted on 2026-12-23, before its 3-day cooldown; that exception covers the Flutter SDK only, never pub packages), Zig 0.17.1, minisign, jq, plus actionlint and shellcheck (`lint:ci`).
+- **[mise](https://mise.jdx.dev) manages every tool.** `mise install` at the repo root installs the exact versions in `mise.toml`: Flutter 3.50.4 (which bundles Dart 3.14.4; an SDK hotfix the maintainer had adopted on 2026-12-23, before its 3-day cooldown; that exception covers the Flutter SDK only, never pub packages), Zig 0.17.1, minisign, jq, plus arbitre and shellcheck (`lint:ci`).
   - Checksums are recorded in `mise.lock`. Commit both files.
   - `minimum_release_age = "3d"` enforces the cooldown for tools.
   - Never install project tools globally or via ad-hoc downloads. Add them to `mise.toml`.
@@ -110,7 +110,7 @@ mise run check          # everything CI runs (analyze, test, test:flutter, test:
 mise run pana [pkg...]  # pub.dev score of each publish archive (default: ghostty_dart, ghostty_dart_flutter, ghostty_dart_xterm), pinned pana + dartdoc; must be 160/160 (network)
 mise run publish:dry-run  # validate the three publish archives (run on committed changes)
 mise run docs:translations  # Spanish translations in sync with their English source
-mise run lint:ci        # actionlint + shellcheck
+mise run lint:ci        # arbitre + shellcheck
 mise run test:tool      # tests of the release tools, repo hygiene (nothing ignored, secret or >1 MiB is tracked) and licence notices
 mise run native:release-asset <asset>  # one ADR 0008 asset -> .native-cache/release/
 mise run native:check <asset> [file]   # verify a release asset

@@ -52,7 +52,7 @@ defaults:
 
 env:
   # Keep in sync with the other workflows (checked by test:release).
-  MISE_VERSION: 2026.11.2
+  MISE_VERSION: 2026.12.15
   # See native-build.yml: mise installs only the tools a job names.
   MISE_AUTO_INSTALL: "false"
   MISE_TASK_RUN_AUTO_INSTALL: "false"

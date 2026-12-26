@@ -50,7 +50,7 @@ defaults:
 
 env:
   # Keep in sync with the other workflows (checked by test:release).
-  MISE_VERSION: 2026.11.2
+  MISE_VERSION: 2026.12.15
   # `mise run` would otherwise install every missing tool of mise.toml
   # (task.run_auto_install, auto_install: both default to true), including
   # tools that do not exist for the runner's platform.

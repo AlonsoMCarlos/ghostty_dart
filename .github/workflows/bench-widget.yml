@@ -47,7 +47,7 @@ jobs:
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         timeout-minutes: 10
         with:
-          version: 2026.11.2 # keep in sync with the other workflows (checked by test:release)
+          version: 2026.12.15 # keep in sync with the other workflows (checked by test:release)
           cache: true
 
       - name: Locate pub cache

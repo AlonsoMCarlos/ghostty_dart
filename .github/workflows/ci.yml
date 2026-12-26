@@ -51,7 +51,7 @@ jobs:
         # Installing takes 15-80 s; a stalled download (seen once, 30 min) fails fast.
         timeout-minutes: 10
         with:
-          version: 2026.11.2 # keep in sync with the other workflows (checked by test:release)
+          version: 2026.12.15 # keep in sync with the other workflows (checked by test:release)
           cache: true
 
       - name: Locate pub cache
@@ -135,7 +135,7 @@ jobs:
         # Installing takes 15-80 s; a stalled download (seen once, 30 min) fails fast.
         timeout-minutes: 10
         with:
-          version: 2026.11.2 # keep in sync with the other workflows (checked by test:release)
+          version: 2026.12.15 # keep in sync with the other workflows (checked by test:release)
           cache: true
 
       - name: Locate pub cache
@@ -188,7 +188,7 @@ jobs:
         # Installing takes 15-80 s; a stalled download (seen once, 30 min) fails fast.
         timeout-minutes: 10
         with:
-          version: 2026.11.2 # keep in sync with the other workflows (checked by test:release)
+          version: 2026.12.15 # keep in sync with the other workflows (checked by test:release)
           cache: true
 
       - name: Locate pub cache
@@ -249,7 +249,7 @@ jobs:
         # Installing takes 15-80 s; a stalled download (seen once, 30 min) fails fast.
         timeout-minutes: 10
         with:
-          version: 2026.11.2 # keep in sync with the other workflows (checked by test:release)
+          version: 2026.12.15 # keep in sync with the other workflows (checked by test:release)
           cache: true
 
       - name: Locate pub cache
@@ -293,7 +293,7 @@ jobs:
         # Installing takes 15-80 s; a stalled download (seen once, 30 min) fails fast.
         timeout-minutes: 10
         with:
-          version: 2026.11.2 # keep in sync with the other workflows (checked by test:release)
+          version: 2026.12.15 # keep in sync with the other workflows (checked by test:release)
           cache: true
 
       - name: Locate pub cache
