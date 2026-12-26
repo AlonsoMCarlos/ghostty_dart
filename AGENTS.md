@@ -28,7 +28,7 @@ tool/                   Repo scripts: lib.sh (shared bash helpers), check_cooldo
                         native/ (binary pipeline), pana/ (pinned pana + dartdoc), test/ (tests of the scripts),
                         xterm_compat/ (generator of both COMPATIBILITY files: xterm 4.0.0 and xterm2 5.6.0 API
                         snapshots, status.json, status-xterm2.json).
-docs/                   User docs (en + es). docs/internal/ = ADRs and research (English only).
+docs/                   docs/internal/ = ADRs and research (English only). The user guides are in each package's doc/.
 ```
 
 Dependency direction is one-way: `ghostty_dart_xterm → ghostty_dart_flutter → ghostty_dart → libghostty-vt`. `ghostty_dart` never imports Flutter.
@@ -106,9 +106,10 @@ mise run test:spike     # letterSpacing/metrics spikes on host fonts (manual, no
 mise run test:goldens:update  # regenerate the widget goldens + both doc/screenshot.png (widget, adapter; Linux; review the diff)
 mise run deps:no-flutter  # resolve without the Flutter members, exactly as locked (arm64 smoke runners)
 mise run cooldown       # no locked dependency younger than 3 days
-mise run check          # everything CI runs (analyze, test, test:flutter, test:xterm, demo:test, bench:widget:test, test:tool, test:release, compat:check, cooldown, docs:translations, lint:ci)
+mise run check          # everything CI runs (analyze, test, test:flutter, test:xterm, demo:test, bench:widget:test, test:tool, test:release, compat:check, cooldown, docs:excerpts, docs:translations, lint:ci)
 mise run pana [pkg...]  # pub.dev score of each publish archive (default: ghostty_dart, ghostty_dart_flutter, ghostty_dart_xterm), pinned pana + dartdoc; must be 160/160 (network)
 mise run publish:dry-run  # validate the three publish archives (run on committed changes)
+mise run docs:excerpts [--fix]  # the code of the guides equals the examples it comes from (part of check); --fix rewrites it
 mise run docs:translations  # Spanish translations in sync with their English source
 mise run lint:ci        # arbitre + shellcheck
 mise run test:tool      # tests of the release tools, repo hygiene (nothing ignored, secret or >1 MiB is tracked) and licence notices
@@ -218,9 +219,12 @@ This machine had a real compromise via build-time code (2026-08-20). Our build h
   - `CONTRIBUTING`;
   - `CODE_OF_CONDUCT` (official Contributor Covenant 3.0 translation);
   - `SECURITY`;
-  - `MIGRATING_FROM_XTERM`;
-  - the docs site.
-- English only: CHANGELOG, ADRs, `docs/internal/`, dartdoc.
+  - `MIGRATING_FROM_XTERM`.
+- English only: CHANGELOG, ADRs, `docs/internal/`, dartdoc and the guides in `doc/`, which are part of it.
+- Guides follow what the Flutter team does in go_router: one Markdown file per topic in the package's `doc/`, listed in `dartdoc_options.yaml` and shown by dartdoc because the classes it is about carry `{@category <id>}`. A new option or behaviour of the public API goes into its guide in the same PR.
+  - Every Dart block of a guide is an excerpt of a real file (`<?code-excerpt "path (region)"?>`, the syntax of flutter/packages), so it is analysed. The files are in `example/guides/` (`example/lib/guides/` in Flutter packages), and `test/example/guides_test.dart` runs them. `docs:excerpts` fails on a block that is not an excerpt or is out of date.
+  - The guides explain tasks; the API reference explains members. Do not repeat one in the other.
+- Doc comments follow Effective Dart: a summary of one sentence in its own paragraph, booleans start with "Whether".
 - Spanish must be correct: full accents and punctuation (¿ ¡), neutral and technical. Keep code identifiers in English.
 - README order (banner, demo and "migrating from xterm" apply to the widget and adapter packages only):
   1. banner;

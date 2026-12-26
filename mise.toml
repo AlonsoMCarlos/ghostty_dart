@@ -173,11 +173,12 @@ dart tool/native/pin_prebuilt.dart "$usage_tag" ${usage_no_verify:+--no-verify} 
 '''
 
 [tasks."test:tool"]
-description = "Test the repo tools (binary checker, pin logic, asset manifest, cooldown lock parsing, translation check, analysis options sync, repo hygiene, xterm compat generator, licence notices)"
+description = "Test the repo tools (binary checker, pin logic, asset manifest, cooldown lock parsing, translation check, analysis options sync, repo hygiene, xterm compat generator, licence notices, doc excerpts)"
 run = [
   "dart tool/native/test/tool_test.dart",
   "dart tool/test/check_cooldown_test.dart",
   "dart tool/test/check_translations_test.dart",
+  "dart tool/test/check_excerpts_test.dart",
   "dart tool/test/analysis_options_test.dart",
   "dart tool/test/repo_hygiene_test.dart",
   "dart tool/test/xterm_compat_test.dart",
@@ -675,6 +676,12 @@ run = "dart run bin/web_bench.dart"
 # Bilingual docs (AGENTS.md "Docs and language"): every X.es.md names the
 # English blob it translates. Stale pairs print GitHub ::warning:: lines and
 # exit 0; broken pairs exit 1.
+[tasks."docs:excerpts"]
+description = "Check that the code in the guides equals the examples it comes from (--fix rewrites it)"
+usage = 'flag "--fix" help="rewrite the outdated blocks"'
+shell = "bash -c"
+run = 'dart tool/check_excerpts.dart ${usage_fix:+--fix}'
+
 [tasks."docs:translations"]
 description = "Check that every Spanish doc translates the current English file"
 run = "dart tool/check_translations.dart"
@@ -773,6 +780,7 @@ depends = [
   "test:release",
   "compat:check",
   "cooldown",
+  "docs:excerpts",
   "docs:translations",
   "lint:ci",
 ]
