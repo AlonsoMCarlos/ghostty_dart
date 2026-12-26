@@ -92,8 +92,8 @@ class _TerminalPageState extends State<TerminalPage> {
   text cheap. Pass `textRendering: VtTextRendering.paragraphs` for exact
   paragraph shaping and coverage (fonts that change glyphs by context, a
   view whose scale animates, or to rule the atlas out while
-  debugging a rendering difference). Wide characters, emoji, grapheme
-  clusters and box drawing are paragraphs on both paths.
+  debugging a rendering difference). Wide characters, emoji and
+  grapheme clusters are paragraphs on both paths.
 - **Rendering caches are bounded per view** by `cacheBudget` (default
   `VtTerminalView.defaultCacheBudget`, 16 MiB: cached row pictures, atlas
   images and laid-out text together). Raise it only for an app that
@@ -150,3 +150,8 @@ restart on exit and the fallback when no pty can be started.
 a prebuilt binary pinned by sha256 and fails closed on mismatch. Offline or
 custom builds use `hooks: user_defines: ghostty_dart: source: path|system`
 in the app's root `pubspec.yaml` (see the `ghostty_dart` README).
+
+## Guides
+
+One per task, with more examples:
+https://pub.dev/documentation/ghostty_dart_flutter/latest/
