@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.14](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.13...ghostty_dart_flutter-v0.1.14) (2026-12-26)
+
+
+### Features
+
+* **cursor:** glide between cells and make the bar thickness configurable ([#37](https://github.com/AlonsoMCarlos/ghostty_dart/issues/37)) ([19f9c2b](https://github.com/AlonsoMCarlos/ghostty_dart/commit/19f9c2b401b2c0bdef97d93d491be46c999d2de7))
+
 ## [0.1.13](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.12...ghostty_dart_flutter-v0.1.13) (2026-12-25)
 
 
