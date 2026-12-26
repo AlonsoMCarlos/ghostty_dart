@@ -311,3 +311,16 @@ While the program reads a password the type is `TextInputType.text`, whatever th
 4. **Only the painting knows them.** The geometry moves the grid's origin, so cells, mouse reports, handles and the caret stay right; a pointer above the grid counts as its first row, as over the padding, and the semantics leave those rows out. They are on screen for less than a second.
 
 **Evidence.** `test/view/scrollback_fill_test.dart` compares the pixels before and after the resize, at a device pixel ratio of 2.625.
+
+## Amendment (2026-12-26, gliding cursor; proposed and written by qinshah, #37)
+
+**Context.** A cursor that jumps is hard to follow while a line is edited. Editors offer one that glides to its new cell.
+
+**Decision.** `VtTerminalView.cursorGlide`, off by default, with `cursorGlideDuration` (160 ms). `barCursorThicknessFraction` comes with it and is independent.
+
+1. **Off by default.** The view paints on every vsync while a glide lasts: 10 keys per second took 119 frames in 120 vsyncs, against 20 without it, and the cursor trailed what was typed by up to 1.5 cells. `xterm`'s cursor jumps, and the adapter builds on this view.
+2. **Only the program's moves glide.** The position is kept in cells of the program's screen and the scroll is added when painting. In cells of the viewport, scrolling moved the text at once and the cursor 160 ms later. After a resize, or when it comes into view, the cursor is at its cell at once.
+3. **The letter under a block stays in its cell** and the block uncovers it on arrival. Carried along by the block it was drawn over every letter on the way, and the default cursor colour is translucent.
+4. **It gives way** to an output flood, whose pacing (above) counts vsyncs from the last paint, to muted tickers, and to the platform's reduced motion.
+
+**Evidence.** The cursor group of `test/render/terminal_render_test.dart`.

@@ -308,6 +308,12 @@ final class ControllerSeams
   }
 
   @override
+  int get scrolledBack {
+    final scrollbar = this.scrollbar;
+    return scrollbar.total - scrollbar.length - scrollbar.offset;
+  }
+
+  @override
   void endFrame() => internalsOf(controller).renderState.markClean();
 
   @override

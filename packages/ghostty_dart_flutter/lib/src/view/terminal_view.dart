@@ -110,6 +110,9 @@ class VtTerminalView extends StatefulWidget {
     this.fillWithScrollback = false,
     this.cursorStyle,
     this.alwaysShowCursor = false,
+    this.cursorGlide = false,
+    this.cursorGlideDuration = defaultCursorGlideDuration,
+    this.barCursorThicknessFraction = defaultBarCursorThicknessFraction,
     this.cursorBlink,
     this.backgroundOpacity = 1.0,
     this.mouseCursor,
@@ -282,6 +285,24 @@ class VtTerminalView extends StatefulWidget {
 
   /// Draws the cursor even while the program hides it.
   final bool alwaysShowCursor;
+
+  /// Whether the cursor glides to its new cell over [cursorGlideDuration]
+  /// instead of jumping. Off by default: the view paints every frame while a
+  /// glide lasts, and the cursor trails what is typed.
+  ///
+  /// Only the program's moves glide. Scrolling the view takes the cursor
+  /// along with its line, and after a resize it is at its cell at once. It
+  /// also jumps while output floods the view, and always when the platform
+  /// asks for reduced motion ([MediaQuery.disableAnimationsOf]).
+  final bool cursorGlide;
+
+  /// How long a cursor glide takes, 160 ms by default. A move in the middle
+  /// of a glide starts another from where the cursor is drawn.
+  final Duration cursorGlideDuration;
+
+  /// The width of a bar cursor, as a fraction of a cell width: 1/8 by
+  /// default, as in xterm, and at least one device pixel.
+  final double barCursorThicknessFraction;
 
   /// Whether the cursor blinks while the view has the focus; `null`, the
   /// default, follows the program.
@@ -854,6 +875,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
         TextScaler.noScaling;
     final style = VtTerminalView.defaultTextStyle.merge(widget.textStyle);
     final metrics = _measure(style, dpr, scaler);
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
     _gestureSettings = MediaQuery.maybeGestureSettingsOf(context);
     // Read on every build: a window moved to another display changes its
     // metrics, which rebuilds the view through MediaQuery.
@@ -866,7 +888,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
         final geometry = _layout(constraints, metrics);
         return SizedBox.fromSize(
           size: geometry.viewSize,
-          child: _grid(geometry, style, scaler),
+          child: _grid(geometry, style, scaler, disableAnimations),
         );
       },
     );
@@ -944,7 +966,12 @@ class VtTerminalViewState extends State<VtTerminalView> {
         : Color(0xFF000000 | background.value);
   }
 
-  Widget _grid(TerminalGeometry geometry, TextStyle style, TextScaler scaler) {
+  Widget _grid(
+    TerminalGeometry geometry,
+    TextStyle style,
+    TextScaler scaler,
+    bool disableAnimations,
+  ) {
     final controller = widget.controller;
     // A read-only view never reports the mouse or sends scroll keys: the
     // pointer layer sees a terminal that does not track the mouse.
@@ -1017,6 +1044,9 @@ class VtTerminalViewState extends State<VtTerminalView> {
               cursorHidden: _composing,
               cursorStyle: widget.cursorStyle,
               alwaysShowCursor: widget.alwaysShowCursor,
+              cursorGlide: widget.cursorGlide && !disableAnimations,
+              cursorGlideDuration: widget.cursorGlideDuration,
+              barCursorThicknessFraction: widget.barCursorThicknessFraction,
               cursorBlink: widget.cursorBlink,
               backgroundOpacity: widget.backgroundOpacity,
               textRendering: widget.textRendering,

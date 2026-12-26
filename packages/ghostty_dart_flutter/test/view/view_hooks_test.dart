@@ -877,4 +877,79 @@ void main() {
     expect(await blinks(), isFalse);
     expect(await blinks(cursorBlink: true), isTrue);
   });
+
+  testWidgets('barCursorThicknessFraction sets the width of a bar cursor', (
+    tester,
+  ) async {
+    setWindow(tester);
+    final h = createViewHarness(tester);
+    Future<double> width(double fraction) async {
+      await tester.pumpWidget(
+        wrapView(
+          VtTerminalView(
+            key: h.viewKey,
+            controller: h.controller,
+            textStyle: viewStyle,
+            autofocus: true,
+            cursorStyle: VtCursorStyle.bar,
+            barCursorThicknessFraction: fraction,
+          ),
+        ),
+      );
+      await tester.pump();
+      final cell = h.render.geometry.metrics;
+      late double drawn;
+      expect(
+        h.render,
+        paints..something((method, arguments) {
+          if (method != #drawRect) return false;
+          final rect = arguments[0] as Rect;
+          drawn = rect.width / cell.width;
+          return rect.height == cell.height;
+        }),
+      );
+      return drawn;
+    }
+
+    expect(await width(1 / 2), closeTo(1 / 2, 0.1));
+    expect(await width(1), closeTo(1, 0.1));
+  });
+
+  testWidgets('cursorGlide snaps when animations are disabled', (tester) async {
+    setWindow(tester);
+    final h = createViewHarness(tester);
+    Future<void> pump({required bool disableAnimations}) async {
+      await tester.pumpWidget(
+        wrapView(
+          MediaQuery(
+            data: MediaQueryData(disableAnimations: disableAnimations),
+            child: VtTerminalView(
+              key: h.viewKey,
+              controller: h.controller,
+              textStyle: viewStyle,
+              autofocus: true,
+              cursorGlide: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    h.controller.write('ab');
+    await pump(disableAnimations: false);
+    h.controller.write('\x1b[1;9H'); // cell x = 8
+    await tester.pump();
+    expect(h.render.debugGliding, isTrue);
+
+    // Reduced motion stops the glide and snaps to the target cell.
+    await pump(disableAnimations: true);
+    expect(h.render.debugGliding, isFalse);
+    expect(h.render.debugCursorCell, const Offset(8, 0));
+
+    h.controller.write('\x1b[1;3H'); // cell x = 2
+    await tester.pump();
+    expect(h.render.debugGliding, isFalse);
+    expect(h.render.debugCursorCell, const Offset(2, 0));
+  });
 }
