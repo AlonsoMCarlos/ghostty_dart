@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.15](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.14...ghostty_dart_flutter-v0.1.15) (2026-12-26)
+
+
+### Bug Fixes
+
+* **ghostty_dart_flutter:** open the soft keyboard only for a tap to type ([bd84ac5](https://github.com/AlonsoMCarlos/ghostty_dart/commit/bd84ac54037d89c2c738b8cdcfb13b0f0f0bac88)), refs [#90](https://github.com/AlonsoMCarlos/ghostty_dart/issues/90)
+
+
+### Documentation
+
+* **ghostty_dart_flutter:** add guides for every part of the widget ([7d673c3](https://github.com/AlonsoMCarlos/ghostty_dart/commit/7d673c330597f18f293ca7f1bde65c9814d4032e))
+
 ## [0.1.14](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.13...ghostty_dart_flutter-v0.1.14) (2026-12-26)
 
 
