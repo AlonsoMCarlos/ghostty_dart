@@ -3,9 +3,10 @@
 
 import 'package:flutter/widgets.dart';
 
-/// Calls [onKeyboardShow] and [onKeyboardHide] when the soft keyboard
-/// appears or disappears (the view's bottom inset changes). The name's
-/// typo is xterm's API.
+/// Calls [onKeyboardShow] and [onKeyboardHide] when the soft keyboard appears
+/// or disappears (the view's bottom inset changes).
+///
+/// The name's typo is xterm's API.
 class KeyboardVisibilty extends StatefulWidget {
   /// Watches the soft keyboard around [child].
   const KeyboardVisibilty({

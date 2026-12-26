@@ -3,8 +3,10 @@
 
 import 'event.dart';
 
-/// Something that can be disposed once, disposing what it [register]ed
-/// with it and then firing [onDisposed]. `TerminalHighlight` mixes it in.
+/// Something that can be disposed once, disposing what it [register]ed with it
+/// and then firing [onDisposed].
+///
+/// `TerminalHighlight` mixes it in.
 mixin Disposable {
   final _disposables = <Disposable>[];
 

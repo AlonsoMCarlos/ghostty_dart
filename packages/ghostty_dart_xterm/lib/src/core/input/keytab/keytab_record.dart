@@ -9,10 +9,11 @@ enum KeytabActionType {
   /// Send the (escaped) string to the program.
   input,
 
-  /// A named action such as `scrollPageUp`. Nothing runs it:
-  /// [KeytabAction.unescapedValue] returns the name, so when such a line
-  /// matches, `KeytabInputHandler` sends the name itself as text, as xterm
-  /// 4.0.0 does. In the default keytab, earlier `+AnyMod` lines shadow
+  /// A named action such as `scrollPageUp`.
+  ///
+  /// Nothing runs it: [KeytabAction.unescapedValue] returns the name, so when
+  /// such a line matches, `KeytabInputHandler` sends the name itself as text,
+  /// as xterm 4.0.0 does. In the default keytab, earlier `+AnyMod` lines shadow
   /// every shortcut line.
   shortcut,
 }

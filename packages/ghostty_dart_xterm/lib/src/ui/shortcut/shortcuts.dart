@@ -43,6 +43,7 @@ final _defaultAppleShortcuts = {
 
 /// Only the shortcuts to copy, paste and select all, for an app with its own
 /// ones to scroll and to search: today, a copy of [defaultTerminalShortcuts].
+///
 /// From xterm2.
 Map<ShortcutActivator, Intent> get clipboardTerminalShortcuts => {
   ...defaultTerminalShortcuts,

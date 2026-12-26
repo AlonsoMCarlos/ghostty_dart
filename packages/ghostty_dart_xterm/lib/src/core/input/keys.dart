@@ -838,8 +838,9 @@ enum TerminalKey {
 
   // Missing flutter keys.
 
-  /// Qt's `Backtab` (Shift+Tab) as a keytab names it. Flutter has no
-  /// logical key for it, so xterm's view never produces it.
+  /// Qt's `Backtab` (Shift+Tab) as a keytab names it.
+  ///
+  /// Flutter has no logical key for it, so xterm's view never produces it.
   backtab,
 
   /// Qt's `Return` as a keytab names it. xterm's view maps the Enter key

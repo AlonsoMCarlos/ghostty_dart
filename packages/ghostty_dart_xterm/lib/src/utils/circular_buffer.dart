@@ -34,8 +34,9 @@ class IndexAwareCircularBuffer<T extends IndexedItem> {
     }
   }
 
-  /// The line at [index] (0 is the oldest scrollback line). Throws
-  /// [RangeError] when [index] is out of bounds.
+  /// The line at [index] (0 is the oldest scrollback line).
+  ///
+  /// Throws [RangeError] when [index] is out of bounds.
   T operator [](int index) {
     RangeError.checkValueInInterval(index, 0, length - 1, 'index');
     return _source.itemAt(index);
@@ -73,9 +74,10 @@ mixin IndexedItem {
 
   int _epoch = 0;
 
-  /// The index of this item in the buffer (0 is the oldest scrollback
-  /// line). Must only be accessed when [attached] is true; throws
-  /// [StateError] otherwise.
+  /// The index of this item in the buffer (0 is the oldest scrollback line).
+  ///
+  /// Must only be accessed when [attached] is true; throws [StateError]
+  /// otherwise.
   int get index {
     if (!attached) {
       throw StateError('the line is not attached to a buffer');

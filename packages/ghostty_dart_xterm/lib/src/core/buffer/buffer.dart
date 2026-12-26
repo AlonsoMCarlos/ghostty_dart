@@ -42,8 +42,9 @@ class Buffer {
   /// Whether this is the alternate buffer.
   final bool isAltBuffer;
 
-  /// Characters that break selection when calling [getWordBoundary]. If null,
-  /// defaults to [defaultWordSeparators].
+  /// Characters that break selection when calling [getWordBoundary].
+  ///
+  /// If null, defaults to [defaultWordSeparators].
   final Set<int>? wordSeparators;
 
   /// Creates the main or alternate ([isAltBuffer]) buffer of [terminal].
@@ -60,18 +61,23 @@ class Buffer {
 
   late final _lines = BufferLines(this);
 
-  /// Width of the viewport in columns. Also the index of the last column.
+  /// Width of the viewport in columns.
+  ///
+  /// Also the index of the last column.
   int get viewWidth => terminal.viewWidth;
 
-  /// Height of the viewport in rows. Also the index of the last line.
+  /// Height of the viewport in rows.
+  ///
+  /// Also the index of the last line.
   int get viewHeight => terminal.viewHeight;
 
   /// lines of the buffer. the length of [lines] should always be equal or
   /// greater than [viewHeight].
   late final lines = IndexAwareCircularBuffer<BufferLine>(_lines);
 
-  /// Total number of lines in the buffer. Always equal or greater than
-  /// [viewHeight].
+  /// Total number of lines in the buffer.
+  ///
+  /// Always equal or greater than [viewHeight].
   int get height => lines.length;
 
   /// Horizontal position of the cursor relative to the top-left cornor of the
@@ -85,12 +91,16 @@ class Buffer {
   /// screen, starting from 0.
   int get cursorY => _lines.activeVt?.cursorY ?? 0;
 
-  /// Index of the first line in the scroll region. Always 0: libghostty-vt
-  /// 1.0.0 does not expose the scroll margins (DECSTBM).
+  /// Index of the first line in the scroll region.
+  ///
+  /// Always 0: libghostty-vt 1.0.0 does not expose the scroll margins
+  /// (DECSTBM).
   int get marginTop => 0;
 
-  /// Index of the last line in the scroll region. Always [viewHeight] - 1:
-  /// libghostty-vt 1.0.0 does not expose the scroll margins (DECSTBM).
+  /// Index of the last line in the scroll region.
+  ///
+  /// Always [viewHeight] - 1: libghostty-vt 1.0.0 does not expose the scroll
+  /// margins (DECSTBM).
   int get marginBottom => viewHeight - 1;
 
   /// The number of lines above the viewport.
@@ -181,13 +191,10 @@ class Buffer {
     _active.scrollUp(lines);
   }
 
-  /// https://vt100.net/docs/vt100-ug/chapter3.html#IND IND – Index
+  /// Moves the cursor down a line, scrolling at the bottom margin (IND, `ESC D`).
   ///
-  /// ESC D
-  ///
-  /// [index] causes the active position to move downward one line without
-  /// changing the column position. If the active position is at the bottom
-  /// margin, a scroll up is performed.
+  /// The column stays the same. See
+  /// https://vt100.net/docs/vt100-ug/chapter3.html#IND.
   void index() {
     _active.index();
   }
@@ -198,7 +205,9 @@ class Buffer {
     _active.lineFeed();
   }
 
-  /// https://terminalguide.namepad.de/seq/a_esc_cm/
+  /// Moves the cursor up a line, scrolling at the top margin (RI, `ESC M`).
+  ///
+  /// See https://terminalguide.namepad.de/seq/a_esc_cm/.
   void reverseIndex() {
     _active.reverseIndex();
   }
@@ -252,6 +261,7 @@ class Buffer {
   }
 
   /// Sets the vertical scrolling margin to [top] and [bottom].
+  ///
   /// Both values must be between 0 and [viewHeight] - 1.
   void setVerticalMargins(int top, int bottom) {
     _active.setMargins(top, bottom);
@@ -278,7 +288,9 @@ class Buffer {
     _active.eraseScrollbackOnly();
   }
 
-  /// Clears the viewport and scrollback buffer. Then fill with empty lines.
+  /// Clears the viewport and scrollback buffer.
+  ///
+  /// Then fill with empty lines.
   ///
   /// Writes ED 2 and ED 3; the cursor does not move. Anchors created in
   /// this buffer are no longer attached afterwards, as in xterm.
@@ -301,9 +313,10 @@ class Buffer {
     _active.insertLines(count);
   }
 
-  /// Remove [count] lines starting at the current cursor position. Lines below
-  /// the removed lines are shifted up. This only affects the scrollable region.
-  /// Lines outside the scrollable region are not affected.
+  /// Remove [count] lines starting at the current cursor position.
+  ///
+  /// Lines below the removed lines are shifted up. This only affects the
+  /// scrollable region. Lines outside the scrollable region are not affected.
   void deleteLines(int count) {
     _active.deleteLines(count);
   }
@@ -323,8 +336,10 @@ class Buffer {
     return createAnchor(cursorX, absoluteCursorY);
   }
 
-  /// Whether [anchor] points at a cell of this buffer: it was created in it
-  /// and its cell has not left the scrollback. From xterm2.
+  /// Whether [anchor] points at a cell of this buffer: it was created in it and
+  /// its cell has not left the scrollback.
+  ///
+  /// From xterm2.
   bool ownsAnchor(CellAnchor anchor) =>
       anchor is TrackedCellAnchor &&
       identical(anchor.lines, _lines) &&
@@ -405,8 +420,10 @@ class Buffer {
 
   /// The text of the whole line at [position], which may be wrapped over
   /// several rows, without the blanks around it: from its first cell to the
-  /// cell after its last. `null` outside the buffer; every row of the line if
-  /// it is blank. From xterm2.
+  /// cell after its last.
+  ///
+  /// `null` outside the buffer; every row of the line if it is blank. From
+  /// xterm2.
   BufferRangeLine? getLineBoundary(CellOffset position) {
     if (position.y < 0 || position.y >= height) return null;
     var first = position.y;
@@ -436,6 +453,7 @@ class Buffer {
   }
 
   /// Get the plain text content of the buffer including the scrollback.
+  ///
   /// Accepts an optional [range] to get a specific part of the buffer.
   ///
   /// Reads (and caches) every line in the range: for large ranges over

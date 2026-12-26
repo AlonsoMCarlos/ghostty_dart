@@ -1,0 +1,18 @@
+# The guides of this package, as topics of the API docs. dartdoc shows a topic
+# only when a public member names it with `{@category <id>}`; the id is also its
+# URL: topics/<id>-topic.html.
+dartdoc:
+  categories:
+    migrating-from-xterm:
+      markdown: MIGRATING_FROM_XTERM.md
+      displayName: Migrating from xterm
+    compatibility-with-xterm:
+      markdown: COMPATIBILITY.md
+      displayName: Compatibility with xterm
+    compatibility-with-xterm2:
+      markdown: COMPATIBILITY_XTERM2.md
+      displayName: Compatibility with xterm2
+  categoryOrder:
+    - migrating-from-xterm
+    - compatibility-with-xterm
+    - compatibility-with-xterm2

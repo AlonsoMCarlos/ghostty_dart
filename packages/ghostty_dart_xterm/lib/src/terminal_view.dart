@@ -71,6 +71,10 @@ import 'ui/view_geometry.dart';
 /// - Show a [Terminal] in one [TerminalView] at a time.
 /// - The view never disposes [terminal]; call [Terminal.dispose] when
 ///   done with it.
+///
+/// {@category migrating-from-xterm}
+/// {@category compatibility-with-xterm}
+/// {@category compatibility-with-xterm2}
 class TerminalView extends StatefulWidget {
   /// A view of [terminal].
   const TerminalView(
@@ -132,6 +136,7 @@ class TerminalView extends StatefulWidget {
   final TextScaler? textScaler;
 
   /// Padding around the terminal's grid, filled with the background colour.
+  ///
   /// The [MediaQuery] padding is added to it, as in xterm.
   final EdgeInsets? padding;
 
@@ -145,18 +150,21 @@ class TerminalView extends StatefulWidget {
   /// frame that shows it; output that only adds lines sends none.
   final ScrollController? scrollController;
 
-  /// Should this widget automatically notify the underlying terminal when its
-  /// size changes. [true] by default.
+  /// Whether this widget automatically notifies the underlying terminal when its
+  /// size changes.
+  ///
+  /// `true` by default.
   final bool autoResize;
 
-  /// Opacity of the terminal background. Set to 0 to make the terminal
-  /// background transparent.
+  /// Opacity of the terminal background.
+  ///
+  /// Set to 0 to make the terminal background transparent.
   final double backgroundOpacity;
 
   /// An optional focus node to use as the focus node for this widget.
   final FocusNode? focusNode;
 
-  /// True if this widget will be selected as the initial focus when no other
+  /// Whether this widget will be selected as the initial focus when no other
   /// node in its scope is currently focused.
   final bool autofocus;
 
@@ -174,109 +182,143 @@ class TerminalView extends StatefulWidget {
   final void Function(TapUpDetails, CellOffset)? onSecondaryTapUp;
 
   /// The mouse cursor for mouse pointers that are hovering over the terminal.
+  ///
   /// [SystemMouseCursors.text] by default.
   final MouseCursor mouseCursor;
 
   /// The type of information for which to optimize the text input control.
+  ///
   /// [TextInputType.emailAddress] by default.
   final TextInputType keyboardType;
 
-  /// The appearance of the keyboard. [Brightness.dark] by default.
+  /// The appearance of the keyboard.
+  ///
+  /// [Brightness.dark] by default.
   ///
   /// This setting is only honored on iOS devices.
   final Brightness keyboardAppearance;
 
-  /// The type of cursor to use. [TerminalCursorType.block] by default.
+  /// The type of cursor to use.
+  ///
+  /// [TerminalCursorType.block] by default.
   final TerminalCursorType cursorType;
 
-  /// Whether to always show the cursor. This is useful for debugging.
-  /// [false] by default.
+  /// Whether to always show the cursor.
+  ///
+  /// This is useful for debugging. `false` by default.
   final bool alwaysShowCursor;
 
-  /// Workaround to detect delete key for platforms and IMEs that does not
-  /// emit hardware delete event. Prefered on mobile platforms. [false] by
-  /// default.
+  /// Whether to detect the delete key on platforms and IMEs that do not emit a
+  /// hardware event for it.
+  ///
+  /// Preferred on mobile platforms. `false` by default.
   final bool deleteDetection;
 
-  /// Shortcuts for this terminal. This has higher priority than input handler
-  /// of the terminal If not provided, [defaultTerminalShortcuts] will be used.
+  /// Shortcuts for this terminal.
+  ///
+  /// This has higher priority than input handler of the terminal If not
+  /// provided, [defaultTerminalShortcuts] will be used.
   final Map<ShortcutActivator, Intent>? shortcuts;
 
-  /// Keyboard event handler of the terminal. This has higher priority than
-  /// [shortcuts] and input handler of the terminal.
+  /// Keyboard event handler of the terminal.
+  ///
+  /// This has higher priority than [shortcuts] and input handler of the
+  /// terminal.
   final FocusOnKeyEventCallback? onKeyEvent;
 
-  /// True if no input should send to the terminal.
+  /// Whether no input is sent to the terminal.
   final bool readOnly;
 
-  /// True if only hardware keyboard events should be used as input. This will
-  /// also prevent any on-screen keyboard to be shown.
+  /// Whether only hardware keyboard events are used as input.
+  ///
+  /// This will also prevent any on-screen keyboard to be shown.
   final bool hardwareKeyboardOnly;
 
-  /// If true, when the terminal is in alternate buffer (for example running
-  /// vim, man, etc), if the application does not declare that it can handle
-  /// scrolling, the terminal will simulate scrolling by sending up/down arrow
-  /// keys to the application. This is standard behavior for most terminal
-  /// emulators. True by default.
+  /// Whether scrolling sends up and down arrow keys to a full-screen program
+  /// (vim, man...) that does not declare that it can handle scrolling.
+  ///
+  /// This is standard behavior for most terminal emulators. True by default.
   ///
   /// It sets the default of DEC mode 1007 (alternate scroll), so a program
   /// that turns 1007 on still gets arrow keys when this is false.
   final bool simulateScroll;
 
-  /// Pastes instead of the view when the user asks for it, for example to
-  /// paste an image or to confirm first (see [Terminal.isPasteSafe]). It gets
-  /// the clipboard itself and calls [Terminal.paste]; the view clears the
-  /// selection afterwards. From xterm2.
+  /// Pastes instead of the view when the user asks for it, for example to paste
+  /// an image or to confirm first (see [Terminal.isPasteSafe]).
+  ///
+  /// It gets the clipboard itself and calls [Terminal.paste]; the view clears
+  /// the selection afterwards. From xterm2.
   final Future<void> Function()? onPaste;
 
   /// Receives the selected text when the user copies it, instead of the
-  /// clipboard. From xterm2.
+  /// clipboard.
+  ///
+  /// From xterm2.
   final Future<void> Function(String text)? onCopy;
 
   /// Called when a mouse moves over the terminal with no button pressed, with
-  /// the cell under it. From xterm2.
+  /// the cell under it.
+  ///
+  /// From xterm2.
   final void Function(PointerHoverEvent, CellOffset)? onHover;
 
-  /// Called when a mouse leaves the terminal. From xterm2.
+  /// Called when a mouse leaves the terminal.
+  ///
+  /// From xterm2.
   final void Function(PointerExitEvent)? onExit;
 
   /// Called with the address of a link (OSC 8) when it is clicked with Ctrl
-  /// (Command on iOS and macOS) held. The program does not get that click. The
-  /// terminal opens nothing by itself. From xterm2.
+  /// (Command on iOS and macOS) held.
+  ///
+  /// The program does not get that click. The terminal opens nothing by itself.
+  /// From xterm2.
   final void Function(String uri)? onHyperlinkTap;
 
   /// Called for a long press of a finger, to open a menu, for example, instead
-  /// of selecting the word under it. From xterm2.
+  /// of selecting the word under it.
+  ///
+  /// From xterm2.
   final void Function(LongPressStartDetails, CellOffset)? onLongPressStart;
 
   /// Whether the cursor blinks while the view has the focus; `null`, the
-  /// default, follows the program. From xterm2.
+  /// default, follows the program.
+  ///
+  /// From xterm2.
   final bool? cursorBlink;
 
   /// How many times each step of the mouse wheel is reported to a program that
-  /// tracks the mouse, from 1 to 10. From xterm2.
+  /// tracks the mouse, from 1 to 10.
+  ///
+  /// From xterm2.
   final int mouseWheelSensitivity;
 
   /// How many rows a finger moves for each step of the wheel that a program
-  /// gets when it does its own scrolling, from 1 to 10. From xterm2.
+  /// gets when it does its own scrolling, from 1 to 10.
+  ///
+  /// From xterm2.
   final int touchScrollLinesPerWheelEvent;
 
   /// Whether Shift selects and scrolls here even if the program asked for the
-  /// events of the mouse with Shift held (XTSHIFTESCAPE). From xterm2.
+  /// events of the mouse with Shift held (XTSHIFTESCAPE).
+  ///
+  /// From xterm2.
   final bool shiftOverridesMouseReporting;
 
   /// Whether a drag of the primary button selects here even while the program
-  /// tracks the mouse. The program still gets the clicks, when the button is
-  /// released. From xterm2.
+  /// tracks the mouse.
+  ///
+  /// The program still gets the clicks, when the button is released. From
+  /// xterm2.
   final bool dragOverridesMouseReporting;
 
   @override
   State<TerminalView> createState() => TerminalViewState();
 }
 
-/// The state of a [TerminalView]: shows and hides the soft keyboard and
-/// tells where the cursor is. Reach it with a
-/// `GlobalKey<TerminalViewState>`.
+/// The state of a [TerminalView]: shows and hides the soft keyboard and tells
+/// where the cursor is.
+///
+/// Reach it with a `GlobalKey<TerminalViewState>`.
 class TerminalViewState extends State<TerminalView> {
   final _viewKey = GlobalKey<VtTerminalViewState>();
 
@@ -539,9 +581,11 @@ class TerminalViewState extends State<TerminalView> {
   Rect get globalCursorRect =>
       _viewKey.currentState?.globalCursorRect ?? Rect.zero;
 
-  /// Where the cells are, to place something over the text or to find the
-  /// cell under a position. It has the members of xterm2's `RenderTerminal`
-  /// that do that; it is not a render object.
+  /// Where the cells are, to place something over the text or to find the cell
+  /// under a position.
+  ///
+  /// It has the members of xterm2's `RenderTerminal` that do that; it is not a
+  /// render object.
   TerminalViewGeometry get renderTerminal =>
       TerminalViewGeometry.internal(widget.terminal, _viewKey);
 

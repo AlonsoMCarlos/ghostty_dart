@@ -65,8 +65,9 @@ import 'internal/terminal_internals.dart';
 import 'utils/ascii.dart';
 import 'utils/circular_buffer.dart';
 
-/// [Terminal] is an interface to interact with command line applications. It
-/// translates escape sequences from the application into updates to the
+/// [Terminal] is an interface to interact with command line applications.
+///
+/// It translates escape sequences from the application into updates to the
 /// [buffer] and events such as [onTitleChange] or [onBell], as well as
 /// translating user input into escape sequences that the application can
 /// understand.
@@ -93,32 +94,44 @@ import 'utils/circular_buffer.dart';
 /// (read them again after a write); and the `EscapeHandler` methods
 /// ([setCursor], [eraseDisplay], …) write escape sequences, so they throw
 /// [StateError] while the program's output stopped inside a sequence.
+///
+/// {@category migrating-from-xterm}
+/// {@category compatibility-with-xterm}
+/// {@category compatibility-with-xterm2}
 class Terminal with Observable implements TerminalState {
-  /// The number of lines that the scrollback buffer can hold. If the buffer
-  /// exceeds this size, the lines at the top of the buffer will be removed.
+  /// The number of lines that the scrollback buffer can hold.
+  ///
+  /// If the buffer exceeds this size, the lines at the top of the buffer will
+  /// be removed.
   ///
   /// libghostty-vt drops scrollback in whole pages, so somewhat more lines
   /// may be kept.
   final int maxLines;
 
-  /// Function that is called when the program requests the terminal to ring
-  /// the bell. If not set, the terminal will do nothing.
+  /// Function that is called when the program requests the terminal to ring the
+  /// bell.
+  ///
+  /// If not set, the terminal will do nothing.
   void Function()? onBell;
 
   /// Function that is called when the program requests the terminal to change
-  /// the title of the window to [title].
+  /// the title of the window to `title`.
   void Function(String title)? onTitleChange;
 
   /// Function that is called when the program requests the terminal to change
-  /// the icon of the window. [icon] is the name of the icon.
+  /// the icon of the window.
+  ///
+  /// `icon` is the name of the icon.
   ///
   /// Only [setIconName] calls it: libghostty-vt 1.0.0 does not report the
   /// icon name sequences (OSC 0 and 1) separately from the title.
   void Function(String icon)? onIconChange;
 
   /// Function that is called when the terminal emits data to the underlying
-  /// program. This is typically caused by user inputs from [textInput],
-  /// [keyInput], [mouseInput], or [paste].
+  /// program.
+  ///
+  /// This is typically caused by user inputs from [textInput], [keyInput],
+  /// [mouseInput], or [paste].
   ///
   /// Bytes from libghostty-vt (keys and mouse reports typed into a
   /// `TerminalView`, replies to the program's queries) are decoded as
@@ -128,8 +141,9 @@ class Terminal with Observable implements TerminalState {
 
   /// Called with the exact bytes of each chunk the terminal sends to the
   /// program, before [onOutput] is called with the same chunk as text.
-  /// Text produced in Dart ([textInput], [keyInput], …) arrives UTF-8
-  /// encoded. Not in xterm.
+  ///
+  /// Text produced in Dart ([textInput], [keyInput], …) arrives UTF-8 encoded.
+  /// Not in xterm.
   void Function(Uint8List data)? onOutputBytes;
 
   /// Function that is called when the dimensions of the terminal change.
@@ -140,14 +154,17 @@ class Terminal with Observable implements TerminalState {
   void Function(int width, int height, int pixelWidth, int pixelHeight)?
   onResize;
 
-  /// The [TerminalInputHandler] used by this terminal. [defaultInputHandler] is
-  /// used when not specified. User of this class can provide their own
-  /// implementation of [TerminalInputHandler] or extend [defaultInputHandler]
-  /// with [CascadeInputHandler].
+  /// The [TerminalInputHandler] used by this terminal.
+  ///
+  /// [defaultInputHandler] is used when not specified. User of this class can
+  /// provide their own implementation of [TerminalInputHandler] or extend
+  /// [defaultInputHandler] with [CascadeInputHandler].
   TerminalInputHandler? inputHandler;
 
-  /// The [TerminalMouseHandler] that turns [mouseInput] into reports for
-  /// the program. [defaultMouseHandler] when not specified.
+  /// The [TerminalMouseHandler] that turns [mouseInput] into reports for the
+  /// program.
+  ///
+  /// [defaultMouseHandler] when not specified.
   TerminalMouseHandler? mouseHandler;
 
   /// The callback that is called when the terminal receives a unrecognized
@@ -159,54 +176,67 @@ class Terminal with Observable implements TerminalState {
   void Function(String code, List<String> args)? onPrivateOSC;
 
   /// Called when the program tells its working directory (OSC 7, OSC 9;9 and
-  /// OSC 1337 `CurrentDir`). [uri] is what the program sent: usually a
-  /// `file://` URI with OSC 7, else a path. From xterm2.
+  /// OSC 1337 `CurrentDir`).
+  ///
+  /// `uri` is what the program sent: usually a `file://` URI with OSC 7, else a
+  /// path. From xterm2.
   void Function(String uri)? onCurrentDirectoryChange;
 
-  /// Called when the program asks for a desktop notification (OSC 9, which
-  /// has no title, and OSC 777). Both texts are the program's: do not trust
-  /// them. From xterm2.
+  /// Called when the program asks for a desktop notification (OSC 9, which has
+  /// no title, and OSC 777).
+  ///
+  /// Both texts are the program's: do not trust them. From xterm2.
   void Function(String title, String body)? onNotification;
 
-  /// Called when the program reports the progress of a task (OSC 9;4). From
-  /// xterm2.
+  /// Called when the program reports the progress of a task (OSC 9;4).
+  ///
+  /// From xterm2.
   void Function(TerminalProgressReport report)? onProgressReport;
 
-  /// Called when the shell reports that a prompt, the user's input or a
-  /// command starts or ends (OSC 133). [semanticPromptState] is already
-  /// [state]. From xterm2.
+  /// Called when the shell reports that a prompt, the user's input or a command
+  /// starts or ends (OSC 133).
+  ///
+  /// [semanticPromptState] is already `state`. From xterm2.
   void Function(TerminalSemanticPromptState state)? onSemanticPrompt;
 
   /// Called when the program changes the shape of the mouse pointer (OSC 22),
-  /// with its name in CSS, such as `pointer`. From xterm2.
+  /// with its name in CSS, such as `pointer`.
+  ///
+  /// From xterm2.
   ///
   /// It is called once after a [write], and only if the shape is another than
   /// before. `TerminalView` does not change its `mouseCursor` by itself.
   void Function(String shape)? onMouseShapeChange;
 
-  /// Answers whether the terminal looks dark or light (`CSI ? 996 n`). `null`,
-  /// here or as the answer, leaves the program without one. Call
+  /// Answers whether the terminal looks dark or light (`CSI ? 996 n`).
+  ///
+  /// `null`, here or as the answer, leaves the program without one. Call
   /// [reportColorSchemeChange] when the answer changes. From xterm2.
   ///
   /// It runs inside [write], so it must not use this terminal.
   TerminalColorScheme? Function()? onColorSchemeQuery;
 
-  /// Answers the name and version of the terminal (XTVERSION). `null` or an
-  /// empty text, here or as the answer, says `libghostty`. From xterm2.
+  /// Answers the name and version of the terminal (XTVERSION).
+  ///
+  /// `null` or an empty text, here or as the answer, says `libghostty`. From
+  /// xterm2.
   ///
   /// It runs inside [write], so it must not use this terminal.
   String? Function()? onXtVersionQuery;
 
-  /// Answers ENQ, the answerback message. `null` or an empty text, here or as
-  /// the answer, sends nothing. From xterm2.
+  /// Answers ENQ, the answerback message.
+  ///
+  /// `null` or an empty text, here or as the answer, sends nothing. From
+  /// xterm2.
   ///
   /// It runs inside [write], so it must not use this terminal.
   String? Function()? onEnquiry;
 
   /// Called when the program copies text to the clipboard (OSC 52, and also
-  /// iTerm2's `Copy` and Kitty's OSC 5522). [selector] is `c` for the
-  /// clipboard or `s` for the primary selection, and [text] is empty when the
-  /// program clears it. From xterm2.
+  /// iTerm2's `Copy` and Kitty's OSC 5522).
+  ///
+  /// `selector` is `c` for the clipboard or `s` for the primary selection, and
+  /// [text] is empty when the program clears it. From xterm2.
   ///
   /// `null`, the default, refuses every write.
   void Function(String selector, String text)? get onClipboardStore =>
@@ -214,9 +244,11 @@ class Terminal with Observable implements TerminalState {
   set onClipboardStore(void Function(String selector, String text)? callback) =>
       _clipboard.onStore = callback;
 
-  /// Called when the program asks for the clipboard's text (OSC 52, Kitty's
-  /// OSC 5522). [selector] is as in [onClipboardStore]. Return the text, now
-  /// or later, or `null` to refuse. From xterm2.
+  /// Called when the program asks for the clipboard's text (OSC 52, Kitty's OSC
+  /// 5522).
+  ///
+  /// `selector` is as in [onClipboardStore]. Return the text, now or later, or
+  /// `null` to refuse. From xterm2.
   ///
   /// `null`, the default, answers nothing. Anything the program prints can
   /// ask, and the text goes to the program, which may be on another machine:
@@ -234,8 +266,9 @@ class Terminal with Observable implements TerminalState {
   /// Flag to toggle os specific behaviors.
   final TerminalTargetPlatform platform;
 
-  /// Characters that break selection when double clicking. If not set, the
-  /// [Buffer.defaultWordSeparators] will be used.
+  /// Characters that break selection when double clicking.
+  ///
+  /// If not set, the [Buffer.defaultWordSeparators] will be used.
   final Set<int>? wordSeparators;
 
   /// Creates an 80 × 24 terminal.
@@ -476,71 +509,98 @@ class Terminal with Observable implements TerminalState {
   @override
   bool get bracketedPasteMode => _mode(TerminalMode.bracketedPaste);
 
-  /// Whether Backspace sends BS instead of DEL (DECBKM, DEC mode 67). From
-  /// xterm2.
+  /// Whether Backspace sends BS instead of DEL (DECBKM, DEC mode 67).
+  ///
+  /// From xterm2.
   bool get backarrowKeyMode => _mode(TerminalMode.backarrowKey);
 
-  /// Whether the cursor moves back over a soft wrap (DEC mode 45). From
-  /// xterm2.
+  /// Whether the cursor moves back over a soft wrap (DEC mode 45).
+  ///
+  /// From xterm2.
   bool get reverseWrapMode => _mode(TerminalMode.reverseWrap);
 
   /// Whether the cursor also moves back over the top of the screen (DEC mode
-  /// 1045). From xterm2.
+  /// 1045).
+  ///
+  /// From xterm2.
   bool get reverseWrapExtendedMode => _mode(TerminalMode.reverseWrapExtended);
 
   /// Whether the application keypad is ignored while Num Lock is on (DEC mode
-  /// 1035). From xterm2.
+  /// 1035).
+  ///
+  /// From xterm2.
   bool get ignoreKeypadWithNumLockMode =>
       _mode(TerminalMode.ignoreKeypadWithNumLock);
 
-  /// Whether Alt sends ESC before the key (DEC mode 1036). From xterm2.
+  /// Whether Alt sends ESC before the key (DEC mode 1036).
+  ///
+  /// From xterm2.
   bool get altEscPrefixMode => _mode(TerminalMode.altEscPrefix);
 
-  /// Whether Alt sends ESC even if it is not Meta (DEC mode 1039). From
-  /// xterm2.
+  /// Whether Alt sends ESC even if it is not Meta (DEC mode 1039).
+  ///
+  /// From xterm2.
   bool get altSendsEscapeMode => _mode(TerminalMode.altSendsEscape);
 
   /// Whether the program wants to know about every resize (DEC mode 2048).
+  ///
   /// From xterm2.
   bool get inBandSizeReportMode => _mode(TerminalMode.inBandSizeReports);
 
   /// Whether the program wants to know when the terminal turns dark or light
-  /// (DEC mode 2031); see [reportColorSchemeChange]. From xterm2.
+  /// (DEC mode 2031); see [reportColorSchemeChange].
+  ///
+  /// From xterm2.
   bool get reportColorSchemeMode => _mode(TerminalMode.reportColorScheme);
 
   /// Whether a grapheme cluster takes the width it is drawn with (DEC mode
-  /// 2027). From xterm2.
+  /// 2027).
+  ///
+  /// From xterm2.
   bool get graphemeClusterMode => _mode(TerminalMode.graphemeCluster);
 
-  /// Whether the program is in the middle of an update of the screen (DEC
-  /// mode 2026). From xterm2.
+  /// Whether the program is in the middle of an update of the screen (DEC mode
+  /// 2026).
+  ///
+  /// From xterm2.
   bool get synchronizedUpdateMode => _mode(TerminalMode.synchronizedOutput);
 
   /// Whether the program wants the mouse while Shift is held, too
-  /// (XTSHIFTESCAPE). From xterm2.
+  /// (XTSHIFTESCAPE).
+  ///
+  /// From xterm2.
   bool get mouseShiftCaptureMode => _vt.isMouseShiftCaptured ?? false;
 
-  /// The flags of the Kitty keyboard protocol that the program turned on, or
-  /// 0. From xterm2.
+  /// The flags of the Kitty keyboard protocol that the program turned on, or 0.
+  ///
+  /// From xterm2.
   int get kittyKeyboardMode => _vt.kittyKeyboardFlags.value;
 
   /// The colour the program set for the text (OSC 10), as 0xRRGGBB, or `null`
-  /// while it is the theme's. From xterm2.
+  /// while it is the theme's.
+  ///
+  /// From xterm2.
   int? get foregroundColorOverride =>
       _override(_vt.colorForeground, _vt.colorForegroundDefault);
 
   /// The colour the program set for the background (OSC 11); see
-  /// [foregroundColorOverride]. From xterm2.
+  /// [foregroundColorOverride].
+  ///
+  /// From xterm2.
   int? get backgroundColorOverride =>
       _override(_vt.colorBackground, _vt.colorBackgroundDefault);
 
   /// The colour the program set for the cursor (OSC 12); see
-  /// [foregroundColorOverride]. From xterm2.
+  /// [foregroundColorOverride].
+  ///
+  /// From xterm2.
   int? get cursorColorOverride =>
       _override(_vt.colorCursor, _vt.colorCursorDefault);
 
   /// The entries of the palette that the program changed (OSC 4), as index and
-  /// 0xRRGGBB. From xterm2.
+  /// 0xRRGGBB.
+  ///
+  /// From xterm2.
   Iterable<MapEntry<int, int>> get indexedColorOverrides {
     final colors = _vt.colorPalette;
     final defaults = _vt.colorPaletteDefault;
@@ -556,8 +616,9 @@ class Terminal with Observable implements TerminalState {
       ? null
       : color.r << 16 | color.g << 8 | color.b;
 
-  /// Where the shell is, as it last reported it (see [onSemanticPrompt]). From
-  /// xterm2.
+  /// Where the shell is, as it last reported it (see [onSemanticPrompt]).
+  ///
+  /// From xterm2.
   TerminalSemanticPromptState get semanticPromptState => _semanticPromptState;
   var _semanticPromptState = _noSemanticPrompt;
 
@@ -568,14 +629,16 @@ class Terminal with Observable implements TerminalState {
   void _forgetSemanticPrompt() => _semanticPromptState = _noSemanticPrompt;
 
   /// Whether a prompt of the shell starts at [line] of [buffer] (OSC 133).
+  ///
   /// From xterm2.
   bool isSemanticPromptLine(int line) =>
       line >= 0 &&
       _vt.gridRef(GridPoint.screen(0, line))?.row.semanticPrompt ==
           RowSemanticPrompt.prompt;
 
-  /// The nearest line before [line] where a prompt starts, or `null`. From
-  /// xterm2.
+  /// The nearest line before [line] where a prompt starts, or `null`.
+  ///
+  /// From xterm2.
   int? semanticPromptLineBefore(int line) {
     for (var y = min(line, buffer.height) - 1; y >= 0; y--) {
       if (isSemanticPromptLine(y)) return y;
@@ -583,8 +646,9 @@ class Terminal with Observable implements TerminalState {
     return null;
   }
 
-  /// The nearest line after [line] where a prompt starts, or `null`. From
-  /// xterm2.
+  /// The nearest line after [line] where a prompt starts, or `null`.
+  ///
+  /// From xterm2.
   int? semanticPromptLineAfter(int line) {
     final height = buffer.height;
     for (var y = max(line, -1) + 1; y < height; y++) {
@@ -594,24 +658,29 @@ class Terminal with Observable implements TerminalState {
   }
 
   /// The address of the hyperlink (OSC 8) at [position] of [buffer], or `null`.
+  ///
   /// It is the program's: check it before you open it. From xterm2.
   String? hyperlinkAt(CellOffset position) {
     if (position.x < 0 || position.y < 0) return null;
     return _vt.gridRef(GridPoint.screen(position.x, position.y))?.hyperlinkUri;
   }
 
-  /// Current active buffer of the terminal. This is initially [mainBuffer] and
-  /// can be switched back and forth from [altBuffer] to [mainBuffer] when
-  /// the underlying program requests it.
+  /// Current active buffer of the terminal.
+  ///
+  /// This is initially [mainBuffer] and can be switched back and forth from
+  /// [altBuffer] to [mainBuffer] when the underlying program requests it.
   Buffer get buffer => isUsingAltBuffer ? _altBuffer : _mainBuffer;
 
-  /// The main buffer, with scrollback. Readable only while it is active:
-  /// libghostty-vt 1.0.0 exposes only the active screen, so while the
-  /// alternate buffer is in use it reads as blank lines (see [Buffer]).
+  /// The main buffer, with scrollback.
+  ///
+  /// Readable only while it is active: libghostty-vt 1.0.0 exposes only the
+  /// active screen, so while the alternate buffer is in use it reads as blank
+  /// lines (see [Buffer]).
   Buffer get mainBuffer => _mainBuffer;
 
-  /// The alternate buffer of full-screen programs. Readable only while it
-  /// is active (see [mainBuffer]).
+  /// The alternate buffer of full-screen programs.
+  ///
+  /// Readable only while it is active (see [mainBuffer]).
   Buffer get altBuffer => _altBuffer;
 
   /// Whether the alternate buffer is active.
@@ -629,22 +698,28 @@ class Terminal with Observable implements TerminalState {
   @override
   bool reflowEnabled;
 
-  /// Writes the data from the underlying program to the terminal. Calling this
-  /// updates the states of the terminal and emits events such as [onBell] or
-  /// [onTitleChange] when the escape sequences in [data] request it.
+  /// Writes the data from the underlying program to the terminal.
+  ///
+  /// Calling this updates the states of the terminal and emits events such as
+  /// [onBell] or [onTitleChange] when the escape sequences in [data] request
+  /// it.
   void write(String data) {
     _feed(utf8.encode(data));
     notifyListeners();
   }
 
   /// Writes [data], bytes from the underlying program, to the terminal: as
-  /// [write], without a round trip through a `String`. Not in xterm.
+  /// [write], without a round trip through a `String`.
+  ///
+  /// Not in xterm.
   void writeBytes(Uint8List data) {
     _feed(data);
     notifyListeners();
   }
 
-  /// Removes the text of the active buffer and its scrollback. From xterm2.
+  /// Removes the text of the active buffer and its scrollback.
+  ///
+  /// From xterm2.
   void clear() {
     buffer.clear();
     notifyListeners();
@@ -687,7 +762,9 @@ class Terminal with Observable implements TerminalState {
   }
 
   /// What [keyInput] would send for a key, without sending it, or `null` if it
-  /// would send nothing. From xterm2.
+  /// would send nothing.
+  ///
+  /// From xterm2.
   String? keyOutput(
     TerminalKey key, {
     bool shift = false,
@@ -716,7 +793,9 @@ class Terminal with Observable implements TerminalState {
   );
 
   /// Tells the program that the terminal got or lost the focus, if it asked
-  /// ([reportFocusMode]). `TerminalView` does it by itself. From xterm2.
+  /// ([reportFocusMode]).
+  ///
+  /// `TerminalView` does it by itself. From xterm2.
   void focusInput(bool focused) {
     if (!reportFocusMode) return;
     final event = focused ? VtFocusEvent.gained : VtFocusEvent.lost;
@@ -724,7 +803,9 @@ class Terminal with Observable implements TerminalState {
   }
 
   /// Tells the program the new answer of [onColorSchemeQuery], if it asked
-  /// ([reportColorSchemeMode]). Call it when your theme changes. From xterm2.
+  /// ([reportColorSchemeMode]).
+  ///
+  /// Call it when your theme changes. From xterm2.
   void reportColorSchemeChange() {
     final scheme = _colorScheme;
     if (!reportColorSchemeMode || scheme == null) return;
@@ -785,8 +866,9 @@ class Terminal with Observable implements TerminalState {
 
   /// Similar to [textInput], except that when the program tells the terminal
   /// that it supports [bracketedPasteMode], the text is wrapped in escape
-  /// sequences to indicate that it is a paste operation. Prefer this method
-  /// over [textInput] when pasting text.
+  /// sequences to indicate that it is a paste operation.
+  ///
+  /// Prefer this method over [textInput] when pasting text.
   ///
   /// See also:
   /// - [textInput]
@@ -799,9 +881,10 @@ class Terminal with Observable implements TerminalState {
   }
 
   /// Whether pasting [text] cannot run anything by itself: it has no line
-  /// break, no other control character except tabs, and not the end marker of
-  /// a bracketed paste. Ask the user before you [paste] text that is not
-  /// safe. From xterm2.
+  /// break, no other control character except tabs, and not the end marker of a
+  /// bracketed paste.
+  ///
+  /// Ask the user before you [paste] text that is not safe. From xterm2.
   static bool isPasteSafe(String text) =>
       !text.runes.any((rune) => rune != 0x09 && isControlCharacter(rune));
 
@@ -837,9 +920,10 @@ class Terminal with Observable implements TerminalState {
     return false;
   }
 
-  /// Resize the terminal screen. [newWidth] and [newHeight] should be greater
-  /// than 0. Text reflow is currently not implemented and will be avaliable in
-  /// the future.
+  /// Resize the terminal screen.
+  ///
+  /// [newWidth] and [newHeight] should be greater than 0. Text reflow is
+  /// currently not implemented and will be avaliable in the future.
   ///
   /// Calls [onResize] with the arguments first, as xterm does. Both screens
   /// resize; the main screen reflows unless [reflowEnabled] is false.
@@ -890,9 +974,11 @@ class Terminal with Observable implements TerminalState {
   }
 
   /// Frees libghostty-vt's terminal and every native object this terminal
-  /// created (anchors included). Safe to call more than once. Not in
-  /// xterm, whose terminal needs no cleanup; a forgotten terminal is freed
-  /// by a finalizer some time after it is garbage collected.
+  /// created (anchors included).
+  ///
+  /// Safe to call more than once. Not in xterm, whose terminal needs no
+  /// cleanup; a forgotten terminal is freed by a finalizer some time after it
+  /// is garbage collected.
   ///
   /// Afterwards every member that reads or changes the terminal throws
   /// [StateError]. A `TerminalView` never disposes its terminal.
@@ -912,8 +998,9 @@ class Terminal with Observable implements TerminalState {
 
   /* Handlers */
 
-  /// Writes the character [char] at the cursor. A control character is
-  /// dropped (xterm stores it as a glyph).
+  /// Writes the character [char] at the cursor.
+  ///
+  /// A control character is dropped (xterm stores it as a glyph).
   void writeChar(int char) {
     if (isControlCharacter(char)) return;
     _seq(String.fromCharCode(char));
@@ -1077,9 +1164,10 @@ class Terminal with Observable implements TerminalState {
     _emit(_emitter.cursorPosition(buffer.cursorX, buffer.cursorY));
   }
 
-  /// Sets the scroll region to rows [top] to [bottom] (0-based, inclusive;
-  /// the last row by default) (DECSTBM). The cursor stays where it is, as
-  /// in xterm.
+  /// Sets the scroll region to rows [top] to [bottom] (0-based, inclusive; the
+  /// last row by default) (DECSTBM).
+  ///
+  /// The cursor stays where it is, as in xterm.
   void setMargins(int top, [int? bottom]) {
     final vt = _vt;
     final last = vt.rows - 1;
@@ -1450,8 +1538,9 @@ class Terminal with Observable implements TerminalState {
 
   /* OSC */
 
-  /// Sets the window title (OSC 2), which calls [onTitleChange]. Control
-  /// characters in [name] are dropped.
+  /// Sets the window title (OSC 2), which calls [onTitleChange].
+  ///
+  /// Control characters in [name] are dropped.
   void setTitle(String name) {
     _seq('\x1b]2;${printableText(name)}\x1b\\');
   }
@@ -1489,11 +1578,14 @@ class Terminal with Observable implements TerminalState {
   bool _feeding = false;
 
   /// Resets the terminal, as the program does with RIS (`ESC c`): the screen,
-  /// the scrollback and every mode. From xterm2.
+  /// the scrollback and every mode.
+  ///
+  /// From xterm2.
   void reset() => _seq('\x1bc');
 
-  /// Resets the modes and the text style, but not the screen (DECSTR). From
-  /// xterm2.
+  /// Resets the modes and the text style, but not the screen (DECSTR).
+  ///
+  /// From xterm2.
   void softReset() {
     _seq('\x1b[!p');
     _forgetSemanticPrompt();

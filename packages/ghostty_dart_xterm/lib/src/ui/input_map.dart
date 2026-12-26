@@ -269,8 +269,9 @@ final _keyByChar = () {
   return map;
 }();
 
-/// Converts a [LogicalKeyboardKey] to a [TerminalKey]. Returns `null` if the
-/// key does not have a corresponding [TerminalKey].
+/// Converts a [LogicalKeyboardKey] to a [TerminalKey].
+///
+/// Returns `null` if the key does not have a corresponding [TerminalKey].
 ///
 /// For example, `LogicalKeyboardKey.keyA` will be converted to
 /// `TerminalKey.keyA`.
@@ -278,8 +279,9 @@ TerminalKey? keyToTerminalKey(LogicalKeyboardKey key) {
   return _keyById[key.keyId];
 }
 
-/// Converts a character to a [TerminalKey]. Returns `null` if the character
-/// does not have a corresponding [TerminalKey].
+/// Converts a character to a [TerminalKey].
+///
+/// Returns `null` if the character does not have a corresponding [TerminalKey].
 ///
 /// For example, `charToTerminalKey('a')` or `charToTerminalKey('A')` will both
 /// return [TerminalKey.keyA].

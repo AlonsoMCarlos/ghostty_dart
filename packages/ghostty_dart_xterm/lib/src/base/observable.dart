@@ -17,7 +17,9 @@ mixin Observable {
     listeners.remove(listener);
   }
 
-  /// Unregisters every listener. From xterm2.
+  /// Unregisters every listener.
+  ///
+  /// From xterm2.
   void clearListeners() {
     listeners.clear();
   }

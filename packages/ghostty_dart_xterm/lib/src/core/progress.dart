@@ -1,4 +1,6 @@
-/// What a [TerminalProgressReport] says about the task. From xterm2.
+/// What a [TerminalProgressReport] says about the task.
+///
+/// From xterm2.
 enum TerminalProgressState {
   /// There is no task any more: remove the progress bar.
   remove,
@@ -16,8 +18,9 @@ enum TerminalProgressState {
   pause,
 }
 
-/// The progress of a task, which a program reports with OSC 9;4. See
-/// `Terminal.onProgressReport`. From xterm2.
+/// The progress of a task, which a program reports with OSC 9;4.
+///
+/// See `Terminal.onProgressReport`. From xterm2.
 final class TerminalProgressReport {
   /// A report of [state], at [progress] percent.
   const TerminalProgressReport({required this.state, this.progress});

@@ -28,14 +28,19 @@ class TerminalMouseEvent {
   /// The platform of the terminal.
   final TerminalTargetPlatform platform;
 
-  /// Whether the pointer moved, rather than a button changing. From xterm2.
+  /// Whether the pointer moved, rather than a button changing.
+  ///
+  /// From xterm2.
   final bool motion;
 
-  /// The modifier keys held. From xterm2.
+  /// The modifier keys held.
+  ///
+  /// From xterm2.
   final TerminalMouseModifiers modifiers;
 
-  /// The pointer's position in pixels, for a handler of your own. From
-  /// xterm2.
+  /// The pointer's position in pixels, for a handler of your own.
+  ///
+  /// From xterm2.
   final CellOffset? pixelPosition;
 
   /// Creates a mouse event; every field of xterm 4.0.0 is required.

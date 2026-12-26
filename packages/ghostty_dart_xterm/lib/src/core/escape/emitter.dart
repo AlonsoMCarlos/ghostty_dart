@@ -2,7 +2,9 @@
 // Copyright (c) 2020 xuty. MIT License, see LICENSE.xterm.
 
 /// The replies xterm's `Terminal` sends for its `send*` methods, and its
-/// bracketed paste wrapper. Never exported, as in xterm.
+/// bracketed paste wrapper.
+///
+/// Never exported, as in xterm.
 class EscapeEmitter {
   /// Creates the emitter.
   const EscapeEmitter();

@@ -1,4 +1,4 @@
-<!-- source: README.md@2a61fe787c7b507b5ed3a5c507830c894e2e6ee4 -->
+<!-- source: README.md@02793208708bb444f0a800ed9d16980b90633c1b -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/README.md) | **Español**
 
 # ghostty_dart_xterm
@@ -52,7 +52,7 @@ pasan de `xterm` a este paquete cambiando el *import*.
 | Plataforma | Estado | Probado |
 |---|---|---|
 | Linux, macOS, Windows | ✅ | Tests en CI en las tres |
-| Android | ✅ | A mano en un móvil arm64 con Android 16: Gboard, desplazamiento y selección táctiles; no en CI |
+| Android | ✅ | A mano en un móvil arm64 con Android 16: Gboard, desplazamiento y selección táctiles. El widget que hay debajo, en la CI con el emulador |
 | iOS | ⚠️ | El widget que hay debajo, en la CI con el simulador; aún no probado en un dispositivo |
 | Web (compilada a JavaScript y a WebAssembly) | ✅ | Pruebas en Chrome en CI |
 
@@ -173,8 +173,10 @@ Si hoy necesitas ZModem o el *parser* en Dart de xterm, usa `xterm`.
 - [Guía de migración](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/MIGRATING_FROM_XTERM.es.md)
   y [`COMPATIBILITY.md`](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/COMPATIBILITY.md)
   (en inglés)
+- [Referencia de la API](https://pub.dev/documentation/ghostty_dart_xterm/latest/) (en inglés)
 - [`ghostty_dart_flutter`](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_flutter/README.es.md),
-  el *widget* que hay debajo
+  el *widget* que hay debajo, y sus
+  [guías](https://pub.dev/documentation/ghostty_dart_flutter/latest/topics/getting-started-topic.html) (en inglés)
 - [Decisión de diseño (ADR 0013, en inglés)](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/docs/internal/adr/0013-xterm-adapter-design.md)
 - [Registro de cambios](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/CHANGELOG.md)
   (en inglés)

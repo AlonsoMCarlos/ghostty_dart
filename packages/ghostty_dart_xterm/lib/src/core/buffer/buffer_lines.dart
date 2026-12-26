@@ -7,8 +7,9 @@ import 'line.dart';
 import 'terminal_engine.dart';
 import 'tracked_anchor.dart';
 
-/// The lines of one [Buffer], read from libghostty-vt on demand. Never
-/// exported.
+/// The lines of one [Buffer], read from libghostty-vt on demand.
+///
+/// Never exported.
 ///
 /// A line is materialised (copied into a [BufferLine]) the first time it is
 /// read and cached until the terminal changes ([TerminalEngine.epoch]).
@@ -195,8 +196,10 @@ int packColor(ColorRef color) => switch (color) {
     CellColor.rgb | (r << 16) | (g << 8) | b,
 };
 
-/// [style]'s attributes as [CellAttr] bits. Any underline style counts as
-/// underline, as in xterm 4.0.0, and has its own bit too.
+/// [style]'s attributes as [CellAttr] bits.
+///
+/// Any underline style counts as underline, as in xterm 4.0.0, and has its own
+/// bit too.
 int packAttributes(CellStyle style) {
   var attrs = 0;
   if (style.bold) attrs |= CellAttr.bold;

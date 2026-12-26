@@ -95,23 +95,31 @@ class BufferLine with IndexedItem {
   }
 
   /// The characters that cell [index] has after its first one, or `null` if it
-  /// has only one. Only for a line read from a terminal. From xterm2.
+  /// has only one.
+  ///
+  /// Only for a line read from a terminal. From xterm2.
   String? getCombiningCharacters(int index) => _extras?.combining[index];
 
-  /// Whether a cell has more than one character; see
-  /// [getCombiningCharacters]. From xterm2.
+  /// Whether a cell has more than one character; see [getCombiningCharacters].
+  ///
+  /// From xterm2.
   bool get hasCombiningCharacters => _extras?.combining.isNotEmpty ?? false;
 
   /// The packed colour of the underline of cell [index], or 0 for the text's.
+  ///
   /// Only for a line read from a terminal. From xterm2.
   int getUnderlineColor(int index) => _extras?.underlineColors[index] ?? 0;
 
   /// What the shell says that cell [index] is (OSC 133):
   /// [CellAttr.semanticPrompt], [CellAttr.semanticInput], or 0 for the output
-  /// of a command. Only for a line read from a terminal. From xterm2.
+  /// of a command.
+  ///
+  /// Only for a line read from a terminal. From xterm2.
   int getSemanticContent(int index) => _extras?.semantic[index] ?? 0;
 
-  /// Whether cell [index] is protected from a selective erase. From xterm2.
+  /// Whether cell [index] is protected from a selective erase.
+  ///
+  /// From xterm2.
   bool isProtected(int index) => getAttributes(index) & CellAttr.protected != 0;
 
   /// Copies cell [index] into [cellData].
@@ -204,8 +212,9 @@ class BufferLine with IndexedItem {
     _data[offset + _cellContent] = 0;
   }
 
-  /// Erase cells whose index satisfies [start] <= index < [end]. Erased cells
-  /// are filled with [style].
+  /// Erase cells whose index satisfies [start] <= index < [end].
+  ///
+  /// Erased cells are filled with [style].
   void eraseRange(int start, int end, CursorStyle style) {
     // reset cell one to the left if start is second cell of a wide char
     if (start > 0 && getWidth(start - 1) == 2) {
@@ -223,8 +232,9 @@ class BufferLine with IndexedItem {
     }
   }
 
-  /// Remove [count] cells starting at [start]. Cells that are empty after the
-  /// removal are filled with [style].
+  /// Remove [count] cells starting at [start].
+  ///
+  /// Cells that are empty after the removal are filled with [style].
   void removeCells(int start, int count, [CursorStyle? style]) {
     _extras = null;
     assert(start >= 0 && start < _length);
@@ -262,7 +272,9 @@ class BufferLine with IndexedItem {
     }
   }
 
-  /// Inserts [count] cells at [start]. New cells are initialized with [style].
+  /// Inserts [count] cells at [start].
+  ///
+  /// New cells are initialized with [style].
   void insertCells(int start, int count, [CursorStyle? style]) {
     _extras = null;
     style ??= CursorStyle.empty;
@@ -392,8 +404,10 @@ class BufferLine with IndexedItem {
     return capacity;
   }
 
-  /// The text of cells [from] (inclusive) to [to] (exclusive), the whole
-  /// line by default. Empty cells are skipped, as in xterm.
+  /// The text of cells [from] (inclusive) to [to] (exclusive), the whole line
+  /// by default.
+  ///
+  /// Empty cells are skipped, as in xterm.
   String getText([int? from, int? to]) {
     if (from == null || from < 0) {
       from = 0;
@@ -442,8 +456,10 @@ class BufferLine with IndexedItem {
 }
 
 /// A handle to a cell in a [BufferLine] that can be used to track the location
-/// of the cell. Anchors are guaranteed to be stable, retaining their relative
-/// position to each other after mutations to the buffer.
+/// of the cell.
+///
+/// Anchors are guaranteed to be stable, retaining their relative position to
+/// each other after mutations to the buffer.
 ///
 /// Anchors created by `Buffer.createAnchor` (or [BufferLine.createAnchor]
 /// on a line read from a terminal) are tracked by libghostty-vt: they
@@ -463,14 +479,17 @@ class CellAnchor {
     return _offset;
   }
 
-  /// The buffer row of the anchored cell (0 is the oldest scrollback
-  /// line). Only valid while [attached].
+  /// The buffer row of the anchored cell (0 is the oldest scrollback line).
+  ///
+  /// Only valid while [attached].
   int get y {
     assert(attached);
     return _owner!.index;
   }
 
-  /// The position of the anchored cell. Only valid while [attached].
+  /// The position of the anchored cell.
+  ///
+  /// Only valid while [attached].
   CellOffset get offset {
     assert(attached);
     return CellOffset(_offset, _owner!.index);
@@ -514,7 +533,9 @@ class CellAnchor {
 }
 
 /// See [BufferLine.getCombiningCharacters], [BufferLine.getUnderlineColor] and
-/// [BufferLine.getSemanticContent]. Never exported.
+/// [BufferLine.getSemanticContent].
+///
+/// Never exported.
 final class LineExtras {
   /// The characters after the first one, by cell.
   final combining = <int, String>{};

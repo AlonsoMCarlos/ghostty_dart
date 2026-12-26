@@ -8,8 +8,9 @@ import 'package:ghostty_dart_flutter/ghostty_dart_flutter.dart'
 
 /// Connects a [ScrollController] to the scrollback, which libghostty-vt owns:
 /// moving the controller scrolls the terminal, and the controller's position
-/// follows the terminal and sends the usual [ScrollNotification]s. Never
-/// exported.
+/// follows the terminal and sends the usual [ScrollNotification]s.
+///
+/// Never exported.
 ///
 /// It is not a [Scrollable]: the view handles the wheel and touch itself, and
 /// a scrollable around it would compete for them.

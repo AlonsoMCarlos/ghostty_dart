@@ -9,7 +9,9 @@ import '../terminal.dart';
 
 /// Where the cells of a `TerminalView` are, from
 /// `TerminalViewState.renderTerminal`: the part of xterm2's `RenderTerminal`
-/// that apps use to place things over the text. It is not a render object.
+/// that apps use to place things over the text.
+///
+/// It is not a render object.
 ///
 /// Offsets are logical pixels from the view's top-left corner, its padding
 /// included; cells are buffer positions (row 0 is the oldest scrollback
@@ -29,8 +31,9 @@ final class TerminalViewGeometry {
   /// The size of one cell.
   Size get cellSize => _viewKey.currentState?.cellSize ?? Size.zero;
 
-  /// The top-left corner of the cursor's cell. It is outside the view while
-  /// the cursor is scrolled away.
+  /// The top-left corner of the cursor's cell.
+  ///
+  /// It is outside the view while the cursor is scrolled away.
   Offset get cursorOffset {
     final buffer = _terminal.buffer;
     return getOffset(CellOffset(buffer.cursorX, buffer.absoluteCursorY));

@@ -6,7 +6,9 @@ import 'core/buffer/range_line.dart';
 import 'core/buffer/terminal_engine.dart';
 import 'terminal.dart';
 
-/// A place where [TerminalSearch.search] found the text. From xterm2.
+/// A place where [TerminalSearch.search] found the text.
+///
+/// From xterm2.
 final class TerminalSearchMatch {
   /// A match of [text] at [range].
   const TerminalSearchMatch({required this.range, required this.text});
@@ -18,7 +20,9 @@ final class TerminalSearchMatch {
   final String text;
 }
 
-/// Finds text in the screen and the scrollback of a [Terminal]. From xterm2.
+/// Finds text in the screen and the scrollback of a [Terminal].
+///
+/// From xterm2.
 extension TerminalSearch on Terminal {
   /// Finds [query] in the active buffer, from the oldest line on.
   ///

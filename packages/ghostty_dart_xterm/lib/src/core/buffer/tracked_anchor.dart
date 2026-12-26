@@ -5,10 +5,11 @@ import 'buffer_lines.dart';
 import 'cell_offset.dart';
 import 'line.dart';
 
-/// An anchor created on a line read from a terminal: libghostty-vt tracks
-/// its cell (a [TrackedGridRef]), so it follows the cell through
-/// scrolling and reflow until the cell leaves the scrollback. Never
-/// exported; `TerminalController` reads [ref] and [terminal].
+/// An anchor created on a line read from a terminal: libghostty-vt tracks its
+/// cell (a [TrackedGridRef]), so it follows the cell through scrolling and
+/// reflow until the cell leaves the scrollback.
+///
+/// Never exported; `TerminalController` reads [ref] and [terminal].
 final class TrackedCellAnchor extends CellAnchor {
   /// Creates an anchor at cell [offset] of [owner], tracked by [ref], for
   /// the buffer whose lines are [lines].

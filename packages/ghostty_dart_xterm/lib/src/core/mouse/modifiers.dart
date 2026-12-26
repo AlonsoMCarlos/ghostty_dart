@@ -1,4 +1,6 @@
-/// The modifier keys held during a mouse event. From xterm2.
+/// The modifier keys held during a mouse event.
+///
+/// From xterm2.
 class TerminalMouseModifiers {
   /// Creates a set of modifiers, none by default.
   const TerminalMouseModifiers({

@@ -120,8 +120,10 @@ class LineReader {
 /// Thrown by [tokenize] for a malformed `key` or `keyboard` line.
 class TokenizeError {}
 
-/// Splits a keytab [source] into tokens. Comments (`#`) and lines that are
-/// neither `key` nor `keyboard` lines are skipped.
+/// Splits a keytab [source] into tokens.
+///
+/// Comments (`#`) and lines that are neither `key` nor `keyboard` lines are
+/// skipped.
 ///
 /// Throws [TokenizeError] for a malformed line.
 Iterable<KeytabToken> tokenize(String source) sync* {

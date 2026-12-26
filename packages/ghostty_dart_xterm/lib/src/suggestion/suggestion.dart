@@ -13,8 +13,9 @@ import 'package:flutter/widgets.dart';
 class SuggestionPortalController extends OverlayPortalController {
   final _cursorRect = ValueNotifier<Rect>(Rect.zero);
 
-  /// Updates the location of the suggestion popup to [rect]. If the popup is
-  /// not showing, it will be shown after this call.
+  /// Updates the location of the suggestion popup to [rect].
+  ///
+  /// If the popup is not showing, it will be shown after this call.
   void update(Rect rect) {
     _cursorRect.value = rect;
     if (!isShowing) show();
@@ -44,8 +45,9 @@ class SuggestionPortal extends StatefulWidget {
   /// The minimum space between [child] and the screen edge.
   final EdgeInsets padding;
 
-  /// The minimum space between [child] and the cursor. Currently, only top and
-  /// bottom are used.
+  /// The minimum space between [child] and the cursor.
+  ///
+  /// Currently, only top and bottom are used.
   final EdgeInsets cursorMargin;
 
   /// The widget below the popup (usually the `TerminalView`).
@@ -90,8 +92,9 @@ class SuggestionLayout extends SingleChildRenderObjectWidget {
   /// The minimum space between [child] and the edge of this widget.
   final EdgeInsets padding;
 
-  /// The minimum space between [child] and the cursor. Currently, only top and
-  /// bottom are used.
+  /// The minimum space between [child] and the cursor.
+  ///
+  /// Currently, only top and bottom are used.
   final EdgeInsets cursorMargin;
 
   @override

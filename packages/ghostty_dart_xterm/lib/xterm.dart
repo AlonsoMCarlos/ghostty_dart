@@ -16,6 +16,12 @@
 ///
 /// `MIGRATING_FROM_XTERM.md` explains every difference and the additive
 /// `Terminal.dispose()`, `writeBytes` and `onOutputBytes`.
+///
+/// {@canonicalFor terminal.Terminal}
+/// {@canonicalFor terminal_search.TerminalSearch}
+/// {@canonicalFor terminal_search.TerminalSearchMatch}
+/// {@canonicalFor terminal_view.TerminalView}
+/// {@canonicalFor terminal_view.TerminalViewState}
 library;
 
 export 'core.dart';

@@ -1,8 +1,10 @@
 import 'package:ghostty_dart/ghostty_dart.dart';
 import 'package:ghostty_dart_flutter/ghostty_dart_flutter.dart';
 
-/// What a `Buffer`, its lines and its anchors need from the `Terminal`
-/// that owns them, beyond xterm's public API. Never exported.
+/// What a `Buffer`, its lines and its anchors need from the `Terminal` that
+/// owns them, beyond xterm's public API.
+///
+/// Never exported.
 ///
 /// `Terminal` creates one in its constructor and binds it with
 /// [bindTerminalEngine]; `Buffer` finds it with [terminalEngineOf].
@@ -22,12 +24,15 @@ final class TerminalEngine {
   bool isDisposed = false;
 
   /// Writes [sequence] (an escape sequence the terminal emulates an xterm
-  /// method with) to the engine, or throws [StateError] when the
-  /// program's output stopped inside a sequence. Set by `Terminal`.
+  /// method with) to the engine, or throws [StateError] when the program's
+  /// output stopped inside a sequence.
+  ///
+  /// Set by `Terminal`.
   late void Function(String sequence) writeSequence;
 
-  /// The libghostty-vt terminal. Throws [StateError] after the terminal
-  /// was disposed.
+  /// The libghostty-vt terminal.
+  ///
+  /// Throws [StateError] after the terminal was disposed.
   VtTerminal get vt {
     if (isDisposed) {
       throw StateError('the Terminal has been disposed');

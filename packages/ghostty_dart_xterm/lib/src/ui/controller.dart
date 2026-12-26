@@ -46,6 +46,8 @@ import 'selection_mode.dart';
 /// screen, including the one the user makes with the mouse, and
 /// [setSelection], [setSelectionMode] and [clearSelection] change it.
 /// Use one controller per view.
+///
+/// {@category migrating-from-xterm}
 class TerminalController with ChangeNotifier {
   /// A controller with the given selection mode and pointer settings.
   TerminalController({
@@ -62,8 +64,10 @@ class TerminalController with ChangeNotifier {
   CellAnchor? _selectionExtent;
 
   /// How selections cover cells: running text ([SelectionMode.line], the
-  /// default) or a rectangle ([SelectionMode.block]). A view also makes a
-  /// plain mouse drag select a rectangle in [SelectionMode.block].
+  /// default) or a rectangle ([SelectionMode.block]).
+  ///
+  /// A view also makes a plain mouse drag select a rectangle in
+  /// [SelectionMode.block].
   SelectionMode get selectionMode => _selectionMode;
   SelectionMode _selectionMode;
 
@@ -71,7 +75,7 @@ class TerminalController with ChangeNotifier {
   PointerInputs get pointerInput => _pointerInputs;
   PointerInputs _pointerInputs;
 
-  /// True if sending pointer events to the terminal is suspended.
+  /// Whether sending pointer events to the terminal is suspended.
   bool get suspendedPointerInputs => _suspendPointerInputs;
   bool _suspendPointerInputs;
 
@@ -79,16 +83,22 @@ class TerminalController with ChangeNotifier {
   List<TerminalHighlight> get highlights => _highlights;
   final _highlights = <TerminalHighlight>[];
 
-  /// The matches that [setSearchHighlights] shows. From xterm2.
+  /// The matches that [setSearchHighlights] shows.
+  ///
+  /// From xterm2.
   List<TerminalSearchHighlight> get searchHighlights => _searchHighlights;
   final _searchHighlights = <TerminalSearchHighlight>[];
 
   /// The index in [searchHighlights] of the current match, or -1 if there are
-  /// none. From xterm2.
+  /// none.
+  ///
+  /// From xterm2.
   int get currentSearchHighlight => _currentSearchHighlight;
   int _currentSearchHighlight = -1;
 
-  /// The live underlines, in creation order (see [underline]). From xterm2.
+  /// The live underlines, in creation order (see [underline]).
+  ///
+  /// From xterm2.
   List<TerminalUnderline> get underlines => _underlines;
   final _underlines = <TerminalUnderline>[];
 
@@ -122,9 +132,11 @@ class TerminalController with ChangeNotifier {
   // The theme that the search highlights are painted in.
   VtTerminalTheme? _searchTheme;
 
-  /// The selected range, or `null` when nothing is selected (or the
-  /// anchors of the selection left the buffer). Its end is exclusive, as
-  /// in xterm: a selection of one cell at (x, y) ends at (x + 1, y).
+  /// The selected range, or `null` when nothing is selected (or the anchors of
+  /// the selection left the buffer).
+  ///
+  /// Its end is exclusive, as in xterm: a selection of one cell at (x, y) ends
+  /// at (x + 1, y).
   BufferRange? get selection {
     final vt = _liveEngine;
     if (vt != null && !_anchorSelection) {
@@ -152,7 +164,9 @@ class TerminalController with ChangeNotifier {
   }
 
   /// The [selection] if it is in [buffer], else `null`: after the program
-  /// switches screens, the other buffer has none. From xterm2.
+  /// switches screens, the other buffer has none.
+  ///
+  /// From xterm2.
   BufferRange? selectionFor(Buffer buffer) {
     final vt = _liveEngine;
     if (vt != null) {
@@ -171,9 +185,10 @@ class TerminalController with ChangeNotifier {
         : null;
   }
 
-  /// Set selection on the terminal from [base] to [extent]. This method takes
-  /// the ownership of [base] and [extent] and will dispose them when the
-  /// selection is cleared or changed.
+  /// Set selection on the terminal from [base] to [extent].
+  ///
+  /// This method takes the ownership of [base] and [extent] and will dispose
+  /// them when the selection is cleared or changed.
   void setSelection(CellAnchor base, CellAnchor extent, {SelectionMode? mode}) {
     _selectionBase?.dispose();
     _selectionBase = base;
@@ -199,6 +214,7 @@ class TerminalController with ChangeNotifier {
   }
 
   /// Controls how the terminal behaves when the user selects a range of text.
+  ///
   /// The default is [SelectionMode.line]. Setting this to [SelectionMode.block]
   /// enables block selection mode.
   void setSelectionMode(SelectionMode newSelectionMode) {
@@ -250,8 +266,9 @@ class TerminalController with ChangeNotifier {
   }
 
   /// Creates a new highlight on the terminal from [p1] to [p2] with the given
-  /// [color]. The highlight will be removed when the returned object is
-  /// disposed.
+  /// [color].
+  ///
+  /// The highlight will be removed when the returned object is disposed.
   ///
   /// [p2] is exclusive, as a selection's end. A view paints highlights
   /// over the text and over the selection (xterm paints the selection
@@ -276,9 +293,10 @@ class TerminalController with ChangeNotifier {
     return highlight;
   }
 
-  /// Underlines the cells from [p1] to [p2] (exclusive) with [color], until
-  /// the returned object is disposed. It takes the ownership of both anchors.
-  /// From xterm2.
+  /// Underlines the cells from [p1] to [p2] (exclusive) with [color], until the
+  /// returned object is disposed.
+  ///
+  /// It takes the ownership of both anchors. From xterm2.
   TerminalUnderline underline({
     required CellAnchor p1,
     required CellAnchor p2,
@@ -296,9 +314,10 @@ class TerminalController with ChangeNotifier {
     return underline;
   }
 
-  /// Shows [ranges] of [buffer] as the matches of a search, instead of those
-  /// it showed before, and the one at [currentIndex] as the current match. A
-  /// view paints them in the search colours of its theme. They follow their
+  /// Shows [ranges] of [buffer] as the matches of a search, instead of those it
+  /// showed before, and the one at [currentIndex] as the current match.
+  ///
+  /// A view paints them in the search colours of its theme. They follow their
   /// text. From xterm2.
   ///
   /// Use it with `Terminal.search`.
@@ -326,8 +345,9 @@ class TerminalController with ChangeNotifier {
     notifyListeners();
   }
 
-  /// Makes the match at [index] of [searchHighlights] the current one. From
-  /// xterm2.
+  /// Makes the match at [index] of [searchHighlights] the current one.
+  ///
+  /// From xterm2.
   void setCurrentSearchHighlight(int index) {
     if (_searchHighlights.isEmpty) return;
     final next = index.clamp(0, _searchHighlights.length - 1);
@@ -339,7 +359,9 @@ class TerminalController with ChangeNotifier {
     notifyListeners();
   }
 
-  /// Removes the highlights of [setSearchHighlights]. From xterm2.
+  /// Removes the highlights of [setSearchHighlights].
+  ///
+  /// From xterm2.
   void clearSearchHighlights() {
     if (_searchHighlights.isEmpty) return;
     _disposeSearchHighlights();
@@ -357,7 +379,9 @@ class TerminalController with ChangeNotifier {
   }
 
   /// Removes the highlights and the underlines, and frees the anchors that the
-  /// controller owns. The selection on the screen stays.
+  /// controller owns.
+  ///
+  /// The selection on the screen stays.
   @override
   void dispose() {
     _disposed = true;
@@ -693,8 +717,10 @@ class TerminalHighlight with Disposable {
     required this.color,
   });
 
-  /// Returns the range of the highlight. May be null if the anchors that
-  /// define the highlight are not attached to the terminal.
+  /// Returns the range of the highlight.
+  ///
+  /// May be null if the anchors that define the highlight are not attached to
+  /// the terminal.
   BufferRange? get range {
     if (!p1.attached || !p2.attached) {
       return null;
@@ -702,12 +728,16 @@ class TerminalHighlight with Disposable {
     return BufferRangeLine(p1.offset, p2.offset);
   }
 
-  /// The [range] if it is in [buffer], else `null`. From xterm2.
+  /// The [range] if it is in [buffer], else `null`.
+  ///
+  /// From xterm2.
   BufferRange? rangeFor(Buffer buffer) => _rangeIn(buffer, p1, p2);
 }
 
 /// An underlined range of a terminal, made by [TerminalController.underline];
-/// [dispose] removes it. From xterm2.
+/// [dispose] removes it.
+///
+/// From xterm2.
 class TerminalUnderline with Disposable {
   /// An underline of [owner] from [p1] to [p2]; use
   /// [TerminalController.underline], which also shows it.
@@ -741,7 +771,9 @@ class TerminalUnderline with Disposable {
   BufferRange? rangeFor(Buffer buffer) => _rangeIn(buffer, p1, p2);
 }
 
-/// A match shown by [TerminalController.setSearchHighlights]. From xterm2.
+/// A match shown by [TerminalController.setSearchHighlights].
+///
+/// From xterm2.
 class TerminalSearchHighlight {
   /// A match from [p1] to [p2].
   TerminalSearchHighlight({required this.p1, required this.p2});
@@ -755,7 +787,9 @@ class TerminalSearchHighlight {
   /// The cells of the match if they are in [buffer], else `null`.
   BufferRangeLine? rangeFor(Buffer buffer) => _rangeIn(buffer, p1, p2);
 
-  /// Frees both anchors. The controller does it for the matches it shows.
+  /// Frees both anchors.
+  ///
+  /// The controller does it for the matches it shows.
   void dispose() {
     p1.dispose();
     p2.dispose();

@@ -3,6 +3,7 @@ import 'package:ghostty_dart_flutter/ghostty_dart_flutter.dart'
 
 /// How a `TerminalView` connects a `TerminalController` to the terminal it
 /// shows, without public members on the controller (xterm has none).
+///
 /// Never exported.
 abstract interface class TerminalControllerBinding {
   /// Connects the controller to [vt], the engine of the view's terminal;

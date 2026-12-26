@@ -46,8 +46,10 @@ class TerminalStyle {
     this.fontWeight,
   });
 
-  /// The size, height and families of [textStyle], with the defaults for
-  /// what it leaves unset. Its weight is ignored, as in xterm.
+  /// The size, height and families of [textStyle], with the defaults for what
+  /// it leaves unset.
+  ///
+  /// Its weight is ignored, as in xterm.
   factory TerminalStyle.fromTextStyle(TextStyle textStyle) {
     return TerminalStyle(
       fontSize: textStyle.fontSize ?? _kDefaultFontSize,
@@ -74,6 +76,7 @@ class TerminalStyle {
   final List<String> fontFamilyFallback;
 
   /// The weight of text that is not bold, from 100 to 900; `null` is 400.
+  ///
   /// From xterm2.
   final int? fontWeight;
 
@@ -116,8 +119,9 @@ class TerminalStyle {
   }
 
   /// The size of a cell of a `TerminalView` in this style, to know how many
-  /// columns and rows would fit. It is a whole number of the pixels of the
-  /// app's display. From xterm2.
+  /// columns and rows would fit.
+  ///
+  /// It is a whole number of the pixels of the app's display. From xterm2.
   Size measureCellSize({TextScaler textScaler = TextScaler.noScaling}) {
     final dispatcher = WidgetsBinding.instance.platformDispatcher;
     final view = dispatcher.implicitView ?? dispatcher.views.firstOrNull;

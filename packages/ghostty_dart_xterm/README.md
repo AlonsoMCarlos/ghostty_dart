@@ -50,7 +50,7 @@ changing their import.
 | Platform | Status | Tested |
 |---|---|---|
 | Linux, macOS, Windows | ✅ | Tests in CI on all three |
-| Android | ✅ | By hand on an arm64 phone with Android 16: Gboard, touch scrolling and selection; not in CI |
+| Android | ✅ | By hand on an arm64 phone with Android 16: Gboard, touch scrolling and selection. The widget underneath, in CI on the emulator |
 | iOS | ⚠️ | The widget underneath, in CI on the simulator; not yet tried on a device |
 | Web (JavaScript and WebAssembly builds) | ✅ | Tests in Chrome in CI |
 
@@ -163,8 +163,10 @@ If you need ZModem or xterm's Dart parser today, use `xterm`.
 
 - [Migration guide](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/MIGRATING_FROM_XTERM.md)
   and [`COMPATIBILITY.md`](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/COMPATIBILITY.md)
-- [`ghostty_dart_flutter`](https://pub.dev/packages/ghostty_dart_flutter),
-  for the widget underneath
+- [API reference](https://pub.dev/documentation/ghostty_dart_xterm/latest/)
+- [`ghostty_dart_flutter`](https://pub.dev/packages/ghostty_dart_flutter), the
+  widget underneath, and its
+  [guides](https://pub.dev/documentation/ghostty_dart_flutter/latest/topics/getting-started-topic.html)
 - [Design decision (ADR 0013)](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/docs/internal/adr/0013-xterm-adapter-design.md)
 - [Changelog](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_xterm/CHANGELOG.md)
 - [Contributing](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/CONTRIBUTING.md)

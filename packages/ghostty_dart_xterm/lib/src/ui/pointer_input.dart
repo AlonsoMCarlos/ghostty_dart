@@ -41,7 +41,9 @@ class PointerInputs {
 }
 
 /// Whether [kind] is a finger or a pen on a touch screen, whose taps act when
-/// they lift and not when they press. From xterm2.
+/// they lift and not when they press.
+///
+/// From xterm2.
 bool isFingerPointer(PointerDeviceKind? kind) => switch (kind) {
   PointerDeviceKind.touch ||
   PointerDeviceKind.stylus ||

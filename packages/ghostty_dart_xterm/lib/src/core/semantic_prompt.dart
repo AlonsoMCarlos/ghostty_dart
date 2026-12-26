@@ -1,4 +1,5 @@
 /// What the shell is writing, as its integration marks it with OSC 133.
+///
 /// From xterm2.
 enum TerminalSemanticPromptContent {
   /// The output of a command.
@@ -11,7 +12,9 @@ enum TerminalSemanticPromptContent {
   input,
 }
 
-/// Which prompt a shell draws. From xterm2.
+/// Which prompt a shell draws.
+///
+/// From xterm2.
 enum TerminalSemanticPromptKind {
   /// The prompt before each command.
   initial,
@@ -28,8 +31,10 @@ enum TerminalSemanticPromptKind {
 }
 
 /// Where the shell of a terminal is, as its integration last reported it with
-/// OSC 133. See `Terminal.onSemanticPrompt`. From xterm2, without the options
-/// that libghostty-vt does not report (`aid`, `click_events`, `redraw`,
+/// OSC 133.
+///
+/// See `Terminal.onSemanticPrompt`. From xterm2, without the options that
+/// libghostty-vt does not report (`aid`, `click_events`, `redraw`,
 /// `special_key`).
 final class TerminalSemanticPromptState {
   /// Creates a state.

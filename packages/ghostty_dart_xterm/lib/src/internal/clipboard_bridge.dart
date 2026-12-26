@@ -5,15 +5,19 @@ import 'dart:typed_data';
 import 'package:ghostty_dart/ghostty_dart.dart';
 
 /// Lets the program copy to and paste from the user's clipboard through
-/// xterm2's `onClipboardStore` and `onClipboardQuery`. Never exported.
+/// xterm2's `onClipboardStore` and `onClipboardQuery`.
+///
+/// Never exported.
 ///
 /// libghostty-vt decodes the requests (OSC 52, iTerm2's `Copy`, Kitty's
 /// OSC 5522) and writes each answer itself, as soon as the callback returns.
 /// xterm2's query may answer later, so for a [Future] the engine's empty
 /// answer is held back ([_hold]) and sent once the text is known.
 final class ClipboardBridge {
-  /// Serves the requests of [vt]. [send] writes to the program; [defer] runs
-  /// a callback once the write that caused it is over.
+  /// Serves the requests of [vt].
+  ///
+  /// [send] writes to the program; [defer] runs a callback once the write that
+  /// caused it is over.
   ClipboardBridge(this.vt, {required this.send, required this.defer}) {
     // Here, not in the terminal's output: that is queued until the write is
     // over, when nothing tells which reply answers which read.

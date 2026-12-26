@@ -33,8 +33,10 @@ class CellData {
   /// The code point, with the cell width at [CellContent.widthShift].
   int content;
 
-  /// The colour of the underline, packed as [CellColor] describes, or 0 for
-  /// the text's. From xterm2.
+  /// The colour of the underline, packed as [CellColor] describes, or 0 for the
+  /// text's.
+  ///
+  /// From xterm2.
   int underlineColor;
 
   /// A hash of the four values, the same one xterm computes.
@@ -96,11 +98,14 @@ abstract class CellAttr {
   /// Struck through.
   static const strikethrough = 1 << 7;
 
-  /// A line above the text. From xterm2, as every attribute below.
+  /// A line above the text.
+  ///
+  /// From xterm2, as every attribute below.
   static const overline = 1 << 8;
 
-  /// Two lines below the text. [underline] is set too, as for every other
-  /// kind of underline.
+  /// Two lines below the text.
+  ///
+  /// [underline] is set too, as for every other kind of underline.
   static const doubleUnderline = 1 << 9;
 
   /// A curly line below the text.
