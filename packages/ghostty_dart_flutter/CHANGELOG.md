@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.16](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.15...ghostty_dart_flutter-v0.1.16) (2026-12-26)
+
+
+### Bug Fixes
+
+* **ghostty_dart_flutter:** keep a held Backspace repeating on iOS ([f51c967](https://github.com/AlonsoMCarlos/ghostty_dart/commit/f51c96770d08c683ed110bdbcd2a6ca66321e03b))
+
 ## [0.1.15](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_flutter-v0.1.14...ghostty_dart_flutter-v0.1.15) (2026-12-26)
 
 
