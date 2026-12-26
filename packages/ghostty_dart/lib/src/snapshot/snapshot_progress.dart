@@ -11,7 +11,9 @@ import '../core/terminal_enums.dart';
 /// [SnapshotImagePixels] of a Kitty graphics image, or an
 /// [UnknownSnapshotProgress] of a kind added by a later library release.
 sealed class SnapshotProgress {
-  /// Base constructor: progress on [screen]. Only the subclasses call it.
+  /// Base constructor: progress on [screen].
+  ///
+  /// Only the subclasses call it.
   const SnapshotProgress(this.screen);
 
   /// The screen (primary or alternate) the record belongs to.
@@ -91,8 +93,9 @@ final class SnapshotImagePixels extends SnapshotProgress {
       '$bytes bytes)';
 }
 
-/// A record of a kind added by a later libghostty-vt release. It was read
-/// and applied; there is nothing to report about it.
+/// A record of a kind added by a later libghostty-vt release.
+///
+/// It was read and applied; there is nothing to report about it.
 final class UnknownSnapshotProgress extends SnapshotProgress {
   /// Creates a record of an unknown kind.
   const UnknownSnapshotProgress({required TerminalScreen screen})
@@ -110,6 +113,7 @@ final class UnknownSnapshotProgress extends SnapshotProgress {
 }
 
 /// The kinds of [SnapshotProgress] (`GhosttySnapshotDecoderProgressKind`).
+///
 /// Internal: the public API exposes the sealed classes instead.
 enum SnapshotProgressKind {
   /// A [SnapshotPage].

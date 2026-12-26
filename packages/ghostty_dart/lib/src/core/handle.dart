@@ -182,7 +182,9 @@ final class NativeHandle<T extends NativeType> implements Finalizable {
   void bumpEpoch() => _epoch++;
 
   /// Registers [cleanup] to run once, after the native object is freed by
-  /// [dispose] (e.g. `NativeCallable.close`). Cleanups run last-added first.
+  /// [dispose] (e.g. `NativeCallable.close`).
+  ///
+  /// Cleanups run last-added first.
   ///
   /// Cleanups do not run when the object is freed by the garbage collector.
   /// Throws [StateError] if the handle is disposed.
@@ -191,9 +193,11 @@ final class NativeHandle<T extends NativeType> implements Finalizable {
     (_cleanups ??= []).add(cleanup);
   }
 
-  /// Registers [dependent], a native object that borrows this one and must
-  /// be freed before it (e.g. a formatter, which needs its terminal to
-  /// outlive it). [dispose] disposes every live dependent first.
+  /// Registers [dependent], a native object that borrows this one and must be
+  /// freed before it (e.g. a formatter, which needs its terminal to outlive
+  /// it).
+  ///
+  /// [dispose] disposes every live dependent first.
   ///
   /// Held weakly: a dependent that is garbage collected is simply skipped.
   /// Throws [StateError] if this handle is disposed.
@@ -238,7 +242,9 @@ final class NativeHandle<T extends NativeType> implements Finalizable {
     }
   }
 
-  /// Frees the native object. Safe to call more than once.
+  /// Frees the native object.
+  ///
+  /// Safe to call more than once.
   void dispose() {
     if (_disposed) return;
     _disposed = true;
@@ -346,8 +352,10 @@ Pointer<T> createNative<T extends NativeType>(
 
 final Expando<NativeHandle> _handles = Expando('ghostty_dart native handles');
 
-/// Associates [handle] with its public [owner] so sibling modules can reach
-/// it with [handleOf]. Call once, in the owner's constructor.
+/// Associates [handle] with its public [owner] so sibling modules can reach it
+/// with [handleOf].
+///
+/// Call once, in the owner's constructor.
 void bindHandle(Object owner, NativeHandle handle) {
   if (_handles[owner] != null) {
     throw StateError('${handle.typeName} already has a native handle');

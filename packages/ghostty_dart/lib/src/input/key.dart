@@ -16,6 +16,8 @@ import '../terminal/kitty_keyboard_flags.dart';
 /// produces for the current layout goes in [VtKeyEvent.text].
 ///
 /// Named `VtKey` because `Key` clashes with Flutter's `Key`.
+///
+/// {@category encoding-input}
 enum VtKey {
   /// A key the platform could not identify.
   unidentified(0),
@@ -617,9 +619,13 @@ final keyActionCodec = RawEnumCodec<KeyAction>(
 /// ```
 ///
 /// Named `VtKeyEvent` because `KeyEvent` clashes with Flutter's `KeyEvent`.
+///
+/// {@category encoding-input}
 final class VtKeyEvent {
-  /// Creates a key event. Only [key] is required; the other fields default
-  /// to a plain press with no modifiers and no text.
+  /// Creates a key event.
+  ///
+  /// Only [key] is required; the other fields default to a plain press with no
+  /// modifiers and no text.
   ///
   /// See each field for what the encoder expects in it.
   const VtKeyEvent({
@@ -636,20 +642,24 @@ final class VtKeyEvent {
   /// The physical key.
   final VtKey key;
 
-  /// Press, release or repeat. Releases only produce output with the Kitty
-  /// protocol's [KittyKeyboardFlags.reportEvents] flag.
+  /// Press, release or repeat.
+  ///
+  /// Releases only produce output with the Kitty protocol's
+  /// [KittyKeyboardFlags.reportEvents] flag.
   final KeyAction action;
 
   /// The modifiers held during the event.
   final KeyModifiers modifiers;
 
   /// The modifiers the platform already used to produce [text] (for example
-  /// Shift for "A", or Option for "å" on macOS). The encoder does not
-  /// report them again as modifiers.
+  /// Shift for "A", or Option for "å" on macOS).
+  ///
+  /// The encoder does not report them again as modifiers.
   final KeyModifiers consumedModifiers;
 
-  /// Whether the event is part of an IME composition sequence. Composing
-  /// events normally produce no output.
+  /// Whether the event is part of an IME composition sequence.
+  ///
+  /// Composing events normally produce no output.
   final bool isComposing;
 
   /// The text the key produces for the current layout, before any Ctrl or
@@ -661,14 +671,16 @@ final class VtKeyEvent {
   /// [key], as the header requires.
   final String text;
 
-  /// The Unicode codepoint the key produces with no modifiers applied
-  /// (`0x61` for the "a" key on a US layout), or 0 if unknown. Used by the
-  /// Kitty protocol and modifier encodings.
+  /// The Unicode codepoint the key produces with no modifiers applied (`0x61`
+  /// for the "a" key on a US layout), or 0 if unknown.
+  ///
+  /// Used by the Kitty protocol and modifier encodings.
   final int unshiftedCodepoint;
 
-  /// What Windows reported for the key, if you have it. Only used by the
-  /// `win32Input` option of `KeyEncoder.configure`, which works out whatever
-  /// is missing.
+  /// What Windows reported for the key, if you have it.
+  ///
+  /// Only used by the `win32Input` option of `KeyEncoder.configure`, which
+  /// works out whatever is missing.
   final Win32KeyData win32;
 
   /// A copy with the given fields replaced.
@@ -751,7 +763,9 @@ final class VtKeyEvent {
 /// );
 /// ```
 final class Win32KeyData {
-  /// Creates the key data. `KeyEncoder.encode` checks the ranges.
+  /// Creates the key data.
+  ///
+  /// `KeyEncoder.encode` checks the ranges.
   const Win32KeyData({
     this.virtualKey = 0,
     this.scanCode = 0,
@@ -771,8 +785,10 @@ final class Win32KeyData {
   /// unknown.
   final int scanCode;
 
-  /// Whether it is an extended key, such as right Ctrl or the arrows: bit 24
-  /// of the message's `lParam`. Ignored without a [scanCode].
+  /// Whether it is an extended key, such as right Ctrl or the arrows: bit 24 of
+  /// the message's `lParam`.
+  ///
+  /// Ignored without a [scanCode].
   final bool isExtended;
 
   /// The character the key typed, as one UTF-16 code unit: the `wParam` of

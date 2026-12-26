@@ -22,6 +22,8 @@ import 'color_feature.dart';
 /// Throws [FormatException] if [value] is not a colour, and
 /// [UnsupportedError] if the library was built without the colour feature.
 /// See [tryParseColor] for a version that returns `null`.
+///
+/// {@category without-a-terminal}
 RgbColor parseColor(String value) =>
     tryParseColor(value) ??
     (throw FormatException('Not a valid colour', value));

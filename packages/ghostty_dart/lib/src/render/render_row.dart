@@ -28,6 +28,8 @@ part of 'render_state.dart';
 /// Wide characters take two cells: [widthAt] is [CellWidth.wide] for the
 /// first one, which holds the text, and [CellWidth.spacerTail] for the
 /// second, which a renderer skips.
+///
+/// {@category drawing-the-screen}
 final class RenderRow {
   RenderRow._(this._state);
 
@@ -48,16 +50,20 @@ final class RenderRow {
 
   static const _defaultStyle = CellStyle();
 
-  /// The position of this row in the iteration, counted from the first
-  /// captured row (0). Without overscan this is the viewport row.
+  /// The position of this row in the iteration, counted from the first captured
+  /// row (0).
+  ///
+  /// Without overscan this is the viewport row.
   int get index {
     _check();
     return _index;
   }
 
-  /// The row's position relative to the top of the viewport: 0 to
-  /// `rows - 1` in the viewport, negative for overscan rows above it and
-  /// `rows` or more below it. Use it to place the row.
+  /// The row's position relative to the top of the viewport: 0 to `rows - 1` in
+  /// the viewport, negative for overscan rows above it and `rows` or more below
+  /// it.
+  ///
+  /// Use it to place the row.
   int get viewportY {
     _check();
     return _viewportY;
@@ -93,7 +99,9 @@ final class RenderRow {
   }
 
   /// The row's identity across updates; it stays the same while the row
-  /// scrolls. Key per-row caches by it.
+  /// scrolls.
+  ///
+  /// Key per-row caches by it.
   RenderRowId get id {
     _check();
     final bits = _state._scratch.rowId.ref.bits;
@@ -114,16 +122,20 @@ final class RenderRow {
     return _selectionStart < 0 ? null : _selectionEnd;
   }
 
-  /// Whether column [x] is inside the selection. Renderers that draw spans
-  /// may use [selectionStart] and [selectionEnd] directly.
+  /// Whether column [x] is inside the selection.
+  ///
+  /// Renderers that draw spans may use [selectionStart] and [selectionEnd]
+  /// directly.
   bool isSelectedAt(int x) {
     RangeError.checkValidIndex(x, null, 'x', _checkedCells().length);
     return x >= _selectionStart && x <= _selectionEnd;
   }
 
   /// The base codepoint of cell [x], or 0 for an empty cell, a spacer or a
-  /// colour-only cell. Multi-codepoint graphemes have more; see
-  /// [hasGraphemeAt] and [writeTextTo].
+  /// colour-only cell.
+  ///
+  /// Multi-codepoint graphemes have more; see [hasGraphemeAt] and
+  /// [writeTextTo].
   int codepointAt(int x) => _cell(x).codepoint;
 
   /// Whether cell [x] has text to draw.
@@ -164,8 +176,10 @@ final class RenderRow {
     return style;
   }
 
-  /// The end (exclusive) of the run of cells starting at [start] that share
-  /// the style of cell [start]. Returns [length] at most.
+  /// The end (exclusive) of the run of cells starting at [start] that share the
+  /// style of cell [start].
+  ///
+  /// Returns [length] at most.
   ///
   /// Pure Dart: compares the cells' style ids, which are only meaningful
   /// within one row. Use it to draw style runs instead of single cells.
@@ -181,7 +195,9 @@ final class RenderRow {
 
   /// The background of cell [x] as a colour reference: the colour of a
   /// text-less cell erased with a background colour, else the style's
-  /// background. [DefaultColor] means the terminal default.
+  /// background.
+  ///
+  /// [DefaultColor] means the terminal default.
   ColorRef backgroundAt(int x) {
     final cell = _cell(x);
     // Text cells (the common case) skip the colour decoding entirely.
@@ -190,19 +206,22 @@ final class RenderRow {
         : cell.backgroundColor ?? styleAt(x).background;
   }
 
-  /// The concrete background colour of cell [x], with palette entries
-  /// resolved through [RenderState.colors]; `null` means the default
-  /// background. Inverse video is not applied.
+  /// The concrete background colour of cell [x], with palette entries resolved
+  /// through [RenderState.colors]; `null` means the default background.
+  ///
+  /// Inverse video is not applied.
   RgbColor? backgroundRgbAt(int x) => _state.colors.resolve(backgroundAt(x));
 
   /// The concrete foreground colour of cell [x] (the style's
   /// [CellStyle.foreground]), with palette entries resolved through
   /// [RenderState.colors]; `null` means the default foreground.
+  ///
   /// Bold-as-bright and inverse video are not applied.
   RgbColor? foregroundRgbAt(int x) =>
       _state.colors.resolve(styleAt(x).foreground);
 
   /// Appends the full text of cell [x] (all grapheme codepoints) to [sink].
+  ///
   /// Appends nothing for an empty cell or a spacer.
   ///
   /// Allocation-free for single-codepoint cells; use it to build the text
@@ -221,8 +240,10 @@ final class RenderRow {
     }
   }
 
-  /// The full text of cell [x] (all grapheme codepoints), or `''` for an
-  /// empty cell or a spacer. Allocates; prefer [writeTextTo] in hot loops.
+  /// The full text of cell [x] (all grapheme codepoints), or `''` for an empty
+  /// cell or a spacer.
+  ///
+  /// Allocates; prefer [writeTextTo] in hot loops.
   String textAt(int x) {
     if (hasGraphemeAt(x)) return String.fromCharCodes(codepointsAt(x));
     final codepoint = codepointAt(x);
@@ -230,7 +251,9 @@ final class RenderRow {
   }
 
   /// The codepoints of cell [x]: the base codepoint followed by any extra
-  /// grapheme codepoints; empty for an empty cell. Allocates.
+  /// grapheme codepoints; empty for an empty cell.
+  ///
+  /// Allocates.
   List<int> codepointsAt(int x) {
     if (!hasGraphemeAt(x)) {
       final codepoint = codepointAt(x);
@@ -242,8 +265,10 @@ final class RenderRow {
     );
   }
 
-  /// An immutable snapshot of every cell of this row. Allocates one object
-  /// per cell: for tests and cold paths, not for per-frame rendering.
+  /// An immutable snapshot of every cell of this row.
+  ///
+  /// Allocates one object per cell: for tests and cold paths, not for per-frame
+  /// rendering.
   List<RenderCell> cellsToList() => List.generate(
     _checkedCells().length,
     (x) => RenderCell(

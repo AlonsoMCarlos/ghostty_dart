@@ -41,7 +41,9 @@ final mouseActionCodec = RawEnumCodec<MouseAction>(
 /// horizontal one.
 enum MouseButton {
   /// A button the platform could not identify (`GHOSTTY_MOUSE_BUTTON_UNKNOWN`,
-  /// value 0). Not to be confused with [unknown].
+  /// value 0).
+  ///
+  /// Not to be confused with [unknown].
   unidentified(0),
 
   /// The primary (usually left) button.
@@ -133,7 +135,9 @@ enum MouseFormat {
   /// UTF-8 coordinates (DEC 1005).
   utf8(1),
 
-  /// SGR, `CSI < b ; x ; y M/m` (DEC 1006). The one most programs use.
+  /// SGR, `CSI < b ; x ; y M/m` (DEC 1006).
+  ///
+  /// The one most programs use.
   sgr(2),
 
   /// URxvt, `CSI b ; x ; y M` (DEC 1015).
@@ -172,6 +176,8 @@ final mouseFormatCodec = RawEnumCodec<MouseFormat>(
 /// ```
 ///
 /// Named `VtMouseEvent` because `MouseEvent` clashes with the web DOM type.
+///
+/// {@category encoding-input}
 final class VtMouseEvent {
   /// Creates a mouse event at ([x], [y]) pixels.
   const VtMouseEvent({
@@ -191,16 +197,19 @@ final class VtMouseEvent {
   /// The keyboard modifiers held during the event.
   final KeyModifiers modifiers;
 
-  /// The horizontal position in surface pixels. Stored as a 32-bit float
-  /// natively.
+  /// The horizontal position in surface pixels.
+  ///
+  /// Stored as a 32-bit float natively.
   final double x;
 
-  /// The vertical position in surface pixels. Stored as a 32-bit float
-  /// natively.
+  /// The vertical position in surface pixels.
+  ///
+  /// Stored as a 32-bit float natively.
   final double y;
 
-  /// A copy with the given fields replaced. Use [clearButton] to set
-  /// [button] to `null`.
+  /// A copy with the given fields replaced.
+  ///
+  /// Use [clearButton] to set [button] to `null`.
   VtMouseEvent copyWith({
     MouseAction? action,
     MouseButton? button,
@@ -235,15 +244,20 @@ final class VtMouseEvent {
 }
 
 /// The rendered terminal geometry a `MouseEncoder` uses to convert pixel
-/// positions into cells (`GhosttyMouseEncoderSize`). All values in pixels.
+/// positions into cells (`GhosttyMouseEncoderSize`).
+///
+/// All values in pixels.
 ///
 /// The encoder's default before you set one is a 1×1 pixel screen with 1×1
 /// pixel cells and no padding.
+///
+/// {@category encoding-input}
 final class MouseEncoderSize {
-  /// Creates a geometry. [cellWidth] and [cellHeight] must be at least 1;
-  /// every value must be at most 2^24 (16777216) pixels, and the screen at
-  /// most 65535 cells wide and high. Validated when passed to the encoder
-  /// ([RangeError]).
+  /// Creates a geometry.
+  ///
+  /// [cellWidth] and [cellHeight] must be at least 1; every value must be at
+  /// most 2^24 (16777216) pixels, and the screen at most 65535 cells wide and
+  /// high. Validated when passed to the encoder ([RangeError]).
   const MouseEncoderSize({
     required this.screenWidth,
     required this.screenHeight,
@@ -261,10 +275,14 @@ final class MouseEncoderSize {
   /// The full surface height, padding included.
   final int screenHeight;
 
-  /// The width of one cell. Must be non-zero.
+  /// The width of one cell.
+  ///
+  /// Must be non-zero.
   final int cellWidth;
 
-  /// The height of one cell. Must be non-zero.
+  /// The height of one cell.
+  ///
+  /// Must be non-zero.
   final int cellHeight;
 
   /// Padding above the grid.

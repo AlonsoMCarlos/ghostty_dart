@@ -24,7 +24,9 @@ enum UnderlineStyle {
   /// A dashed line (SGR 4:5).
   dashed(5),
 
-  /// A style added by a later libghostty-vt release. Draw it as [single].
+  /// A style added by a later libghostty-vt release.
+  ///
+  /// Draw it as [single].
   unknown(null);
 
   const UnderlineStyle(this._raw);
@@ -47,9 +49,12 @@ final underlineStyleCodec = RawEnumCodec<UnderlineStyle>(
 /// ```dart
 /// const warning = CellStyle(foreground: PaletteColor.yellow, bold: true);
 /// ```
+///
+/// {@category drawing-the-screen}
 final class CellStyle {
-  /// A style with the given colours and attributes. Every argument defaults
-  /// to the default style's value.
+  /// A style with the given colours and attributes.
+  ///
+  /// Every argument defaults to the default style's value.
   const CellStyle({
     this.foreground = const DefaultColor(),
     this.background = const DefaultColor(),
@@ -71,31 +76,33 @@ final class CellStyle {
   /// Background colour.
   final ColorRef background;
 
-  /// Underline colour. [DefaultColor] means "same as the foreground".
+  /// Underline colour.
+  ///
+  /// [DefaultColor] means "same as the foreground".
   final ColorRef underlineColor;
 
-  /// Bold text.
+  /// Whether the text is bold.
   final bool bold;
 
-  /// Italic text.
+  /// Whether the text is italic.
   final bool italic;
 
-  /// Faint (dim) text.
+  /// Whether the text is faint (dim).
   final bool faint;
 
-  /// Blinking text.
+  /// Whether the text blinks.
   final bool blink;
 
-  /// Foreground and background swapped.
+  /// Whether the foreground and the background are swapped.
   final bool inverse;
 
-  /// Hidden text.
+  /// Whether the text is hidden.
   final bool invisible;
 
-  /// Struck-through text.
+  /// Whether the text is struck through.
   final bool strikethrough;
 
-  /// Overlined text.
+  /// Whether the text has a line above it.
   final bool overline;
 
   /// The underline style; [UnderlineStyle.none] when not underlined.

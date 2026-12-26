@@ -6,13 +6,17 @@ import '../core/enum_codec.dart';
 
 /// How much compression work `VtTerminal.compress` does before returning
 /// (`GhosttyTerminalCompressionMode`).
+///
+/// {@category state-and-memory}
 enum CompressionMode {
-  /// One bounded step, suitable for an idle callback. Repeat while the
-  /// result is [CompressionResult.pending].
+  /// One bounded step, suitable for an idle callback.
+  ///
+  /// Repeat while the result is [CompressionResult.pending].
   incremental(0),
 
-  /// One synchronous pass over every eligible page. Can stall on a large
-  /// scrollback.
+  /// One synchronous pass over every eligible page.
+  ///
+  /// Can stall on a large scrollback.
   full(1);
 
   const CompressionMode(this._raw);
@@ -25,19 +29,26 @@ int compressionModeToRaw(CompressionMode mode) => mode._raw;
 
 /// What `VtTerminal.compress` says to do next
 /// (`GhosttyTerminalCompressionResult`).
+///
+/// {@category state-and-memory}
 enum CompressionResult {
-  /// Compression cannot free memory on this platform. Stop scheduling it.
+  /// Compression cannot free memory on this platform.
+  ///
+  /// Stop scheduling it.
   unsupported(0),
 
   /// More incremental work remains; call again while the terminal is idle.
   pending(1),
 
-  /// The pass finished. Nothing to do until `VtTerminal.compressionActivity`
-  /// changes. Not every page is necessarily compressed.
+  /// The pass finished.
+  ///
+  /// Nothing to do until `VtTerminal.compressionActivity` changes. Not every
+  /// page is necessarily compressed.
   complete(2),
 
-  /// A result added by a later libghostty-vt release. Treat it as
-  /// [complete].
+  /// A result added by a later libghostty-vt release.
+  ///
+  /// Treat it as [complete].
   unknown(null);
 
   const CompressionResult(this._raw);
@@ -79,12 +90,16 @@ final class ScreenMemoryUsage {
   /// The number of pages, including compressed ones.
   final int pages;
 
-  /// Bytes of address space reserved for the pages, including compressed
-  /// and spare pages. Always at least [residentBytes].
+  /// Bytes of address space reserved for the pages, including compressed and
+  /// spare pages.
+  ///
+  /// Always at least [residentBytes].
   final int virtualBytes;
 
-  /// Bytes of physical memory used by the pages; a compressed page counts
-  /// its compressed size. Budget against this figure.
+  /// Bytes of physical memory used by the pages; a compressed page counts its
+  /// compressed size.
+  ///
+  /// Budget against this figure.
   final int residentBytes;
 
   /// The number of compressed pages.
@@ -94,6 +109,7 @@ final class ScreenMemoryUsage {
   final int compressedBytes;
 
   /// Bytes of Kitty graphics image data, not included in [residentBytes].
+  ///
   /// Always 0 without Kitty graphics support.
   final int imageBytes;
 
@@ -136,6 +152,8 @@ final class ScreenMemoryUsage {
 
 /// How much memory a terminal holds (`GhosttyTerminalMemoryUsage`), read
 /// with `VtTerminal.memoryUsage`.
+///
+/// {@category state-and-memory}
 final class TerminalMemoryUsage {
   /// Creates the figures for a terminal.
   const TerminalMemoryUsage({
@@ -144,9 +162,10 @@ final class TerminalMemoryUsage {
     required this.alternate,
   });
 
-  /// Whether compressing scrollback can free memory on this platform. When
-  /// `false`, `VtTerminal.compress` reports [CompressionResult.unsupported]
-  /// and the compressed figures are always 0.
+  /// Whether compressing scrollback can free memory on this platform.
+  ///
+  /// When `false`, `VtTerminal.compress` reports
+  /// [CompressionResult.unsupported] and the compressed figures are always 0.
   final bool compressionSupported;
 
   /// The primary screen.

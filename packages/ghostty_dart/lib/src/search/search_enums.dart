@@ -6,16 +6,21 @@ library;
 import '../core/enum_codec.dart';
 
 /// How far a `TerminalSearch` has got (`GhosttySearchStatus`).
+///
+/// {@category selection-and-search}
 enum SearchStatus {
   /// More work is ready: call `TerminalSearch.tick` (or `step`).
   running(0),
 
-  /// The search needs to read the terminal: call `TerminalSearch.feed`
-  /// (or `step`). Also the state right after a needle is set.
+  /// The search needs to read the terminal: call `TerminalSearch.feed` (or
+  /// `step`).
+  ///
+  /// Also the state right after a needle is set.
   feedRequired(1),
 
-  /// Caught up with the terminal as of the last feed, or idle without a
-  /// needle. Later terminal output needs another feed to be searched.
+  /// Caught up with the terminal as of the last feed, or idle without a needle.
+  ///
+  /// Later terminal output needs another feed to be searched.
   complete(2),
 
   /// A status added by a later libghostty-vt release.

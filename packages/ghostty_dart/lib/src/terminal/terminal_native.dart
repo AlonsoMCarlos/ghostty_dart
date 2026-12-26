@@ -35,8 +35,10 @@ void checkNotInCallback(
 // Reads
 // ---------------------------------------------------------------------------
 
-/// Reads data [key] into [size] bytes of zeroed scratch memory and decodes
-/// it with [decode]. Every error throws.
+/// Reads data [key] into [size] bytes of zeroed scratch memory and decodes it
+/// with [decode].
+///
+/// Every error throws.
 R readData<R>(
   Pointer<GhosttyTerminalImpl> terminal,
   int key,
@@ -299,8 +301,9 @@ void setRgbOption(
         setOption(handle, option, out.cast());
       });
 
-/// Sets a `GhosttyColorRgb[256]*` option; `null` restores the built-in
-/// palette. Throws [ArgumentError] unless [palette] has exactly 256 entries.
+/// Sets a `GhosttyColorRgb[256]*` option; `null` restores the built-in palette.
+///
+/// Throws [ArgumentError] unless [palette] has exactly 256 entries.
 void setPaletteOption(
   NativeHandle<GhosttyTerminalImpl> handle,
   int option,

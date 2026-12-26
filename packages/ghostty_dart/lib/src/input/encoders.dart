@@ -32,6 +32,8 @@ const _bracketOverhead = 12;
 /// // In the widget's focus listener, while mode 1004 is set:
 /// pty.write(encodeFocusEvent(VtFocusEvent.gained));
 /// ```
+///
+/// {@category encoding-input}
 Uint8List encodeFocusEvent(VtFocusEvent event) {
   final raw = vtFocusEventCodec.encode(event);
   ensureCompatibleLibrary();
@@ -68,6 +70,8 @@ bool isPasteSafe(String text) {
 /// This does not check safety: call [isPasteSafe] first and confirm with
 /// the user if it returns `false`. To paste into a [VtTerminal] with its
 /// current modes, prefer the terminal's own paste support.
+///
+/// {@category encoding-input}
 Uint8List encodePaste(String text, {required bool bracketed}) {
   ensureCompatibleLibrary();
   // The library rewrites its input in place, so it works on the pooled

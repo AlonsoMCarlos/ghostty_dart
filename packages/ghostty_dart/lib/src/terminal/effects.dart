@@ -94,6 +94,8 @@ export 'effects_types.dart'
 ///
 /// These are extension members: importing `VtTerminal` with a `show`
 /// clause also needs `VtTerminalEffects`.
+///
+/// {@category terminal-basics}
 extension VtTerminalEffects on VtTerminal {
   /// The longest [onEnquiry] answer, in UTF-8 bytes, the library sends.
   static const maxEnquiryBytes = enquiryReplyLimit;
@@ -105,9 +107,11 @@ extension VtTerminalEffects on VtTerminal {
   // Replies
   // -------------------------------------------------------------------------
 
-  /// Receives the bytes the terminal writes back to the pty: replies to
-  /// device status and attributes queries, mode reports, size reports,
-  /// [VtTerminal.paste] output, ... (`GHOSTTY_TERMINAL_OPT_WRITE_PTY`).
+  /// Receives the bytes the terminal writes back to the pty: replies to device
+  /// status and attributes queries, mode reports, size reports,
+  /// [VtTerminal.paste] output, ...
+  ///
+  /// (`GHOSTTY_TERMINAL_OPT_WRITE_PTY`).
   ///
   /// Forward them to the program's input in order. `null` (the default)
   /// discards them.
@@ -182,8 +186,9 @@ extension VtTerminalEffects on VtTerminal {
   // Terminal state
   // -------------------------------------------------------------------------
 
-  /// Called on BEL (0x07) (`GHOSTTY_TERMINAL_OPT_BELL`). `null` (the
-  /// default) ignores the bell.
+  /// Called on BEL (0x07) (`GHOSTTY_TERMINAL_OPT_BELL`).
+  ///
+  /// `null` (the default) ignores the bell.
   void Function()? get onBell => bellEffect.get(this);
   set onBell(void Function()? callback) => bellEffect.set(this, callback);
 
@@ -285,9 +290,10 @@ extension VtTerminalEffects on VtTerminal {
   // Notifications, progress and shell integration
   // -------------------------------------------------------------------------
 
-  /// Called when a program asks for a desktop notification (OSC 9 or
-  /// OSC 777) (`GHOSTTY_TERMINAL_OPT_DESKTOP_NOTIFICATION`). `null` (the
-  /// default) ignores them.
+  /// Called when a program asks for a desktop notification (OSC 9 or OSC 777)
+  /// (`GHOSTTY_TERMINAL_OPT_DESKTOP_NOTIFICATION`).
+  ///
+  /// `null` (the default) ignores them.
   void Function(DesktopNotification notification)? get onDesktopNotification =>
       desktopNotificationEffect.get(this);
   set onDesktopNotification(
@@ -295,8 +301,9 @@ extension VtTerminalEffects on VtTerminal {
   ) => desktopNotificationEffect.set(this, callback);
 
   /// Called when a program reports progress (OSC 9;4)
-  /// (`GHOSTTY_TERMINAL_OPT_PROGRESS_REPORT`). `null` (the default) ignores
-  /// the reports.
+  /// (`GHOSTTY_TERMINAL_OPT_PROGRESS_REPORT`).
+  ///
+  /// `null` (the default) ignores the reports.
   void Function(ProgressReport report)? get onProgressReport =>
       progressReportEffect.get(this);
   set onProgressReport(void Function(ProgressReport report)? callback) =>

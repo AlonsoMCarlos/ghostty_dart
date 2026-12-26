@@ -54,6 +54,8 @@ import 'search_enums.dart';
 /// after it is garbage collected (between event-loop turns). Members throw
 /// [StateError] after [dispose] and when called from inside a callback of
 /// the terminal.
+///
+/// {@category selection-and-search}
 final class TerminalSearch implements Finalizable {
   /// A search of [terminal], idle until a [needle] is set (here or later).
   ///
@@ -163,9 +165,11 @@ final class TerminalSearch implements Finalizable {
     )!,
   );
 
-  /// Does a bounded amount of work on content already read from the
-  /// terminal, and returns the new [status]. Call it while the status is
-  /// [SearchStatus.running]; at [SearchStatus.feedRequired], [feed].
+  /// Does a bounded amount of work on content already read from the terminal,
+  /// and returns the new [status].
+  ///
+  /// Call it while the status is [SearchStatus.running]; at
+  /// [SearchStatus.feedRequired], [feed].
   SearchStatus tick() {
     final search = _pointer('tick');
     return withScratch(sizeOf<UnsignedInt>(), (out) {
@@ -175,9 +179,11 @@ final class TerminalSearch implements Finalizable {
     });
   }
 
-  /// Reads the terminal to catch up with it: searches the active area
-  /// again, takes the next chunk of scrollback and drops matches whose
-  /// content left the scrollback. A bounded amount of work.
+  /// Reads the terminal to catch up with it: searches the active area again,
+  /// takes the next chunk of scrollback and drops matches whose content left
+  /// the scrollback.
+  ///
+  /// A bounded amount of work.
   ///
   /// The search only sees terminal changes when fed, so keep feeding
   /// (e.g. after output) while it is in use, even once it is complete.
@@ -187,9 +193,10 @@ final class TerminalSearch implements Finalizable {
     _fedEpoch = _terminalHandle.epoch;
   }
 
-  /// One bounded step of an incremental search: [feed] if the search
-  /// needs it, then [tick]. Returns the new [status]; repeat until it is
-  /// [SearchStatus.complete].
+  /// One bounded step of an incremental search: [feed] if the search needs it,
+  /// then [tick].
+  ///
+  /// Returns the new [status]; repeat until it is [SearchStatus.complete].
   SearchStatus step() {
     if (status == SearchStatus.feedRequired) feed();
     return tick();
@@ -215,9 +222,10 @@ final class TerminalSearch implements Finalizable {
     (out) => out.cast<Size>().value,
   )!;
 
-  /// The index of the selected match in [matches] (0 is the newest), or
-  /// `null` when none is selected. A find bar shows
-  /// "`selectedIndex + 1` of [totalMatches]".
+  /// The index of the selected match in [matches] (0 is the newest), or `null`
+  /// when none is selected.
+  ///
+  /// A find bar shows "`selectedIndex + 1` of [totalMatches]".
   int? get selectedIndex => _read(
     'selectedIndex',
     GhosttySearchData.GHOSTTY_SEARCH_DATA_SELECTED_INDEX,
@@ -225,8 +233,9 @@ final class TerminalSearch implements Finalizable {
     (out) => out.cast<Size>().value,
   );
 
-  /// The selected match, or `null` when none is selected. Highlight it by
-  /// assigning it to [VtTerminalSelection.selection].
+  /// The selected match, or `null` when none is selected.
+  ///
+  /// Highlight it by assigning it to [VtTerminalSelection.selection].
   VtSelection? get selectedMatch => _read(
     'selectedMatch',
     GhosttySearchData.GHOSTTY_SEARCH_DATA_SELECTED_MATCH,
@@ -234,9 +243,11 @@ final class TerminalSearch implements Finalizable {
     (out) => _match(out.cast<GhosttySelection>().ref),
   );
 
-  /// Every match found on the active screen, newest first: from the bottom
-  /// of the active area up through the scrollback. A new, unmodifiable
-  /// list, indexed like [selectedIndex] and as long as [totalMatches].
+  /// Every match found on the active screen, newest first: from the bottom of
+  /// the active area up through the scrollback.
+  ///
+  /// A new, unmodifiable list, indexed like [selectedIndex] and as long as
+  /// [totalMatches].
   ///
   /// While a search is still running, output that evicts scrollback can
   /// leave matches on pages that no longer exist; those come back already
@@ -247,8 +258,10 @@ final class TerminalSearch implements Finalizable {
   List<VtSelection> get matches =>
       _readMatches(GhosttySearchData.GHOSTTY_SEARCH_DATA_MATCHES);
 
-  /// The matches on the pages that cover the viewport, for drawing
-  /// highlights, as of the last feed. A new, unmodifiable list.
+  /// The matches on the pages that cover the viewport, for drawing highlights,
+  /// as of the last feed.
+  ///
+  /// A new, unmodifiable list.
   ///
   /// Matches are found a page at a time, so the list may include matches
   /// just outside the viewport. Skip those whose
@@ -256,11 +269,11 @@ final class TerminalSearch implements Finalizable {
   List<VtSelection> get viewportMatches =>
       _readMatches(GhosttySearchData.GHOSTTY_SEARCH_DATA_VIEWPORT_MATCHES);
 
-  /// Selects the next match toward older content (up from the bottom of
-  /// the screen into the scrollback), wrapping from the oldest to the
-  /// newest. Catches up with the terminal first, then scrolls the viewport
-  /// to the match as [selectScroll] says. Returns `false` when there are
-  /// no matches.
+  /// Selects the next match toward older content (up from the bottom of the
+  /// screen into the scrollback), wrapping from the oldest to the newest.
+  ///
+  /// Catches up with the terminal first, then scrolls the viewport to the match
+  /// as [selectScroll] says. Returns `false` when there are no matches.
   ///
   /// Scrolling changes the terminal: earlier selections and grid
   /// references become stale.
@@ -304,7 +317,9 @@ final class TerminalSearch implements Finalizable {
     });
   }
 
-  /// Frees the native search. Safe to call more than once.
+  /// Frees the native search.
+  ///
+  /// Safe to call more than once.
   void dispose() => _handle.dispose();
 
   /// Runs a `select_next`/`select_prev` [call]. It feeds and may scroll

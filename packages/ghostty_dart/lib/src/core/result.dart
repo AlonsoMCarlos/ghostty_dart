@@ -23,12 +23,15 @@ enum GhosttyResultCode {
   /// that is too small.
   invalidValue(-2),
 
-  /// The provided buffer was too small. This package retries with the size
-  /// the library reports, so it only surfaces if the size keeps changing.
+  /// The provided buffer was too small.
+  ///
+  /// This package retries with the size the library reports, so it only
+  /// surfaces if the size keeps changing.
   outOfSpace(-3),
 
-  /// The requested value is not set (e.g. no title has been set). Optional
-  /// values are returned as `null` instead of throwing this.
+  /// The requested value is not set (e.g. no title has been set).
+  ///
+  /// Optional values are returned as `null` instead of throwing this.
   noValue(-4),
 
   /// Reading from or writing to external I/O failed.
@@ -38,12 +41,15 @@ enum GhosttyResultCode {
   limitExceeded(-6),
 
   /// A safety check rejected the operation (e.g. unsafe pasted text).
+  ///
   /// Nothing was done; retry with the operation's allow flag set.
   rejected(-7),
 
   /// This library build cannot do what was asked: the key is newer than the
-  /// library, or the optional feature is compiled out. Never carried by a
-  /// [GhosttyException]: this package throws [UnsupportedError] instead.
+  /// library, or the optional feature is compiled out.
+  ///
+  /// Never carried by a [GhosttyException]: this package throws
+  /// [UnsupportedError] instead.
   unsupported(-8),
 
   /// A code this version of the package does not know.
@@ -68,6 +74,8 @@ final resultCodec = RawEnumCodec<GhosttyResultCode>(
 ///
 /// [GhosttyResultCode.unsupported] is never reported with this class: it is
 /// thrown as [UnsupportedError] instead.
+///
+/// {@category terminal-basics}
 final class GhosttyException implements Exception {
   /// Creates an exception for [operation] failing with [rawCode].
   GhosttyException(this.operation, this.rawCode)
@@ -77,8 +85,10 @@ final class GhosttyException implements Exception {
   /// (e.g. `ghostty_terminal_resize`).
   final String operation;
 
-  /// The decoded result code. [GhosttyResultCode.unknown] if the library
-  /// returned a code this package does not know; see [rawCode].
+  /// The decoded result code.
+  ///
+  /// [GhosttyResultCode.unknown] if the library returned a code this package
+  /// does not know; see [rawCode].
   final GhosttyResultCode code;
 
   /// The raw integer the library returned.
@@ -118,7 +128,9 @@ void checkResult(int raw, String operation) {
 }
 
 /// Like [checkResult], but returns `false` instead of throwing for
-/// `GHOSTTY_NO_VALUE`. Returns `true` on success.
+/// `GHOSTTY_NO_VALUE`.
+///
+/// Returns `true` on success.
 bool checkResultHasValue(int raw, String operation) {
   if (raw >= 0) return true;
   if (raw == GhosttyResultCode.noValue._raw) return false;
@@ -126,7 +138,9 @@ bool checkResultHasValue(int raw, String operation) {
 }
 
 /// Like [checkResult], but returns the code instead of throwing when it is in
-/// [allowed]. Returns [GhosttyResultCode.success] on success.
+/// [allowed].
+///
+/// Returns [GhosttyResultCode.success] on success.
 GhosttyResultCode checkResultAllowing(
   int raw,
   String operation,

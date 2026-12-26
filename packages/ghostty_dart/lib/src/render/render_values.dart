@@ -16,9 +16,12 @@ import 'render_enums.dart';
 ///
 /// Read it from `RenderState.cursor` after an update. It is a copy: it
 /// stays valid after later updates.
+///
+/// {@category drawing-the-screen}
 final class RenderCursor {
-  /// Creates a cursor description. Mostly for tests; renderers get one from
-  /// `RenderState.cursor`.
+  /// Creates a cursor description.
+  ///
+  /// Mostly for tests; renderers get one from `RenderState.cursor`.
   const RenderCursor({
     required this.style,
     required this.isVisible,
@@ -31,8 +34,9 @@ final class RenderCursor {
   /// The shape to draw (DECSCUSR).
   final VtCursorStyle style;
 
-  /// Whether the terminal modes make the cursor visible (DECTCEM). Even
-  /// when `true`, draw it only if [position] is not `null`.
+  /// Whether the terminal modes make the cursor visible (DECTCEM).
+  ///
+  /// Even when `true`, draw it only if [position] is not `null`.
   final bool isVisible;
 
   /// Whether the terminal modes ask the cursor to blink.
@@ -47,8 +51,9 @@ final class RenderCursor {
   /// scrolled back).
   final GridPoint? position;
 
-  /// Whether the cursor sits on the second (spacer) column of a wide
-  /// character; draw it over the whole wide character at `position.x - 1`.
+  /// Whether the cursor sits on the second (spacer) column of a wide character;
+  /// draw it over the whole wide character at `position.x - 1`.
+  ///
   /// Always `false` when [position] is `null`.
   final bool isOnWideTail;
 
@@ -86,9 +91,12 @@ final class RenderCursor {
 /// Read it from `RenderState.colors`. It is a copy and stays valid after
 /// later updates. Use [resolve] to turn a cell's [ColorRef] into a colour
 /// to draw.
+///
+/// {@category drawing-the-screen}
 final class RenderColors {
-  /// Creates a colour set. [palette] must have 256 entries; it is copied
-  /// into an unmodifiable list.
+  /// Creates a colour set.
+  ///
+  /// [palette] must have 256 entries; it is copied into an unmodifiable list.
   RenderColors({
     required this.background,
     required this.foreground,
@@ -114,7 +122,9 @@ final class RenderColors {
   /// set and the renderer picks its own.
   final RgbColor? cursor;
 
-  /// The active 256-colour palette (OSC 4 can change entries). Unmodifiable.
+  /// The active 256-colour palette (OSC 4 can change entries).
+  ///
+  /// Unmodifiable.
   final List<RgbColor> palette;
 
   /// The concrete colour of [color]: a palette entry is looked up in
@@ -158,7 +168,9 @@ final class RenderOverscan {
     : assert(above >= 0 && above <= 0xFFFF, 'above must be 0-65535'),
       assert(below >= 0 && below <= 0xFFFF, 'below must be 0-65535');
 
-  /// No overscan: only the viewport. The default.
+  /// No overscan: only the viewport.
+  ///
+  /// The default.
   static const none = RenderOverscan();
 
   /// Rows above the top of the viewport.
@@ -184,6 +196,8 @@ final class RenderOverscan {
 /// Opaque: only equality is meaningful. A row keeps its id while it scrolls,
 /// so a renderer can key per-row caches (laid-out paragraphs, textures) by
 /// it and reuse them when the row merely moved.
+///
+/// {@category drawing-the-screen}
 final class RenderRowId {
   /// Wraps the two opaque words of a native row id.
   const RenderRowId(this._high, this._low);
@@ -243,6 +257,7 @@ final class RenderCell {
 
   /// The cell's own background: a colour set on a text-less cell (e.g. by
   /// erasing with a background colour) or else the style's background.
+  ///
   /// [DefaultColor] means the terminal default.
   final ColorRef background;
 
@@ -299,9 +314,12 @@ final class RenderCell {
 /// size passed to `VtTerminal.resize`. Fetch the image pixels from the
 /// protocol's storage by [protocol] and [imageId] (the kitty graphics API),
 /// and cache textures by `(protocol, imageId, imageGeneration)`.
+///
+/// {@category drawing-the-screen}
 final class RenderImagePlacement {
-  /// Creates a placement description. Renderers get them from
-  /// `RenderState.imagePlacements`.
+  /// Creates a placement description.
+  ///
+  /// Renderers get them from `RenderState.imagePlacements`.
   const RenderImagePlacement({
     required this.protocol,
     required this.imageId,
@@ -330,8 +348,9 @@ final class RenderImagePlacement {
   /// The image id, unique only within [protocol].
   final int imageId;
 
-  /// Changes whenever the image's pixels change (including animation
-  /// frames). Only compare it for equality.
+  /// Changes whenever the image's pixels change (including animation frames).
+  ///
+  /// Only compare it for equality.
   final int imageGeneration;
 
   /// The layer to draw in.
@@ -340,13 +359,15 @@ final class RenderImagePlacement {
   /// The z-index; lower values are drawn first within a [layer].
   final int z;
 
-  /// The column of the top-left cell; 0 is the leftmost viewport column. It
-  /// can be negative for fixed or relative placements, which are reported
-  /// at full size and may need clipping.
+  /// The column of the top-left cell; 0 is the leftmost viewport column.
+  ///
+  /// It can be negative for fixed or relative placements, which are reported at
+  /// full size and may need clipping.
   final int viewportCol;
 
-  /// The row of the top-left cell; 0 is the top viewport row. Negative
-  /// for rows above the viewport (overscan or clipped placements).
+  /// The row of the top-left cell; 0 is the top viewport row.
+  ///
+  /// Negative for rows above the viewport (overscan or clipped placements).
   final int viewportRow;
 
   /// The number of cell columns the placement covers.

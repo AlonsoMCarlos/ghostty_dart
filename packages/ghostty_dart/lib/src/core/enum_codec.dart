@@ -67,8 +67,10 @@ final class RawEnumCodec<E extends Enum> {
   final Map<E, int> _toRaw = {};
   List<E>? _dense;
 
-  /// Returns the member for [raw], or the `unknown` member if this package
-  /// does not know the value. Never throws.
+  /// Returns the member for [raw], or the `unknown` member if this package does
+  /// not know the value.
+  ///
+  /// Never throws.
   E decode(int raw) {
     final dense = _dense;
     if (dense != null) {

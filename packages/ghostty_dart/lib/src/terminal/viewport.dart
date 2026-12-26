@@ -8,6 +8,8 @@ library;
 /// terminal.scrollViewport(const ViewportScroll.delta(-5)); // up 5 rows
 /// terminal.scrollViewport(const ViewportScroll.bottom());
 /// ```
+///
+/// {@category terminal-basics}
 sealed class ViewportScroll {
   /// Base constructor for the subclasses; use the factories.
   const ViewportScroll();
@@ -21,18 +23,22 @@ sealed class ViewportScroll {
   /// Scroll by [rows] rows; negative is up (into history).
   const factory ViewportScroll.delta(int rows) = ScrollByRows;
 
-  /// Scroll so that [row] (0 = top of the scrollback) is the first visible
-  /// row. Same row space as [ViewportScrollbar.offset].
+  /// Scroll so that [row] (0 = top of the scrollback) is the first visible row.
+  ///
+  /// Same row space as [ViewportScrollbar.offset].
   const factory ViewportScroll.row(int row) = ScrollToRow;
 
-  /// Scroll by [prompts] shell prompts; negative is backwards. Needs
-  /// semantic prompt markers (OSC 133) from the shell.
+  /// Scroll by [prompts] shell prompts; negative is backwards.
+  ///
+  /// Needs semantic prompt markers (OSC 133) from the shell.
   const factory ViewportScroll.prompts(int prompts) = ScrollByPrompts;
 }
 
 /// Scroll to the top of the scrollback (`GHOSTTY_TERMINAL_SCROLL_VIEWPORT_TOP`).
 final class ScrollToTop extends ViewportScroll {
-  /// Creates the target. Prefer `const ViewportScroll.top()`.
+  /// Creates the target.
+  ///
+  /// Prefer `const ViewportScroll.top()`.
   const ScrollToTop();
 
   @override
@@ -48,7 +54,9 @@ final class ScrollToTop extends ViewportScroll {
 /// Scroll to the bottom (the active area)
 /// (`GHOSTTY_TERMINAL_SCROLL_VIEWPORT_BOTTOM`).
 final class ScrollToBottom extends ViewportScroll {
-  /// Creates the target. Prefer `const ViewportScroll.bottom()`.
+  /// Creates the target.
+  ///
+  /// Prefer `const ViewportScroll.bottom()`.
   const ScrollToBottom();
 
   @override
@@ -63,7 +71,9 @@ final class ScrollToBottom extends ViewportScroll {
 
 /// Scroll by a number of rows (`GHOSTTY_TERMINAL_SCROLL_VIEWPORT_DELTA`).
 final class ScrollByRows extends ViewportScroll {
-  /// Scroll by [rows]; negative is up. Prefer `ViewportScroll.delta`.
+  /// Scroll by [rows]; negative is up.
+  ///
+  /// Prefer `ViewportScroll.delta`.
   const ScrollByRows(this.rows);
 
   /// The number of rows to scroll; negative is up (into history).
@@ -85,7 +95,9 @@ final class ScrollByRows extends ViewportScroll {
 /// the active area. Without scrollback (e.g. on the alternate screen) the
 /// viewport stays on the active area.
 final class ScrollToRow extends ViewportScroll {
-  /// Scroll to [row] (0 or more). Prefer `ViewportScroll.row`.
+  /// Scroll to [row] (0 or more).
+  ///
+  /// Prefer `ViewportScroll.row`.
   const ScrollToRow(this.row);
 
   /// The row offset from the top of the scrollback that becomes the first
@@ -109,8 +121,9 @@ final class ScrollToRow extends ViewportScroll {
 /// if fewer prompts remain than requested, the viewport stops at the last
 /// one (clamped to the active area).
 final class ScrollByPrompts extends ViewportScroll {
-  /// Scroll by [prompts]; negative is backwards. Prefer
-  /// `ViewportScroll.prompts`.
+  /// Scroll by [prompts]; negative is backwards.
+  ///
+  /// Prefer `ViewportScroll.prompts`.
   const ScrollByPrompts(this.prompts);
 
   /// The number of prompts to move; negative is backwards.
@@ -132,6 +145,8 @@ final class ScrollByPrompts extends ViewportScroll {
 ///
 /// There is no change notification: poll `VtTerminal.scrollbar` once per
 /// frame or per write batch and compare with `==`.
+///
+/// {@category terminal-basics}
 final class ViewportScrollbar {
   /// Creates a scrollbar state.
   const ViewportScrollbar({
@@ -143,8 +158,9 @@ final class ViewportScrollbar {
   /// The total size of the scrollable area (scrollback plus active area).
   final int total;
 
-  /// Where the viewport starts within [total]; 0 is the top of the
-  /// scrollback. Pass it to `ViewportScroll.row` to restore a position.
+  /// Where the viewport starts within [total]; 0 is the top of the scrollback.
+  ///
+  /// Pass it to `ViewportScroll.row` to restore a position.
   final int offset;
 
   /// The number of visible rows.

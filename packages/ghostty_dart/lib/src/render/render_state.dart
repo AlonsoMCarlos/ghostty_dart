@@ -30,7 +30,6 @@ part 'render_row.dart';
 ///
 /// void drawFrame(VtTerminal terminal) {
 ///   state.update(terminal);
-///   if (state.dirty == RenderDirtyState.clean) return;   // nothing changed
 ///   final colors = state.colors;
 ///   for (final row in state.dirtyRows) {                 // all rows if full
 ///     for (var x = 0; x < row.length;) {
@@ -45,10 +44,16 @@ part 'render_row.dart';
 ///       x = end;
 ///     }
 ///   }
-///   // draw state.cursor ...
+///   if (!identical(state.cursor, lastCursor)) {
+///     lastCursor = state.cursor;
+///     // draw the cursor, on a layer above the text
+///   }
 ///   state.markClean();                                   // frame done
 /// }
 /// ```
+///
+/// The cursor can move within its row, blink or change shape while [dirty] is
+/// [RenderDirtyState.clean], so compare [cursor] on every frame.
 ///
 /// ## Borrowed views
 ///
@@ -71,6 +76,8 @@ part 'render_row.dart';
 /// can be updated from any [VtTerminal]. Call [dispose] when done; a
 /// finalizer frees it if you forget. After [dispose], every member except
 /// [isDisposed] and [dispose] throws [StateError].
+///
+/// {@category drawing-the-screen}
 final class RenderState implements Finalizable {
   /// Creates an empty render state; call [update] before reading it.
   ///
@@ -209,8 +216,10 @@ final class RenderState implements Finalizable {
 
   /// The first phase of a two-phase update
   /// (`ghostty_render_state_begin_update`): the only part that reads
-  /// [terminal]. Must be followed by [endUpdate] before the state is read;
-  /// until then every getter throws [StateError].
+  /// [terminal].
+  ///
+  /// Must be followed by [endUpdate] before the state is read; until then every
+  /// getter throws [StateError].
   ///
   /// See [update] for the errors.
   void beginUpdate(VtTerminal terminal) {
@@ -224,9 +233,10 @@ final class RenderState implements Finalizable {
     );
   }
 
-  /// Completes a [beginUpdate] (`ghostty_render_state_end_update`). It only
-  /// touches render-state memory, so the terminal may already be changing.
-  /// Without a prior [beginUpdate] it is a no-op.
+  /// Completes a [beginUpdate] (`ghostty_render_state_end_update`).
+  ///
+  /// It only touches render-state memory, so the terminal may already be
+  /// changing. Without a prior [beginUpdate] it is a no-op.
   ///
   /// Throws [StateError] after [dispose].
   void endUpdate() {
@@ -255,9 +265,10 @@ final class RenderState implements Finalizable {
     _row._dirty = false;
   }
 
-  /// How much changed since the last [markClean]; see [RenderDirtyState].
-  /// Updates never lower it (a forced value survives an update without
-  /// changes).
+  /// How much of the rows changed since the last [markClean].
+  ///
+  /// It says nothing about the [cursor]. Updates never lower it (a forced value
+  /// survives an update without changes).
   ///
   /// Setting it overrides the value (`GHOSTTY_RENDER_STATE_OPT_DIRTY`), for
   /// renderers that consume a frame in several passes. Setting
@@ -295,8 +306,10 @@ final class RenderState implements Finalizable {
     return _rows;
   }
 
-  /// The cursor of the last update. Unchanged values return the same
-  /// instance, so `identical` is a cheap "did the cursor change" test.
+  /// The cursor of the last update.
+  ///
+  /// Unchanged values return the same instance, so `identical` is a cheap "did
+  /// the cursor change" test.
   RenderCursor get cursor {
     _checkReadable();
     return _cursor ??= _readCursor();
@@ -312,15 +325,17 @@ final class RenderState implements Finalizable {
   }
 
   /// How many overscan rows the last update actually captured
-  /// (`GHOSTTY_RENDER_STATE_DATA_OVERSCAN`). Never more than
-  /// [overscanRequest]; fewer near the top of the scrollback, and `below`
-  /// is 0 while the viewport is at the bottom.
+  /// (`GHOSTTY_RENDER_STATE_DATA_OVERSCAN`).
+  ///
+  /// Never more than [overscanRequest]; fewer near the top of the scrollback,
+  /// and `below` is 0 while the viewport is at the bottom.
   RenderOverscan get overscan =>
       _readOverscan(GhosttyRenderStateData.GHOSTTY_RENDER_STATE_DATA_OVERSCAN);
 
-  /// The overscan rows the next update captures above and below the
-  /// viewport (`GHOSTTY_RENDER_STATE_OPT_OVERSCAN`). [RenderOverscan.none]
-  /// by default; setting `null` restores it.
+  /// The overscan rows the next update captures above and below the viewport
+  /// (`GHOSTTY_RENDER_STATE_OPT_OVERSCAN`).
+  ///
+  /// [RenderOverscan.none] by default; setting `null` restores it.
   ///
   /// With overscan, [allRows] starts at the highest captured row, and
   /// [RenderRow.viewportY] is negative above the viewport. Expect a full
@@ -377,9 +392,10 @@ final class RenderState implements Finalizable {
   Iterable<RenderRow> get dirtyRows => _RowIterable(this, dirtyOnly: true);
 
   /// A value that changes whenever an update changes [imagePlacements]
-  /// (`GHOSTTY_RENDER_STATE_DATA_IMAGE_PLACEMENTS_GENERATION`). If it equals
-  /// the value from the last read, the placements are the same. Only
-  /// compare it for equality; always 0 without Kitty graphics.
+  /// (`GHOSTTY_RENDER_STATE_DATA_IMAGE_PLACEMENTS_GENERATION`).
+  ///
+  /// If it equals the value from the last read, the placements are the same.
+  /// Only compare it for equality; always 0 without Kitty graphics.
   int get imagePlacementsGeneration {
     _checkReadable();
     if (!_hasImages) return 0;
@@ -424,8 +440,9 @@ final class RenderState implements Finalizable {
     return placements;
   }
 
-  /// Frees the render state and its iterators. Safe to call more than once.
-  /// Every [RenderRow] view becomes invalid.
+  /// Frees the render state and its iterators.
+  ///
+  /// Safe to call more than once. Every [RenderRow] view becomes invalid.
   void dispose() {
     _token++;
     _handle.dispose();
@@ -579,7 +596,9 @@ final class RenderState implements Finalizable {
 
 /// Creates a render state that always transcodes cells with
 /// `ghostty_cell_get_multi`, as it would for a library with an unknown cell
-/// layout. Internal, for tests of that path; not exported.
+/// layout.
+///
+/// Internal, for tests of that path; not exported.
 RenderState newTranscodingRenderStateForTesting() =>
     RenderState._(transcodeCells: true);
 

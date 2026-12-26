@@ -60,6 +60,8 @@ import 'snapshot_progress.dart';
 /// the decoder when done; a forgotten one is freed after it is garbage
 /// collected. Snapshots are an optional build feature: without it the
 /// constructors throw [UnsupportedError].
+///
+/// {@category state-and-memory}
 final class SnapshotDecoder implements Finalizable {
   /// Creates a decoder over a snapshot held in memory.
   ///
@@ -199,10 +201,11 @@ final class SnapshotDecoder implements Finalizable {
   // Options (before decoding starts)
   // -------------------------------------------------------------------------
 
-  /// The largest unfinished escape sequence (parser continuation) the
-  /// snapshot may carry, in bytes; 0 accepts only snapshots whose parser was
-  /// at ground. Defaults to the largest built-in APC limit (65 MiB); `null`
-  /// restores that default.
+  /// The largest unfinished escape sequence (parser continuation) the snapshot
+  /// may carry, in bytes; 0 accepts only snapshots whose parser was at ground.
+  ///
+  /// Defaults to the largest built-in APC limit (65 MiB); `null` restores that
+  /// default.
   ///
   /// With [retainContinuation] on, it also becomes the restored terminal's
   /// `continuationMaxBytes`. Throws [RangeError] for a negative value and
@@ -225,8 +228,9 @@ final class SnapshotDecoder implements Finalizable {
 
   /// Whether the restored terminal keeps continuation tracking on, with
   /// [maxContinuationBytes] as its limit, so `VtTerminal.continuation` can
-  /// export the exact unfinished input restored from the snapshot. `false`
-  /// by default.
+  /// export the exact unfinished input restored from the snapshot.
+  ///
+  /// `false` by default.
   ///
   /// Tracking then stays on (even with an empty continuation): set the
   /// terminal's `continuationMaxBytes` to 0 after exporting if you do not
@@ -245,10 +249,11 @@ final class SnapshotDecoder implements Finalizable {
     (out) => out.cast<Bool>().value = retain,
   );
 
-  /// Whether history pages are compressed as they are restored, so the
-  /// restored terminal starts out compressed without the memory spike of
-  /// decoding first and calling `VtTerminal.compress` afterwards. `false`
-  /// by default.
+  /// Whether history pages are compressed as they are restored, so the restored
+  /// terminal starts out compressed without the memory spike of decoding first
+  /// and calling `VtTerminal.compress` afterwards.
+  ///
+  /// `false` by default.
   ///
   /// A page on screen when it is restored stays uncompressed; platforms
   /// without compression ignore it. Throws [StateError] once decoding has
@@ -265,9 +270,11 @@ final class SnapshotDecoder implements Finalizable {
   );
 
   /// The Kitty image storage limit of each restored screen, in bytes; 0
-  /// disables Kitty graphics on the restored terminal. Defaults to a new
-  /// terminal's limit (`VtTerminal.defaultKittyImageStorageLimit`); `null`
-  /// restores that default.
+  /// disables Kitty graphics on the restored terminal.
+  ///
+  /// Defaults to a new terminal's limit
+  /// (`VtTerminal.defaultKittyImageStorageLimit`); `null` restores that
+  /// default.
   ///
   /// The limit of the terminal that wrote the snapshot is not part of it.
   /// Images are restored oldest first, and ones that do not fit evict older
@@ -309,10 +316,11 @@ final class SnapshotDecoder implements Finalizable {
     return adoptNativeTerminal(pointer);
   }
 
-  /// Decodes the part of the snapshot needed to draw (screens, cursor,
-  /// modes, colours, image metadata) and returns the restored terminal,
-  /// which the caller owns. Older scrollback and image pixels follow with
-  /// [next].
+  /// Decodes the part of the snapshot needed to draw (screens, cursor, modes,
+  /// colours, image metadata) and returns the restored terminal, which the
+  /// caller owns.
+  ///
+  /// Older scrollback and image pixels follow with [next].
   ///
   /// The terminal is usable at once: draw it, resize it and write live input
   /// to it between calls to [next]. Its Kitty images are known but their
@@ -385,17 +393,20 @@ final class SnapshotDecoder implements Finalizable {
   // Progress figures
   // -------------------------------------------------------------------------
 
-  /// The snapshot bytes read so far. Once [isFinished], the offset of the
-  /// first byte after the snapshot (trailing bytes are not read).
+  /// The snapshot bytes read so far.
+  ///
+  /// Once [isFinished], the offset of the first byte after the snapshot
+  /// (trailing bytes are not read).
   int get sourceOffset => _getRequired(
     GhosttySnapshotDecoderData.GHOSTTY_SNAPSHOT_DECODER_DATA_SOURCE_OFFSET,
     sizeOf<Size>(),
     (out) => out.cast<Size>().value,
   );
 
-  /// The total scrollback rows of the primary screen, once [ready] or
-  /// [decode] validated the snapshot, else `null`. Advisory, for sizing a
-  /// scrollbar while [next] restores them.
+  /// The total scrollback rows of the primary screen, once [ready] or [decode]
+  /// validated the snapshot, else `null`.
+  ///
+  /// Advisory, for sizing a scrollbar while [next] restores them.
   int? get historyRowsPrimary => _get(
     GhosttySnapshotDecoderData
         .GHOSTTY_SNAPSHOT_DECODER_DATA_HISTORY_ROWS_PRIMARY,
@@ -451,9 +462,11 @@ final class SnapshotDecoder implements Finalizable {
     (out) => out.cast<Uint64>().value,
   );
 
-  /// Frees the decoder (and its copy of the snapshot). Safe to call more
-  /// than once. The terminal it returned is not disposed; abandoning an
-  /// incremental decode leaves it with the history restored so far.
+  /// Frees the decoder (and its copy of the snapshot).
+  ///
+  /// Safe to call more than once. The terminal it returned is not disposed;
+  /// abandoning an incremental decode leaves it with the history restored so
+  /// far.
   void dispose() => _handle.dispose();
 
   // -------------------------------------------------------------------------

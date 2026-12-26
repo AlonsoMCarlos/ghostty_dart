@@ -42,6 +42,8 @@ import 'mouse.dart';
 /// if you forget. After [dispose], every member except [isDisposed] and
 /// [dispose] throws [StateError]. The encoder does not keep a reference to
 /// any terminal.
+///
+/// {@category encoding-input}
 final class MouseEncoder implements Finalizable {
   /// Creates an encoder with default options: tracking off
   /// ([MouseTrackingMode.none]), [MouseFormat.x10], a 1×1 pixel screen with
@@ -127,8 +129,9 @@ final class MouseEncoder implements Finalizable {
   /// Whether [dispose] has been called.
   bool get isDisposed => _handle.isDisposed;
 
-  /// Sets encoder options. Only the arguments you pass change; the others
-  /// keep their current values.
+  /// Sets encoder options.
+  ///
+  /// Only the arguments you pass change; the others keep their current values.
   ///
   /// - [trackingMode]: which events are reported (from the terminal's
   ///   modes; prefer [setFromTerminal]).
@@ -199,8 +202,9 @@ final class MouseEncoder implements Finalizable {
     _sizeChanged(_defaultSize);
   }
 
-  /// Copies the mouse tracking mode and format of [terminal] into the
-  /// encoder. The size and `anyButtonPressed` options are not changed.
+  /// Copies the mouse tracking mode and format of [terminal] into the encoder.
+  ///
+  /// The size and `anyButtonPressed` options are not changed.
   ///
   /// If the terminal's mode or format differs from the encoder's, the
   /// motion deduplication state is cleared (as [reset] does), so the next
@@ -250,7 +254,9 @@ final class MouseEncoder implements Finalizable {
     );
   }
 
-  /// Frees the encoder and its buffers. Safe to call more than once.
+  /// Frees the encoder and its buffers.
+  ///
+  /// Safe to call more than once.
   void dispose() => _handle.dispose();
 
   /// Copies the fields of [event] that differ from [_applied] into the

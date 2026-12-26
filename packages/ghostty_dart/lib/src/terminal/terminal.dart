@@ -116,6 +116,8 @@ typedef _Option = GhosttyTerminalOption;
 /// Objects that borrow a terminal (render states, formatters, searches,
 /// ...) keep a reference to it, so it is not garbage collected while they
 /// are alive. Disposing the terminal disposes them first.
+///
+/// {@category terminal-basics}
 final class VtTerminal implements Finalizable {
   /// Creates a terminal of [cols] × [rows] cells, each 1–65535.
   ///
@@ -266,10 +268,11 @@ final class VtTerminal implements Finalizable {
     checkResult(result, 'ghostty_terminal_resize');
   }
 
-  /// Performs a full reset (RIS): modes, scrollback, scrolling region,
-  /// screen contents, title and working directory return to their initial
-  /// state. The size, the cell pixel size and options set with the setters
-  /// of this class (e.g. [setResizePullScrollback], mode defaults from
+  /// Performs a full reset (RIS): modes, scrollback, scrolling region, screen
+  /// contents, title and working directory return to their initial state.
+  ///
+  /// The size, the cell pixel size and options set with the setters of this
+  /// class (e.g. [setResizePullScrollback], mode defaults from
   /// [setModeDefault]) are kept.
   ///
   /// Terminal callbacks may run inside this call (e.g. a render hold
@@ -279,7 +282,9 @@ final class VtTerminal implements Finalizable {
     _handle.bumpEpoch();
   }
 
-  /// Frees the terminal. Safe to call more than once.
+  /// Frees the terminal.
+  ///
+  /// Safe to call more than once.
   ///
   /// If called from inside a terminal callback, the terminal is marked
   /// disposed at once and freed when the native call returns.
@@ -312,11 +317,15 @@ final class VtTerminal implements Finalizable {
   // Cursor
   // -------------------------------------------------------------------------
 
-  /// The cursor column, 0-based. See also [cursor].
+  /// The cursor column, 0-based.
+  ///
+  /// See also [cursor].
   int get cursorX =>
       readUint16(_handle.pointer, _Data.GHOSTTY_TERMINAL_DATA_CURSOR_X);
 
-  /// The cursor row within the active area, 0-based. See also [cursor].
+  /// The cursor row within the active area, 0-based.
+  ///
+  /// See also [cursor].
   int get cursorY =>
       readUint16(_handle.pointer, _Data.GHOSTTY_TERMINAL_DATA_CURSOR_Y);
 
@@ -331,8 +340,9 @@ final class VtTerminal implements Finalizable {
     _Data.GHOSTTY_TERMINAL_DATA_CURSOR_PENDING_WRAP,
   );
 
-  /// The SGR style (bold, colours, ...) applied to newly printed
-  /// characters. Not the cursor's shape.
+  /// The SGR style (bold, colours, ...) applied to newly printed characters.
+  ///
+  /// Not the cursor's shape.
   CellStyle get cursorSgrStyle => readData(
     _handle.pointer,
     _Data.GHOSTTY_TERMINAL_DATA_CURSOR_SGR_STYLE,
@@ -340,9 +350,10 @@ final class VtTerminal implements Finalizable {
     (out) => cellStyleFromNative(out.cast<GhosttyStyle>().ref),
   );
 
-  /// Whether the cursor is at a shell prompt or its input area, according
-  /// to semantic prompt markers (OSC 133). `false` without markers or on
-  /// the alternate screen.
+  /// Whether the cursor is at a shell prompt or its input area, according to
+  /// semantic prompt markers (OSC 133).
+  ///
+  /// `false` without markers or on the alternate screen.
   bool get isCursorAtPrompt =>
       readBool(_handle.pointer, _Data.GHOSTTY_TERMINAL_DATA_CURSOR_AT_PROMPT);
 
@@ -420,17 +431,20 @@ final class VtTerminal implements Finalizable {
   set pwd(String value) =>
       setStringOption(_handle, _Option.GHOSTTY_TERMINAL_OPT_PWD, value);
 
-  /// Whether VT processing hit an error it could not handle gracefully,
-  /// which may have dropped a state update. Informational only; it is never
-  /// cleared, not even by [reset]. Malformed or unsupported input does not
-  /// set it.
+  /// Whether VT processing hit an error it could not handle gracefully, which
+  /// may have dropped a state update.
+  ///
+  /// Informational only; it is never cleared, not even by [reset]. Malformed or
+  /// unsupported input does not set it.
   bool get hasVtProcessingError => readBool(
     _handle.pointer,
     _Data.GHOSTTY_TERMINAL_DATA_VT_PROCESSING_ERROR,
   );
 
   /// Whether the VT stream is at ground: not inside any escape sequence or
-  /// partial UTF-8 character. A safe point to [write] your own sequences.
+  /// partial UTF-8 character.
+  ///
+  /// A safe point to [write] your own sequences.
   bool get isVtGround =>
       readBool(_handle.pointer, _Data.GHOSTTY_TERMINAL_DATA_VT_GROUND);
 
@@ -446,8 +460,9 @@ final class VtTerminal implements Finalizable {
   bool isModeEnabled(TerminalMode mode) =>
       readMode(_handle.pointer, _rawMode(mode));
 
-  /// Sets or resets [mode] now, as `CSI ? n h` / `CSI ? n l` would. A
-  /// later [reset] (or DECSTR) restores its reset default.
+  /// Sets or resets [mode] now, as `CSI ? n h` / `CSI ? n l` would.
+  ///
+  /// A later [reset] (or DECSTR) restores its reset default.
   ///
   /// Throws [GhosttyException] for a mode the library does not know, and
   /// [RangeError] if [TerminalMode.value] is outside 0–32767.
@@ -524,28 +539,37 @@ final class VtTerminal implements Finalizable {
   // Colours
   // -------------------------------------------------------------------------
 
-  /// The effective default foreground colour: a program's OSC 10 override,
-  /// else [colorForegroundDefault]. `null` if neither is set.
+  /// The effective default foreground colour: a program's OSC 10 override, else
+  /// [colorForegroundDefault].
+  ///
+  /// `null` if neither is set.
   RgbColor? get colorForeground =>
       tryReadRgb(_handle.pointer, _Data.GHOSTTY_TERMINAL_DATA_COLOR_FOREGROUND);
 
-  /// The effective default background colour: a program's OSC 11 override,
-  /// else [colorBackgroundDefault]. `null` if neither is set.
+  /// The effective default background colour: a program's OSC 11 override, else
+  /// [colorBackgroundDefault].
+  ///
+  /// `null` if neither is set.
   RgbColor? get colorBackground =>
       tryReadRgb(_handle.pointer, _Data.GHOSTTY_TERMINAL_DATA_COLOR_BACKGROUND);
 
   /// The effective cursor colour: a program's OSC 12 override, else
-  /// [colorCursorDefault]. `null` if neither is set.
+  /// [colorCursorDefault].
+  ///
+  /// `null` if neither is set.
   RgbColor? get colorCursor =>
       tryReadRgb(_handle.pointer, _Data.GHOSTTY_TERMINAL_DATA_COLOR_CURSOR);
 
-  /// The effective 256-colour palette, including programs' OSC 4
-  /// overrides. Unmodifiable, 256 entries.
+  /// The effective 256-colour palette, including programs' OSC 4 overrides.
+  ///
+  /// Unmodifiable, 256 entries.
   List<RgbColor> get colorPalette =>
       readPalette(_handle.pointer, _Data.GHOSTTY_TERMINAL_DATA_COLOR_PALETTE);
 
-  /// Your default foreground colour, ignoring program overrides; `null`
-  /// (the initial value) when unset. Setting `null` unsets it.
+  /// Your default foreground colour, ignoring program overrides; `null` (the
+  /// initial value) when unset.
+  ///
+  /// Setting `null` unsets it.
   ///
   /// Throws [RangeError] when setting a colour component outside 0–255.
   RgbColor? get colorForegroundDefault => tryReadRgb(
@@ -559,8 +583,10 @@ final class VtTerminal implements Finalizable {
     color,
   );
 
-  /// Your default background colour, ignoring program overrides; `null`
-  /// (the initial value) when unset. Setting `null` unsets it.
+  /// Your default background colour, ignoring program overrides; `null` (the
+  /// initial value) when unset.
+  ///
+  /// Setting `null` unsets it.
   ///
   /// Throws [RangeError] when setting a colour component outside 0–255.
   RgbColor? get colorBackgroundDefault => tryReadRgb(
@@ -575,7 +601,9 @@ final class VtTerminal implements Finalizable {
   );
 
   /// Your default cursor colour, ignoring program overrides; `null` (the
-  /// initial value) when unset. Setting `null` unsets it.
+  /// initial value) when unset.
+  ///
+  /// Setting `null` unsets it.
   ///
   /// Throws [RangeError] when setting a colour component outside 0–255.
   RgbColor? get colorCursorDefault => tryReadRgb(
@@ -587,6 +615,7 @@ final class VtTerminal implements Finalizable {
       setRgbOption(_handle, _Option.GHOSTTY_TERMINAL_OPT_COLOR_CURSOR, color);
 
   /// Your default 256-colour palette, ignoring program overrides.
+  ///
   /// Unmodifiable, 256 entries; the built-in palette initially.
   ///
   /// Setting it copies the list, which must have exactly 256 entries
@@ -614,8 +643,10 @@ final class VtTerminal implements Finalizable {
   int get scrollbackRows =>
       readSize(_handle.pointer, _Data.GHOSTTY_TERMINAL_DATA_SCROLLBACK_ROWS);
 
-  /// The state a scrollbar needs. Cheap (amortized O(1)); poll it once per
-  /// frame and compare with `==`, as there is no change notification.
+  /// The state a scrollbar needs.
+  ///
+  /// Cheap (amortized O(1)); poll it once per frame and compare with `==`, as
+  /// there is no change notification.
   ViewportScrollbar get scrollbar => readScrollbar(_handle.pointer);
 
   /// Whether the viewport follows the active area (`false` once scrolled
@@ -624,6 +655,7 @@ final class VtTerminal implements Finalizable {
       readBool(_handle.pointer, _Data.GHOSTTY_TERMINAL_DATA_VIEWPORT_ACTIVE);
 
   /// Moves the viewport, e.g. `ViewportScroll.delta(-5)` for 5 rows up.
+  ///
   /// See [ViewportScroll] for the targets.
   ///
   /// Throws [RangeError] for a negative [ScrollToRow.row].
@@ -631,8 +663,10 @@ final class VtTerminal implements Finalizable {
       scrollViewportTo(_handle, target);
 
   /// The scrollback byte limit, or `null` for no limit;
-  /// [defaultScrollbackMaxBytes] initially. Always the primary screen's
-  /// limit, even while the alternate screen is active.
+  /// [defaultScrollbackMaxBytes] initially.
+  ///
+  /// Always the primary screen's limit, even while the alternate screen is
+  /// active.
   ///
   /// The limit is approximate: history is kept in whole pages (~400 KB),
   /// so the default rounds up to one page. When both this and
@@ -651,8 +685,9 @@ final class VtTerminal implements Finalizable {
     _sizeOrUnlimited(bytes, 'bytes'),
   );
 
-  /// The scrollback line limit, or `null` for no limit (the initial
-  /// value). Always the primary screen's limit.
+  /// The scrollback line limit, or `null` for no limit (the initial value).
+  ///
+  /// Always the primary screen's limit.
   ///
   /// Approximate: lines are pruned in whole pages, so usually dozens to
   /// about a hundred more lines are kept. When both this and
@@ -694,7 +729,9 @@ final class VtTerminal implements Finalizable {
   TerminalMemoryUsage get memoryUsage => readMemoryUsage(_handle.pointer);
 
   /// An opaque token that changes whenever new compression work may be
-  /// possible. Only `==` is meaningful (it may wrap).
+  /// possible.
+  ///
+  /// Only `==` is meaningful (it may wrap).
   ///
   /// Cache it and restart your idle delay before [compress] whenever it
   /// changes.
@@ -777,9 +814,11 @@ final class VtTerminal implements Finalizable {
     bool Function(WriteStop stop, int offset) onStop,
   ) => writeWithStopsInto(_handle, bytes, boundaries, onStop);
 
-  /// The bytes needed to rebuild the parser state left unfinished by the
-  /// last write (an escape sequence or UTF-8 character cut in the middle),
-  /// so an equivalent terminal can continue the stream. Empty at ground.
+  /// The bytes needed to rebuild the parser state left unfinished by the last
+  /// write (an escape sequence or UTF-8 character cut in the middle), so an
+  /// equivalent terminal can continue the stream.
+  ///
+  /// Empty at ground.
   ///
   /// `null` when continuation tracking is off (see [continuationMaxBytes])
   /// or the current continuation is unavailable (tracking started, or its
@@ -852,7 +891,9 @@ final class VtTerminal implements Finalizable {
     );
   }
 
-  /// Pastes [text] as `text/plain`. Same rules and results as [paste].
+  /// Pastes [text] as `text/plain`.
+  ///
+  /// Same rules and results as [paste].
   PasteResult pasteText(
     String text, {
     ClipboardLocation location = ClipboardLocation.standard,
@@ -871,9 +912,10 @@ final class VtTerminal implements Finalizable {
   // -------------------------------------------------------------------------
 
   /// Sets the most bytes buffered for any APC sequence (protection against
-  /// unbounded memory from malicious input); `null` removes every APC
-  /// override, including [setKittyApcMaxBytes]. Throws [RangeError] for a
-  /// negative value.
+  /// unbounded memory from malicious input); `null` removes every APC override,
+  /// including [setKittyApcMaxBytes].
+  ///
+  /// Throws [RangeError] for a negative value.
   void setApcMaxBytes(int? bytes) => setSizeOption(
     _handle,
     _Option.GHOSTTY_TERMINAL_OPT_APC_MAX_BYTES,
@@ -881,7 +923,9 @@ final class VtTerminal implements Finalizable {
   );
 
   /// Sets the most bytes buffered for a Kitty graphics APC sequence; `null`
-  /// restores the built-in limit. Throws [RangeError] for a negative value.
+  /// restores the built-in limit.
+  ///
+  /// Throws [RangeError] for a negative value.
   void setKittyApcMaxBytes(int? bytes) => setSizeOption(
     _handle,
     _Option.GHOSTTY_TERMINAL_OPT_APC_MAX_BYTES_KITTY,
@@ -899,9 +943,10 @@ final class VtTerminal implements Finalizable {
     RangeError.checkNotNegative(bytes, 'bytes'),
   );
 
-  /// The most decoded bytes one Kitty clipboard (OSC 5522) write may
-  /// buffer, or `null` for no limit; [defaultClipboardWriteMaxBytes]
-  /// initially. Larger writes fail as a whole. Does not apply to OSC 52.
+  /// The most decoded bytes one Kitty clipboard (OSC 5522) write may buffer, or
+  /// `null` for no limit; [defaultClipboardWriteMaxBytes] initially.
+  ///
+  /// Larger writes fail as a whole. Does not apply to OSC 52.
   ///
   /// A write in flight keeps the limit it started with. Setting `null`
   /// removes the limit. Throws [RangeError] for a negative value.
@@ -968,9 +1013,10 @@ final class VtTerminal implements Finalizable {
     setStringOption(_handle, _Option.GHOSTTY_TERMINAL_OPT_TERMINFO_NAME, name);
   }
 
-  /// Sets whether the Glyph Protocol APC sequences are handled. Off by
-  /// default (registered glyphs change what the terminal draws); turning it
-  /// off also clears the session's registered glyphs.
+  /// Sets whether the Glyph Protocol APC sequences are handled.
+  ///
+  /// Off by default (registered glyphs change what the terminal draws); turning
+  /// it off also clears the session's registered glyphs.
   void setGlyphProtocolEnabled(bool enabled) => setBoolOption(
     _handle,
     _Option.GHOSTTY_TERMINAL_OPT_GLYPH_PROTOCOL,
@@ -1015,9 +1061,10 @@ final class VtTerminal implements Finalizable {
     enabled,
   );
 
-  /// The only directory Kitty images may be loaded from as temporary files,
-  /// or `null` when that medium is disabled (the default). Setting `null`
-  /// or `''` disables it.
+  /// The only directory Kitty images may be loaded from as temporary files, or
+  /// `null` when that medium is disabled (the default).
+  ///
+  /// Setting `null` or `''` disables it.
   ///
   /// Throws [UnsupportedError] if the library was built without Kitty
   /// graphics.
@@ -1078,8 +1125,9 @@ final class VtTerminal implements Finalizable {
   }
 }
 
-/// Wraps [pointer], a terminal the library created and the caller owns
-/// (e.g. from `ghostty_snapshot_decoder_decode`), in a [VtTerminal] that now
-/// owns it. Internal: the package barrel hides it (contratos.md §9b).
+/// Wraps [pointer], a terminal the library created and the caller owns (e.g.
+/// from `ghostty_snapshot_decoder_decode`), in a [VtTerminal] that now owns it.
+///
+/// Internal: the package barrel hides it (contratos.md §9b).
 VtTerminal adoptNativeTerminal(Pointer<GhosttyTerminalImpl> pointer) =>
     VtTerminal._adopt(pointer);

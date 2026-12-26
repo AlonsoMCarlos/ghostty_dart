@@ -6,9 +6,11 @@ import 'dart:typed_data';
 import '../ffi/load.dart';
 import 'library_info.dart';
 
-/// Loads libghostty-vt. **On the web, await this before using anything else
-/// of this package**; on native platforms the library loads by itself, so
-/// this only checks its version.
+/// Loads libghostty-vt.
+///
+/// **On the web, await this before using anything else of this package**; on
+/// native platforms the library loads by itself, so this only checks its
+/// version.
 ///
 /// A browser loads a WebAssembly module asynchronously, while this package's
 /// API is synchronous, so it cannot load the module on first use:
@@ -33,6 +35,8 @@ import 'library_info.dart';
 ///
 /// Throws [IncompatibleLibraryException] if the library is not a supported
 /// version, and [StateError] if the module cannot be fetched.
+///
+/// {@category web}
 Future<void> loadVtLibrary({Uri? url, Uint8List? bytes}) =>
     _loading ??= _load(url, bytes);
 

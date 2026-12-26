@@ -5,7 +5,9 @@ library;
 import '../core/enum_codec.dart';
 
 /// A set of points in the VT stream where `VtTerminal.writeUntil` can stop
-/// (`GhosttyTerminalBoundary` flags). Combine with `|`:
+/// (`GhosttyTerminalBoundary` flags).
+///
+/// Combine with `|`:
 ///
 /// ```dart
 /// final stops = WriteBoundaries.oscStart | WriteBoundaries.oscEnd;
@@ -17,8 +19,9 @@ import '../core/enum_codec.dart';
 final class WriteBoundaries {
   const WriteBoundaries._(this._bits);
 
-  /// No boundary. Not valid as a request; reported when nothing was
-  /// reached.
+  /// No boundary.
+  ///
+  /// Not valid as a request; reported when nothing was reached.
   static const none = WriteBoundaries._(0);
 
   /// The stream is not inside any escape sequence or partial UTF-8
@@ -28,15 +31,17 @@ final class WriteBoundaries {
   /// the write stops at once and consumes nothing.
   static const ground = WriteBoundaries._(1 << 0);
 
-  /// The byte that started an APC string (`_` after ESC, or 0x9F). SOS
-  /// and PM strings report it too; [WriteStop.byte] tells them apart.
+  /// The byte that started an APC string (`_` after ESC, or 0x9F).
+  ///
+  /// SOS and PM strings report it too; [WriteStop.byte] tells them apart.
   static const apcStart = WriteBoundaries._(1 << 1);
 
   /// The byte that ended an APC, SOS or PM string.
   static const apcEnd = WriteBoundaries._(1 << 2);
 
-  /// The byte that started a DCS string (`P` after ESC, or 0x90). The DCS
-  /// header follows the stop.
+  /// The byte that started a DCS string (`P` after ESC, or 0x90).
+  ///
+  /// The DCS header follows the stop.
   static const dcsStart = WriteBoundaries._(1 << 3);
 
   /// The byte that ended a DCS string, in its header or its payload.
@@ -119,8 +124,10 @@ WriteBoundaries writeBoundariesFromRaw(int raw) =>
 /// The kind of control string that started or ended
 /// (`GhosttyTerminalStringKind`).
 enum ControlStringKind {
-  /// An APC, SOS or PM string. [WriteStop.byte] at the start tells which:
-  /// `_`/0x9F is APC, `X`/0x98 is SOS, `^`/0x9E is PM.
+  /// An APC, SOS or PM string.
+  ///
+  /// [WriteStop.byte] at the start tells which: `_`/0x9F is APC, `X`/0x98 is
+  /// SOS, `^`/0x9E is PM.
   apc(0),
 
   /// A DCS string (`P` after ESC, or 0x90).
@@ -151,8 +158,10 @@ enum ControlStringIntroducer {
   /// have arrived in an earlier write.
   esc(0),
 
-  /// A single 8-bit byte: 0x9F, 0x98, 0x9E, 0x90 or 0x9D. These only start
-  /// a string inside another escape sequence; at ground they are UTF-8.
+  /// A single 8-bit byte: 0x9F, 0x98, 0x9E, 0x90 or 0x9D.
+  ///
+  /// These only start a string inside another escape sequence; at ground they
+  /// are UTF-8.
   c1(1),
 
   /// An introducer added by a later libghostty-vt release.
@@ -173,25 +182,31 @@ final controlStringIntroducerCodec = RawEnumCodec<ControlStringIntroducer>(
 
 /// How a control string ended (`GhosttyTerminalStringEnd`).
 enum ControlStringEnd {
-  /// ESC, the first byte of the terminator `ESC \`. The ESC is consumed but
-  /// the `\` is not: it is the first byte of your next write. Forward the
-  /// ESC along with the string if you relay the stream.
+  /// ESC, the first byte of the terminator `ESC \`.
+  ///
+  /// The ESC is consumed but the `\` is not: it is the first byte of your next
+  /// write. Forward the ESC along with the string if you relay the stream.
   stEsc(0),
 
-  /// 0x9C, the 8-bit terminator. Only reported for an APC or a DCS still in
-  /// its header; the stream is now at ground.
+  /// 0x9C, the 8-bit terminator.
+  ///
+  /// Only reported for an APC or a DCS still in its header; the stream is now
+  /// at ground.
   stC1(1),
 
   /// CAN (0x18) or SUB (0x1A) cancelled the string; it is discarded and the
   /// stream is at ground.
   cancelled(2),
 
-  /// Another 8-bit control byte cut the string short (only for an APC or a
-  /// DCS still in its header). If that byte starts a new string, the same
-  /// stop also has a start flag.
+  /// Another 8-bit control byte cut the string short (only for an APC or a DCS
+  /// still in its header).
+  ///
+  /// If that byte starts a new string, the same stop also has a start flag.
   aborted(3),
 
-  /// BEL (0x07) ended the string. Only an OSC ends this way.
+  /// BEL (0x07) ended the string.
+  ///
+  /// Only an OSC ends this way.
   bel(4),
 
   /// An ending added by a later libghostty-vt release.
@@ -240,19 +255,26 @@ final class WriteStop {
   /// [ControlStringIntroducer.c1]).
   final WriteBoundaries reached;
 
-  /// The kind of string that started or ended; when one byte does both,
-  /// the kind that ended (the start flag in [reached] names the other).
+  /// The kind of string that started or ended; when one byte does both, the
+  /// kind that ended (the start flag in [reached] names the other).
+  ///
   /// `null` unless [reached] has a start or end flag.
   final ControlStringKind? kind;
 
-  /// How the string started. `null` unless [reached] has a start flag.
+  /// How the string started.
+  ///
+  /// `null` unless [reached] has a start flag.
   final ControlStringIntroducer? introducer;
 
-  /// How the string ended. `null` unless [reached] has an end flag.
+  /// How the string ended.
+  ///
+  /// `null` unless [reached] has an end flag.
   final ControlStringEnd? end;
 
-  /// The byte that started or ended the string, such as `]` (0x5D), 0x90,
-  /// ESC or BEL. `null` unless [reached] has a start or end flag.
+  /// The byte that started or ended the string, such as `]` (0x5D), 0x90, ESC
+  /// or BEL.
+  ///
+  /// It is `null` unless [reached] has a start or end flag.
   final int? byte;
 
   /// Whether a boundary was reached (otherwise all input was consumed).

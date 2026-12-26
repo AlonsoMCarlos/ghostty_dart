@@ -35,6 +35,8 @@ import 'grid_ref.dart';
 /// Disposing its terminal disposes it first. It keeps its terminal object
 /// reachable. Members throw [StateError] after
 /// [dispose] and when called from inside a callback of the terminal.
+///
+/// {@category selection-and-search}
 final class TrackedGridRef implements Finalizable {
   TrackedGridRef._(this._terminal, Pointer<GhosttyTrackedGridRefImpl> pointer)
     : _handle = NativeHandle(
@@ -88,8 +90,9 @@ final class TrackedGridRef implements Finalizable {
   /// terminal).
   bool get isDisposed => _handle.isDisposed;
 
-  /// Whether the reference currently points at a cell. `false` once its
-  /// cell has been discarded, until [moveTo] succeeds.
+  /// Whether the reference currently points at a cell.
+  ///
+  /// `false` once its cell has been discarded, until [moveTo] succeeds.
   bool get hasValue => ghostty_tracked_grid_ref_has_value(_pointer('hasValue'));
 
   /// The tracked cell's position in [space], or `null` when the reference
@@ -160,7 +163,9 @@ final class TrackedGridRef implements Finalizable {
     });
   }
 
-  /// Frees the native reference. Safe to call more than once.
+  /// Frees the native reference.
+  ///
+  /// Safe to call more than once.
   void dispose() => _handle.dispose();
 
   /// The native pointer, after checking that this reference is not

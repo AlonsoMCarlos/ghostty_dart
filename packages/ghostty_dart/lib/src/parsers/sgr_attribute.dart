@@ -43,7 +43,9 @@ sealed class SgrAttribute {
 /// SGR 0 (or an empty parameter list): reset every attribute and colour to
 /// the default.
 final class SgrReset extends SgrAttribute {
-  /// The reset attribute. All instances are equal.
+  /// The reset attribute.
+  ///
+  /// All instances are equal.
   const SgrReset();
 
   @override
@@ -74,7 +76,9 @@ final class SgrFlag extends SgrAttribute {
   String toString() => 'SgrFlag(${flag.name})';
 }
 
-/// The value-less SGR attributes. The `reset*` members turn a property off.
+/// The value-less SGR attributes.
+///
+/// The `reset*` members turn a property off.
 ///
 /// Dart-only: decoded from the native tag by the parser, so it has no
 /// `unknown` member; tags this package does not know become
@@ -83,7 +87,9 @@ enum SgrFlagKind {
   /// SGR 1.
   bold,
 
-  /// SGR 22: normal intensity. Turns off both [bold] and [faint].
+  /// SGR 22: normal intensity.
+  ///
+  /// Turns off both [bold] and [faint].
   resetBold,
 
   /// SGR 3.
@@ -132,8 +138,10 @@ final class SgrUnderline extends SgrAttribute {
   /// An underline of [style]; [UnderlineStyle.none] turns it off.
   const SgrUnderline(this.style);
 
-  /// The underline style. `4:n` with an unknown `n` is reported as
-  /// [UnderlineStyle.single] by the library.
+  /// The underline style.
+  ///
+  /// `4:n` with an unknown `n` is reported as [UnderlineStyle.single] by the
+  /// library.
   final UnderlineStyle style;
 
   @override
@@ -147,8 +155,10 @@ final class SgrUnderline extends SgrAttribute {
   String toString() => 'SgrUnderline(${style.name})';
 }
 
-/// How an SGR colour attribute was written. Keeps the distinction a
-/// renderer may need, e.g. "bold is bright" applies only to [standard].
+/// How an SGR colour attribute was written.
+///
+/// Keeps the distinction a renderer may need, e.g. "bold is bright" applies
+/// only to [standard].
 ///
 /// Dart-only: decoded from the native tag, so it has no `unknown` member.
 enum SgrColorForm {
@@ -169,10 +179,14 @@ enum SgrColorForm {
 }
 
 /// The shared shape of the three colour attributes: [SgrForeground],
-/// [SgrBackground] and [SgrUnderlineColor]. Two colour attributes are equal
-/// only if they set the same slot with the same [color] and [form].
+/// [SgrBackground] and [SgrUnderlineColor].
+///
+/// Two colour attributes are equal only if they set the same slot with the same
+/// [color] and [form].
 sealed class SgrColorAttribute extends SgrAttribute {
-  /// Base constructor: [color] in [form]. Only the subclasses call it.
+  /// Base constructor: [color] in [form].
+  ///
+  /// Only the subclasses call it.
   const SgrColorAttribute(this.color, this.form);
 
   /// The new colour: a [PaletteColor], an [RgbColor], or [DefaultColor] when
@@ -208,8 +222,9 @@ final class SgrBackground extends SgrColorAttribute {
   const SgrBackground(super.color, super.form);
 }
 
-/// Sets the underline colour (SGR 58, reset by 59). Never
-/// [SgrColorForm.standard] or [SgrColorForm.bright].
+/// Sets the underline colour (SGR 58, reset by 59).
+///
+/// Never [SgrColorForm.standard] or [SgrColorForm.bright].
 final class SgrUnderlineColor extends SgrColorAttribute {
   /// An underline colour of [color], written in [form].
   const SgrUnderlineColor(super.color, super.form);

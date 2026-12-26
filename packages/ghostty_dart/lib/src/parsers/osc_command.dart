@@ -12,7 +12,9 @@ import '../core/list_equality.dart';
 /// The kind of an OSC (Operating System Command) sequence
 /// (`GhosttyOscCommandType`).
 enum OscCommandType {
-  /// OSC 0 / 2: set the window title. Parsed as [OscWindowTitleCommand].
+  /// OSC 0 / 2: set the window title.
+  ///
+  /// Parsed as [OscWindowTitleCommand].
   changeWindowTitle(1),
 
   /// OSC 1: set the window icon name.
@@ -93,13 +95,15 @@ enum OscCommandType {
   kittyDesktopNotification(26),
 
   /// A sequence whose number the parser does not implement
-  /// (`GHOSTTY_OSC_COMMAND_UNKNOWN`). Only produced when the parser keeps
-  /// such sequences (`OscParser.unknownMaxBytes` > 0). Parsed as
-  /// [OscUnimplementedCommand].
+  /// (`GHOSTTY_OSC_COMMAND_UNKNOWN`).
+  ///
+  /// Only produced when the parser keeps such sequences
+  /// (`OscParser.unknownMaxBytes` > 0). Parsed as [OscUnimplementedCommand].
   unimplemented(27),
 
-  /// OSC 7501: a program status report or support query. The standalone
-  /// parser only identifies it.
+  /// OSC 7501: a program status report or support query.
+  ///
+  /// The standalone parser only identifies it.
   programStatus(28),
 
   /// A command type added by a later libghostty-vt release.
@@ -111,6 +115,7 @@ enum OscCommandType {
 }
 
 /// Converts raw `GhosttyOscCommandType` values to [OscCommandType] and back.
+///
 /// `GHOSTTY_OSC_COMMAND_INVALID` (0) is not a command: it decodes to
 /// [OscCommandType.unknown], and the parser returns `null` for it instead.
 final oscCommandTypeCodec = RawEnumCodec<OscCommandType>(
@@ -119,9 +124,10 @@ final oscCommandTypeCodec = RawEnumCodec<OscCommandType>(
   unknown: OscCommandType.unknown,
 );
 
-/// How an OSC sequence was ended (`GhosttyOscTerminator`). A reply to the
-/// sequence should end the same way: some programs only accept matching
-/// replies.
+/// How an OSC sequence was ended (`GhosttyOscTerminator`).
+///
+/// A reply to the sequence should end the same way: some programs only accept
+/// matching replies.
 enum OscTerminator {
   /// The string terminator ST, `ESC \` (0x1B 0x5C).
   st(0),
@@ -209,7 +215,9 @@ final class OscUnimplementedCommand extends OscCommand {
   /// memory ran out), so [content] holds only its beginning.
   final bool isTruncated;
 
-  /// How the sequence was ended. End a reply the same way.
+  /// How the sequence was ended.
+  ///
+  /// End a reply the same way.
   final OscTerminator terminator;
 
   /// [content] decoded as UTF-8 (malformed bytes become U+FFFD).
@@ -236,7 +244,9 @@ final class OscUnimplementedCommand extends OscCommand {
 }
 
 /// A recognised OSC command whose data libghostty-vt 1.0 does not expose to
-/// standalone parsers. A terminal handles these itself.
+/// standalone parsers.
+///
+/// A terminal handles these itself.
 final class OscOtherCommand extends OscCommand {
   /// A command of [type].
   const OscOtherCommand(this.type);

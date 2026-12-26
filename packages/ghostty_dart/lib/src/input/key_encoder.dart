@@ -39,6 +39,8 @@ import 'key.dart';
 /// you forget. After [dispose], every member except [isDisposed] and
 /// [dispose] throws [StateError]. The encoder does not keep a reference to
 /// any terminal.
+///
+/// {@category encoding-input}
 final class KeyEncoder implements Finalizable {
   /// Creates an encoder with default options: legacy encoding, every mode
   /// off.
@@ -117,8 +119,9 @@ final class KeyEncoder implements Finalizable {
   /// Whether [dispose] has been called.
   bool get isDisposed => _handle.isDisposed;
 
-  /// Sets encoder options. Only the arguments you pass change; the others
-  /// keep their current values.
+  /// Sets encoder options.
+  ///
+  /// Only the arguments you pass change; the others keep their current values.
   ///
   /// - [cursorKeyApplication]: DEC mode 1, application cursor keys.
   /// - [keypadKeyApplication]: DEC mode 66, application keypad.
@@ -261,7 +264,9 @@ final class KeyEncoder implements Finalizable {
     );
   }
 
-  /// Frees the encoder and its buffers. Safe to call more than once.
+  /// Frees the encoder and its buffers.
+  ///
+  /// Safe to call more than once.
   void dispose() => _handle.dispose();
 
   /// Copies the fields of [event] that differ from [_applied] into the

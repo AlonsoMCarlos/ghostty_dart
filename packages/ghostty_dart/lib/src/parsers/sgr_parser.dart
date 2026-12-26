@@ -43,6 +43,8 @@ enum SgrSeparator {
 /// sequences and call [dispose] when done; a finalizer frees it if you
 /// forget. After [dispose], [parse] and [parseString] throw [StateError].
 /// The returned attributes are plain Dart values that outlive the parser.
+///
+/// {@category without-a-terminal}
 final class SgrParser implements Finalizable {
   /// Creates a parser.
   ///
@@ -68,8 +70,9 @@ final class SgrParser implements Finalizable {
     ).cast(),
   );
 
-  /// The most parameters a list may have when any of its separators is a
-  /// colon. Lists with only semicolons have no limit.
+  /// The most parameters a list may have when any of its separators is a colon.
+  ///
+  /// Lists with only semicolons have no limit.
   static const maxParametersWithColons = 24;
 
   final NativeHandle<GhosttySgrParserImpl> _handle;
@@ -176,7 +179,9 @@ final class SgrParser implements Finalizable {
     return parse(values, separators: separators);
   }
 
-  /// Frees the native parser. Safe to call more than once.
+  /// Frees the native parser.
+  ///
+  /// Safe to call more than once.
   void dispose() => _handle.dispose();
 
   /// Validates [separators] and returns whether any of them is a colon.

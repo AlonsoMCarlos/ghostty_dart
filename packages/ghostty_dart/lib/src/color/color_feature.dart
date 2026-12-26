@@ -10,7 +10,9 @@ final bool _hasColorFeature = libghosttyVtBuildInfo.supports(VtFeature.color);
 
 /// Throws [UnsupportedError] if the library was built without the `color`
 /// feature, in which case the native colour functions return zeros or empty
-/// tables instead of failing. Also runs the library version check.
+/// tables instead of failing.
+///
+/// Also runs the library version check.
 void ensureColorFeature(String operation) {
   ensureCompatibleLibrary();
   if (!_hasColorFeature) {

@@ -13,7 +13,9 @@ import 'paste.dart';
 
 const _operation = 'ghostty_terminal_paste';
 
-/// Pastes into the terminal behind [handle]. See `VtTerminal.paste`.
+/// Pastes into the terminal behind [handle].
+///
+/// See `VtTerminal.paste`.
 ///
 /// The MIME reader is a [NativeCallable.isolateLocal] that lives only for
 /// this synchronous call. An exception thrown by [read] is rethrown after

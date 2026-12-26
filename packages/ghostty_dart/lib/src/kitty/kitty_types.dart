@@ -17,7 +17,9 @@ enum KittyImageFormat {
   /// Four bytes per pixel: red, green, blue, alpha.
   rgba(1),
 
-  /// A PNG file. Only exists at the protocol level; never stored.
+  /// A PNG file.
+  ///
+  /// Only exists at the protocol level; never stored.
   png(2),
 
   /// Two bytes per pixel: gray, alpha.
@@ -61,7 +63,9 @@ enum KittyImageCompression {
   /// Uncompressed pixels.
   none(0),
 
-  /// zlib/deflate. Only exists at the protocol level; never stored.
+  /// zlib/deflate.
+  ///
+  /// Only exists at the protocol level; never stored.
   zlibDeflate(1),
 
   /// A compression added by a later libghostty-vt release.
@@ -88,8 +92,9 @@ final kittyImageCompressionCodec = RawEnumCodec<KittyImageCompression>(
 /// `VtTerminal.kittyImagePixels`, and re-read them only when [generation]
 /// changes.
 final class KittyImage {
-  /// Creates an image description. Programs get them from
-  /// `VtTerminal.kittyImage`.
+  /// Creates an image description.
+  ///
+  /// Programs get them from `VtTerminal.kittyImage`.
   const KittyImage({
     required this.id,
     required this.number,
@@ -123,23 +128,27 @@ final class KittyImage {
   final KittyImageCompression compression;
 
   /// The size of the pixel data in bytes: `width * height *
-  /// format.bytesPerPixel`. Known even while [hasPixels] is `false`, and
-  /// already counted against the storage limit.
+  /// format.bytesPerPixel`.
+  ///
+  /// Known even while [hasPixels] is `false`, and already counted against the
+  /// storage limit.
   final int pixelByteLength;
 
-  /// Changes whenever the image's pixels may have changed: a new
-  /// transmission under the same id, or an animation moving to another
-  /// frame. Never 0 and never reused, so it is a safe texture cache key
-  /// (together with the terminal). Compare it for equality only.
+  /// Changes whenever the image's pixels may have changed: a new transmission
+  /// under the same id, or an animation moving to another frame.
+  ///
+  /// Never 0 and never reused, so it is a safe texture cache key (together with
+  /// the terminal). Compare it for equality only.
   ///
   /// It does *not* change when pixels that were still on the way arrive
   /// (for example while a snapshot is restored); watch [hasPixels] or
   /// `VtTerminal.kittyGraphicsGeneration` for that.
   final int generation;
 
-  /// Whether the pixels have arrived. `false` while a restored snapshot is
-  /// still delivering them; `VtTerminal.kittyImagePixels` then returns
-  /// `null`.
+  /// Whether the pixels have arrived.
+  ///
+  /// `false` while a restored snapshot is still delivering them;
+  /// `VtTerminal.kittyImagePixels` then returns `null`.
   final bool hasPixels;
 
   @override
@@ -185,8 +194,9 @@ final class KittyImage {
 /// (`p=`, `c=`/`r=`, the screen rectangle) and suits inspection, debugging
 /// and tooling.
 final class KittyPlacement {
-  /// Creates a placement description. Programs get them from
-  /// `VtTerminal.kittyPlacements`.
+  /// Creates a placement description.
+  ///
+  /// Programs get them from `VtTerminal.kittyPlacements`.
   const KittyPlacement({
     required this.imageId,
     required this.placementId,
@@ -227,17 +237,20 @@ final class KittyPlacement {
   /// (`y=`).
   final int sourceY;
 
-  /// The requested source width in image pixels (`w=`); 0 means the full
-  /// image width. [KittyPlacementGeometry.sourceWidth] has the resolved
-  /// value.
+  /// The requested source width in image pixels (`w=`); 0 means the full image
+  /// width.
+  ///
+  /// [KittyPlacementGeometry.sourceWidth] has the resolved value.
   final int sourceWidth;
 
   /// The requested source height in image pixels (`h=`); 0 means the full
   /// image height.
   final int sourceHeight;
 
-  /// The requested number of columns (`c=`); 0 means computed from the
-  /// image size. [KittyPlacementGeometry.gridCols] has the resolved value.
+  /// The requested number of columns (`c=`); 0 means computed from the image
+  /// size.
+  ///
+  /// [KittyPlacementGeometry.gridCols] has the resolved value.
   final int columns;
 
   /// The requested number of rows (`r=`); 0 means computed from the image

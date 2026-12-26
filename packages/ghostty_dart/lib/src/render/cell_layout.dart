@@ -85,9 +85,11 @@ abstract final class CellBits {
   static const tagBgRgb = 3;
 }
 
-/// A packed cell in the canonical [CellBits] layout, read field by field
-/// with shifts and masks. A zero-cost view over the 64-bit value: the one
-/// decoder shared by render rows and grid references.
+/// A packed cell in the canonical [CellBits] layout, read field by field with
+/// shifts and masks.
+///
+/// A zero-cost view over the 64-bit value: the one decoder shared by render
+/// rows and grid references.
 ///
 /// The layout only uses the low 48 bits, so a cell also fits the ints of code
 /// compiled to JavaScript, which are doubles. Shifts and masks work on 32
@@ -109,7 +111,9 @@ extension type const PackedCell(int bits) {
   /// The base codepoint, or 0 for an empty or colour-only cell.
   int get codepoint => hasCodepoint ? _content & CellBits.codepointMask : 0;
 
-  /// The style id; 0 is the default style. Only meaningful within one row.
+  /// The style id; 0 is the default style.
+  ///
+  /// Only meaningful within one row.
   int get styleId => _field(CellBits.styleIdShift, CellBits.styleIdMask);
 
   /// Whether the cell is narrow, wide or a spacer.
@@ -125,9 +129,10 @@ extension type const PackedCell(int bits) {
   CellSemanticContent get semanticContent =>
       _semantics[_field(CellBits.semanticShift, CellBits.semanticMask)];
 
-  /// The colour of a colour-only cell, or `null` when the cell has text
-  /// (its background then comes from its style). Palette colours are
-  /// shared instances; an RGB colour allocates.
+  /// The colour of a colour-only cell, or `null` when the cell has text (its
+  /// background then comes from its style).
+  ///
+  /// Palette colours are shared instances; an RGB colour allocates.
   ColorRef? get backgroundColor => switch (tag) {
     CellBits.tagBgPalette => _paletteRefs[_content & CellBits.paletteMask],
     CellBits.tagBgRgb => RgbColor(
@@ -177,8 +182,10 @@ final _paletteRefs = List<PaletteColor>.generate(
   growable: false,
 );
 
-/// Whether the loaded library packs cells in the canonical [CellBits]
-/// layout, so raw cell views can be decoded in place. Computed once.
+/// Whether the loaded library packs cells in the canonical [CellBits] layout,
+/// so raw cell views can be decoded in place.
+///
+/// Computed once.
 final bool nativeCellLayoutIsCanonical = () {
   try {
     final json = ghostty_type_json().cast<Utf8>().toDartString();
@@ -326,8 +333,10 @@ final class CellTranscoder {
   late final Pointer<Pointer<Void>> _values;
   late final Pointer<Uint8> _slots;
 
-  /// Transcodes [length] native cells at [source] into [target]
-  /// (canonical layout). [target] must hold at least [length] values.
+  /// Transcodes [length] native cells at [source] into [target] (canonical
+  /// layout).
+  ///
+  /// [target] must hold at least [length] values.
   void transcode(Pointer<Uint64> source, int length, CellList target) {
     for (var x = 0; x < length; x++) {
       target[x] = _transcodeOne(source + x);
@@ -392,6 +401,8 @@ final class CellTranscoder {
     return read(out);
   }
 
-  /// Frees the native arrays. Safe to call more than once.
+  /// Frees the native arrays.
+  ///
+  /// Safe to call more than once.
   void dispose() => _memory.dispose();
 }

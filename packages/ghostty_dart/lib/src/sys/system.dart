@@ -76,6 +76,8 @@ import 'sys_types.dart';
 /// hint, which would then reach the handler from that thread.
 ///
 /// Throws [UnsupportedError] if the library does not know the option.
+///
+/// {@category without-a-terminal}
 void setVtLogHandler(VtLogHandler? handler) {
   if (handler == null) {
     _setOption(GhosttySysOption.GHOSTTY_SYS_OPT_LOG, nullptr);

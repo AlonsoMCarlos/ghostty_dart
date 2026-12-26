@@ -31,6 +31,8 @@ import 'tracked_grid_ref.dart';
 ///
 /// These members are only visible when this extension is imported; the
 /// package barrel exports it.
+///
+/// {@category terminal-basics}
 extension VtTerminalGrid on VtTerminal {
   /// Resolves [point] to a [GridRef] for that cell, or returns `null` when
   /// [point] is outside its coordinate space (a column past the right edge
@@ -115,6 +117,8 @@ extension VtTerminalGrid on VtTerminal {
 ///
 /// Each member makes one native call (two for [background]); there is no
 /// per-reference native memory to free.
+///
+/// {@category terminal-basics}
 final class GridRef implements Finalizable {
   GridRef._(this._terminal, this._node, this._x, this._y)
     : _epoch = _terminal.epoch;
@@ -152,8 +156,9 @@ final class GridRef implements Finalizable {
     return _RowKeys.read(row, out + sizeOf<Uint64>());
   });
 
-  /// The cell's style (colours and attributes). [CellStyle.isDefault] for
-  /// an unstyled cell.
+  /// The cell's style (colours and attributes).
+  ///
+  /// [CellStyle.isDefault] for an unstyled cell.
   CellStyle get style => _withNativeRef(sizeOf<GhosttyStyle>(), (ref, out) {
     final style = out.cast<GhosttyStyle>();
     checkResult(ghostty_grid_ref_style(ref, style), 'ghostty_grid_ref_style');
@@ -162,13 +167,16 @@ final class GridRef implements Finalizable {
 
   /// The cell's background: the colour of a colour-only cell
   /// ([GridCell.backgroundColor]), else its style's background.
-  /// [DefaultColor] means the terminal default background. Inverse video is
-  /// not applied.
+  ///
+  /// [DefaultColor] means the terminal default background. Inverse video is not
+  /// applied.
   ColorRef get background => cell.backgroundColor ?? style.background;
 
   /// The codepoints of the cell's full grapheme cluster (the base codepoint
-  /// followed by any combining ones), or an empty list for an empty cell,
-  /// a colour-only cell or a spacer. A new, unmodifiable list.
+  /// followed by any combining ones), or an empty list for an empty cell, a
+  /// colour-only cell or a spacer.
+  ///
+  /// A new, unmodifiable list.
   List<int> get codepoints => _withNativeRef(0, (ref, _) {
     final bytes = tryCallWithSizeQuery('ghostty_grid_ref_graphemes', (
       buffer,
@@ -193,7 +201,9 @@ final class GridRef implements Finalizable {
   String get text => String.fromCharCodes(codepoints);
 
   /// The URI of the OSC 8 hyperlink the cell belongs to, or `null` if it has
-  /// none. Malformed UTF-8 is replaced with U+FFFD.
+  /// none.
+  ///
+  /// Malformed UTF-8 is replaced with U+FFFD.
   String? get hyperlinkUri => _withNativeRef(0, (ref, _) {
     final bytes = tryCallWithSizeQuery(
       'ghostty_grid_ref_hyperlink_uri',
@@ -268,9 +278,10 @@ final class GridRef implements Finalizable {
   static const _uriCapacity = 256;
 }
 
-/// Wraps a native `GhosttyGridRef` value made by the library for the
-/// terminal behind [terminal]. The reference is valid for the terminal's
-/// current epoch.
+/// Wraps a native `GhosttyGridRef` value made by the library for the terminal
+/// behind [terminal].
+///
+/// The reference is valid for the terminal's current epoch.
 GridRef gridRefFromNative(
   NativeHandle<GhosttyTerminalImpl> terminal,
   GhosttyGridRef ref,
@@ -278,7 +289,9 @@ GridRef gridRefFromNative(
 
 /// Calls [query] with a `GhosttyPointCoordinate` out-parameter at [out] and
 /// returns the coordinate as a [GridPoint] in [space], or `null` for
-/// `GHOSTTY_NO_VALUE`. Other errors throw.
+/// `GHOSTTY_NO_VALUE`.
+///
+/// Other errors throw.
 ///
 /// libghostty-vt 1.0.0 only rejects cells *above* the viewport: a cell below
 /// a scrolled-up viewport comes back with a row past its bottom. The header

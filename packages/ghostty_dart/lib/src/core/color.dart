@@ -23,7 +23,9 @@ sealed class ColorRef {
 /// A style colour tag added by a later libghostty-vt release also decodes to
 /// this, so renderers never see a colour they cannot draw.
 final class DefaultColor extends ColorRef {
-  /// The default colour. All instances are equal.
+  /// The default colour.
+  ///
+  /// All instances are equal.
   const DefaultColor();
 
   @override
@@ -118,7 +120,9 @@ final class RgbColor extends ColorRef {
       assert(g >= 0 && g <= 255, 'g must be 0-255'),
       assert(b >= 0 && b <= 255, 'b must be 0-255');
 
-  /// A colour from a packed `0xRRGGBB` integer. Higher bits are ignored.
+  /// A colour from a packed `0xRRGGBB` integer.
+  ///
+  /// Higher bits are ignored.
   const RgbColor.fromValue(int value)
     : r = (value >> 16) & 0xff,
       g = (value >> 8) & 0xff,
@@ -133,7 +137,9 @@ final class RgbColor extends ColorRef {
   /// Blue component, 0–255.
   final int b;
 
-  /// The colour packed as `0xRRGGBB`. Inverse of [RgbColor.fromValue].
+  /// The colour packed as `0xRRGGBB`.
+  ///
+  /// Inverse of [RgbColor.fromValue].
   int get value => (r << 16) | (g << 8) | b;
 
   /// The colour as a lowercase `#rrggbb` string.

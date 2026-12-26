@@ -46,6 +46,8 @@ import 'vt_selection.dart';
 /// after it is garbage collected (between event-loop turns). Members throw
 /// [StateError] after [dispose] and when called from inside a callback of
 /// the terminal.
+///
+/// {@category selection-and-search}
 final class SelectionGesture implements Finalizable {
   /// A gesture for [terminal].
   ///
@@ -171,8 +173,10 @@ final class SelectionGesture implements Finalizable {
   /// pixels; `null` uses the library default (0).
   final double? repeatDistance;
 
-  /// The codepoints that end words for word selection, or `null` for
-  /// Ghostty's defaults. Unmodifiable.
+  /// The codepoints that end words for word selection, or `null` for Ghostty's
+  /// defaults.
+  ///
+  /// Unmodifiable.
   final List<int>? wordBoundaryCodepoints;
 
   NativeHandle<GhosttyTerminalImpl> get _terminalHandle =>
@@ -315,7 +319,9 @@ final class SelectionGesture implements Finalizable {
   );
 
   /// Cancels the click sequence and any drag: the next [press] is a fresh
-  /// single click. Does not touch the terminal's selection.
+  /// single click.
+  ///
+  /// Does not touch the terminal's selection.
   void reset() {
     final pointer = _pointer('reset');
     ghostty_selection_gesture_reset(pointer, _terminalHandle.pointer);
@@ -356,9 +362,10 @@ final class SelectionGesture implements Finalizable {
         selectionGestureBehaviorCodec.decode(out.cast<UnsignedInt>().value),
   )!;
 
-  /// The cell of the press that started the current click, or `null` when
-  /// there is none (no click, or the cell left the active screen). A
-  /// borrowed [GridRef], valid until the terminal changes.
+  /// The cell of the press that started the current click, or `null` when there
+  /// is none (no click, or the cell left the active screen).
+  ///
+  /// A borrowed [GridRef], valid until the terminal changes.
   GridRef? get anchor => _read(
     'anchor',
     GhosttySelectionGestureData.GHOSTTY_SELECTION_GESTURE_DATA_ANCHOR,
@@ -366,7 +373,9 @@ final class SelectionGesture implements Finalizable {
     (out) => gridRefFromNative(_terminalHandle, out.cast<GhosttyGridRef>().ref),
   );
 
-  /// Frees the native gesture. Safe to call more than once.
+  /// Frees the native gesture.
+  ///
+  /// Safe to call more than once.
   void dispose() => _handle.dispose();
 
   /// Creates an event of [type], lets [configure] set its options, applies

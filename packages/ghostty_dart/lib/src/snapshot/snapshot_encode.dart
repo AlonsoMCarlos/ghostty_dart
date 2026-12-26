@@ -39,6 +39,8 @@ import '../terminal/terminal_native.dart' show checkNotInCallback;
 /// members throw [UnsupportedError]. They throw [StateError] after
 /// [VtTerminal.dispose] or when called from inside a callback of the
 /// terminal.
+///
+/// {@category state-and-memory}
 extension VtTerminalSnapshot on VtTerminal {
   /// Encodes the terminal's complete state and returns the snapshot bytes.
   ///

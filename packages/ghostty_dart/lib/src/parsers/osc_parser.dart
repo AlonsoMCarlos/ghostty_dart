@@ -30,9 +30,12 @@ import 'osc_command.dart';
 /// [dispose], every member except [isDisposed] and [dispose] throws
 /// [StateError]. Returned commands are plain Dart values (copied out of the
 /// parser), so they stay valid after later calls and after [dispose].
+///
+/// {@category without-a-terminal}
 final class OscParser implements Finalizable {
-  /// Creates a parser. See [unknownMaxBytes] for keeping sequences the
-  /// parser does not implement.
+  /// Creates a parser.
+  ///
+  /// See [unknownMaxBytes] for keeping sequences the parser does not implement.
   ///
   /// Throws [RangeError] for a negative [unknownMaxBytes],
   /// [GhosttyException] if the library cannot allocate the parser and
@@ -157,8 +160,9 @@ final class OscParser implements Finalizable {
     }
   }
 
-  /// Discards the sequence being parsed. Options such as [unknownMaxBytes]
-  /// are kept.
+  /// Discards the sequence being parsed.
+  ///
+  /// Options such as [unknownMaxBytes] are kept.
   ///
   /// Throws [StateError] after [dispose].
   void reset() => ghostty_osc_reset(_handle.pointer);
@@ -176,7 +180,9 @@ final class OscParser implements Finalizable {
     return end(terminator: terminator);
   }
 
-  /// Frees the native parser. Safe to call more than once.
+  /// Frees the native parser.
+  ///
+  /// Safe to call more than once.
   void dispose() => _handle.dispose();
 
   /// Copies the command into Dart. Its data is owned by the parser and only

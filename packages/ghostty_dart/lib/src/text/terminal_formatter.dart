@@ -34,6 +34,8 @@ import 'text_format.dart';
 /// it is garbage collected. Members throw [StateError] after [dispose],
 /// after the terminal is disposed, and (the format calls) from inside a
 /// callback of the terminal.
+///
+/// {@category selection-and-search}
 final class TerminalFormatter implements Finalizable {
   /// A formatter for [terminal] with the given options (see [format],
   /// [unwrap], [trim] and [extras]).
@@ -133,7 +135,9 @@ final class TerminalFormatter implements Finalizable {
   });
 
   /// The terminal state [TextFormat.vt] output also restores;
-  /// [FormatterExtras.defaults] by default. Other formats ignore it.
+  /// [FormatterExtras.defaults] by default.
+  ///
+  /// Other formats ignore it.
   ///
   /// Throws [GhosttyException] when set to bits the library does not know.
   FormatterExtras get extras => FormatterExtras.fromValue(
@@ -175,7 +179,9 @@ final class TerminalFormatter implements Finalizable {
     );
   }
 
-  /// Frees the native formatter. Safe to call more than once.
+  /// Frees the native formatter.
+  ///
+  /// Safe to call more than once.
   void dispose() => _handle.dispose();
 
   /// Sets (or clears) the formatter's selection right before a format

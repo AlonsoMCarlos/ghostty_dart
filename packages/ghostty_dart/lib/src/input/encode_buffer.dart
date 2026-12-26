@@ -15,8 +15,10 @@ import '../ffi/ffi.dart';
 ///
 /// Both blocks have their own finalizer; [dispose] frees them at once.
 final class EncodeBuffer {
-  /// Creates a buffer of [initialCapacity] bytes. Most sequences are short,
-  /// so the default fits all but unusual Kitty reports in one call.
+  /// Creates a buffer of [initialCapacity] bytes.
+  ///
+  /// Most sequences are short, so the default fits all but unusual Kitty
+  /// reports in one call.
   EncodeBuffer([int initialCapacity = 64])
     : _data = GrowableNativeBuffer(initialCapacity),
       _written = GrowableNativeBuffer(sizeOf<Size>());
@@ -58,7 +60,9 @@ final class EncodeBuffer {
     );
   }
 
-  /// Frees both native blocks. Safe to call more than once.
+  /// Frees both native blocks.
+  ///
+  /// Safe to call more than once.
   void dispose() {
     _data.dispose();
     _written.dispose();

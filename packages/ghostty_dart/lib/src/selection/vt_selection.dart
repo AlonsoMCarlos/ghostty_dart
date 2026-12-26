@@ -28,6 +28,8 @@ import 'selection_native.dart';
 ///
 /// These members are only visible when this extension is imported; the
 /// package barrel exports it.
+///
+/// {@category selection-and-search}
 extension VtTerminalSelection on VtTerminal {
   /// The active screen's selection, as drawn by renderers (see
   /// `RenderRow.selectionStart`), or `null` when nothing is selected.
@@ -357,6 +359,8 @@ void _writeRawRef(_RawRef raw, GhosttyGridRef out) => out
 ///
 /// Immutable: [adjusted] and [ordered] return new selections. It holds no
 /// native memory.
+///
+/// {@category selection-and-search}
 final class VtSelection implements Finalizable {
   VtSelection._(
     this._terminal,
@@ -372,9 +376,11 @@ final class VtSelection implements Finalizable {
   final _RawRef _start;
   final _RawRef _end;
 
-  /// Whether this is a rectangular (block) selection: [start] and [end]
-  /// are opposite corners of a block of cells. Otherwise the selection is
-  /// linear and wraps from the end of one row to the start of the next.
+  /// Whether this is a rectangular (block) selection: [start] and [end] are
+  /// opposite corners of a block of cells.
+  ///
+  /// Otherwise the selection is linear and wraps from the end of one row to the
+  /// start of the next.
   final bool isRectangle;
 
   /// Whether this selection can still be used: its terminal is not
@@ -383,13 +389,15 @@ final class VtSelection implements Finalizable {
   bool get isValid =>
       !_terminal.isDisposed && _terminal.epoch == _epoch && !_terminal.isInUse;
 
-  /// The cell where the selection starts: where the user pressed. It may
-  /// come after [end] (see [order]). Borrowed, with the same lifetime as
+  /// The cell where the selection starts: where the user pressed.
+  ///
+  /// It may come after [end] (see [order]). Borrowed, with the same lifetime as
   /// this selection.
   GridRef get start => _gridRef(_start);
 
-  /// The cell where the selection ends: where the pointer is now. The end
-  /// is what [adjusted] moves. Borrowed, with the same lifetime as this
+  /// The cell where the selection ends: where the pointer is now.
+  ///
+  /// The end is what [adjusted] moves. Borrowed, with the same lifetime as this
   /// selection.
   GridRef get end => _gridRef(_end);
 
@@ -439,9 +447,10 @@ final class VtSelection implements Finalizable {
         return selectionFromNative(_terminal, sel.ref);
       });
 
-  /// Whether the cell at [point] is inside this selection, with the
-  /// terminal's rules for linear and rectangular selections. `false` for a
-  /// point outside its coordinate space.
+  /// Whether the cell at [point] is inside this selection, with the terminal's
+  /// rules for linear and rectangular selections.
+  ///
+  /// `false` for a point outside its coordinate space.
   ///
   /// Throws [ArgumentError] for [PointSpace.unknown].
   bool contains(GridPoint point) {
@@ -464,11 +473,13 @@ final class VtSelection implements Finalizable {
     });
   }
 
-  /// Whether [other] selects the same cells of the same terminal state in
-  /// the same mode: both ends and [isRectangle] match. This is the
-  /// library's selection equality (`ghostty_terminal_selection_equal`),
-  /// computed in Dart so it never throws, even for stale selections
-  /// (selections from different terminal states are never equal).
+  /// Whether [other] selects the same cells of the same terminal state in the
+  /// same mode: both ends and [isRectangle] match.
+  ///
+  /// This is the library's selection equality
+  /// (`ghostty_terminal_selection_equal`), computed in Dart so it never throws,
+  /// even for stale selections (selections from different terminal states are
+  /// never equal).
   @override
   bool operator ==(Object other) =>
       other is VtSelection &&

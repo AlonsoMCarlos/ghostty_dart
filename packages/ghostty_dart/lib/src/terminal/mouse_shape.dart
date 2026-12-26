@@ -112,7 +112,9 @@ enum MouseShape {
   /// Something can be zoomed out (CSS `zoom-out`).
   zoomOut(33),
 
-  /// A shape added by a later libghostty-vt release. Show [defaultShape].
+  /// A shape added by a later libghostty-vt release.
+  ///
+  /// Show [defaultShape].
   unknown(null);
 
   const MouseShape(this._raw);

@@ -1,9 +1,38 @@
-# dartdoc topics (checked with dartdoc 10.0.0, pinned in tool/pana). A topic appears in the API docs sidebar
-# only when at least one public member names it with
-# `{@category build-hook-options}`; the id is also its URL:
-# topics/build-hook-options-topic.html.
+# The guides of doc/, as topics of the API docs. dartdoc shows a topic only when
+# a public member names it with `{@category <id>}`; the id is also its URL:
+# topics/<id>-topic.html.
 dartdoc:
   categories:
+    terminal-basics:
+      markdown: doc/terminal_basics.md
+      displayName: Terminal basics
+    drawing-the-screen:
+      markdown: doc/drawing_the_screen.md
+      displayName: Drawing the screen
+    encoding-input:
+      markdown: doc/encoding_input.md
+      displayName: Encoding input
+    selection-and-search:
+      markdown: doc/selection_and_search.md
+      displayName: Selection and search
+    state-and-memory:
+      markdown: doc/state_and_memory.md
+      displayName: State and memory
+    without-a-terminal:
+      markdown: doc/without_a_terminal.md
+      displayName: Without a terminal
+    web:
+      markdown: doc/web.md
+      displayName: Web
     build-hook-options:
       markdown: doc/build_hook_options.md
       displayName: Build hook options
+  categoryOrder:
+    - terminal-basics
+    - drawing-the-screen
+    - encoding-input
+    - selection-and-search
+    - state-and-memory
+    - without-a-terminal
+    - web
+    - build-hook-options

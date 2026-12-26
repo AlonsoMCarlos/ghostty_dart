@@ -111,8 +111,10 @@ enum SizeReportStyle {
   /// Text area size in cells: `ESC [ 8 ; rows ; cols t`.
   csi18t(3),
 
-  /// Screen size in cells: `ESC [ 9 ; rows ; cols t`. The physical screen
-  /// size is unknown, so this reports the text area, like [csi18t].
+  /// Screen size in cells: `ESC [ 9 ; rows ; cols t`.
+  ///
+  /// The physical screen size is unknown, so this reports the text area, like
+  /// [csi18t].
   csi19t(4),
 
   /// A style added by a later libghostty-vt release.
@@ -132,9 +134,10 @@ final sizeReportStyleCodec = RawEnumCodec<SizeReportStyle>(
 
 /// The terminal size a size report describes (`GhosttySizeReportSize`).
 final class SizeReportSize {
-  /// Creates a size of [columns] × [rows] cells (each 0–65535) whose cells
-  /// are [cellWidth] × [cellHeight] pixels (each 0–0xFFFFFFFF). Validated
-  /// when encoded ([RangeError]).
+  /// Creates a size of [columns] × [rows] cells (each 0–65535) whose cells are
+  /// [cellWidth] × [cellHeight] pixels (each 0–0xFFFFFFFF).
+  ///
+  /// Validated when encoded ([RangeError]).
   const SizeReportSize({
     required this.rows,
     required this.columns,

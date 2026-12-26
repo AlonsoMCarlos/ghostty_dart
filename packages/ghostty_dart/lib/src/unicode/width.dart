@@ -35,9 +35,10 @@ int codepointCellWidth(int codepoint) {
   return ghostty_unicode_codepoint_width(codepoint);
 }
 
-/// One grapheme cluster of a string, as the terminal segments and measures
-/// it with grapheme clustering (mode 2027) on. Returned by
-/// [graphemeClusters].
+/// One grapheme cluster of a string, as the terminal segments and measures it
+/// with grapheme clustering (mode 2027) on.
+///
+/// Returned by [graphemeClusters].
 final class GraphemeCluster {
   /// A cluster of [text] that starts at UTF-16 offset [start] of its source
   /// string and occupies [width] cells.
@@ -86,6 +87,8 @@ final class GraphemeCluster {
 /// ```dart
 /// textCellWidth('日本語'); // 6
 /// ```
+///
+/// {@category without-a-terminal}
 int textCellWidth(String text, {bool graphemeClustering = true}) {
   ensureCompatibleLibrary();
   if (!graphemeClustering) {

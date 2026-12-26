@@ -31,8 +31,9 @@ final class TerminalCursor {
   /// (the cursor is past the last column).
   final bool hasPendingWrap;
 
-  /// The SGR style applied to newly printed characters (bold, colours,
-  /// ...). Not the cursor's shape.
+  /// The SGR style applied to newly printed characters (bold, colours, ...).
+  ///
+  /// Not the cursor's shape.
   final CellStyle style;
 
   @override

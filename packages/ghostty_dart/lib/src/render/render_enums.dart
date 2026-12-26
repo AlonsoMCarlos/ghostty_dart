@@ -5,6 +5,8 @@
 /// codecs are public top-levels hidden from the module barrel; the grid
 /// module (cell queries) and the kitty graphics module (image layers) may
 /// import them from this file.
+///
+/// @docImport 'render_state.dart';
 library;
 
 import '../core/enum_codec.dart';
@@ -14,9 +16,12 @@ import '../core/enum_codec.dart';
 ///
 /// Read it with `RenderState.dirty` right after an update to decide how
 /// much to redraw.
+///
+/// {@category drawing-the-screen}
 enum RenderDirtyState {
-  /// Nothing changed; the frame can be skipped
-  /// (`GHOSTTY_RENDER_STATE_DIRTY_FALSE`).
+  /// No row changed (`GHOSTTY_RENDER_STATE_DIRTY_FALSE`).
+  ///
+  /// The cursor may have: compare [RenderState.cursor] too.
   clean(0),
 
   /// Some rows changed; redraw only the dirty rows.
@@ -26,7 +31,9 @@ enum RenderDirtyState {
   /// everything.
   full(2),
 
-  /// A value added by a later libghostty-vt release. Treat it as [full].
+  /// A value added by a later libghostty-vt release.
+  ///
+  /// Treat it as [full].
   unknown(null);
 
   const RenderDirtyState(this._raw);
@@ -54,15 +61,20 @@ enum CellWidth {
   /// cells.
   wide(1),
 
-  /// The second column of a wide character. Draw nothing for it (its
-  /// background still belongs to the wide character).
+  /// The second column of a wide character.
+  ///
+  /// Draw nothing for it (its background still belongs to the wide character).
   spacerTail(2),
 
-  /// The last column of a soft-wrapped row whose wide character did not
-  /// fit and moved to the next row. Draw nothing for it.
+  /// The last column of a soft-wrapped row whose wide character did not fit and
+  /// moved to the next row.
+  ///
+  /// Draw nothing for it.
   spacerHead(3),
 
-  /// A value added by a later libghostty-vt release. Draw it as [narrow].
+  /// A value added by a later libghostty-vt release.
+  ///
+  /// Draw it as [narrow].
   unknown(null);
 
   const CellWidth(this._raw);
@@ -84,7 +96,9 @@ final cellWidthCodec = RawEnumCodec<CellWidth>(
 /// What kind of shell content a cell holds, as reported by semantic prompt
 /// sequences (OSC 133) (`GhosttyCellSemanticContent`).
 enum CellSemanticContent {
-  /// Regular output, such as command output. The default.
+  /// Regular output, such as command output.
+  ///
+  /// The default.
   output(0),
 
   /// Text the user typed.
@@ -149,8 +163,9 @@ enum ImageLayer {
   /// Above the text (Kitty z-index 0 and above).
   aboveText(2),
 
-  /// A layer added by a later libghostty-vt release. Draw it as
-  /// [aboveText].
+  /// A layer added by a later libghostty-vt release.
+  ///
+  /// Draw it as [aboveText].
   unknown(null);
 
   const ImageLayer(this._raw);

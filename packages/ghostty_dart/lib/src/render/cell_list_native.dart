@@ -8,8 +8,10 @@ import '../ffi/ffi.dart';
 /// A row's packed cells.
 typedef CellList = Uint64List;
 
-/// The [length] cells at [cells], without copying: valid only while the
-/// library keeps them. [reuse] is for the web.
+/// The [length] cells at [cells], without copying: valid only while the library
+/// keeps them.
+///
+/// [reuse] is for the web.
 CellList readCells(Pointer<Uint64> cells, int length, CellList reuse) =>
     cells.asTypedList(length);
 

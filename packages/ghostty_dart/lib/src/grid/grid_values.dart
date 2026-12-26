@@ -16,8 +16,9 @@ import 'grid_enums.dart';
 /// `GridRef` ([hasStyling], [hasGrapheme] and [hasHyperlink] tell whether
 /// they are worth reading).
 final class GridCell {
-  /// Creates a cell description. Mostly for tests; get real cells from
-  /// `GridRef.cell`.
+  /// Creates a cell description.
+  ///
+  /// Mostly for tests; get real cells from `GridRef.cell`.
   const GridCell({
     this.codepoint = 0,
     this.hasGrapheme = false,
@@ -112,8 +113,9 @@ final class GridCell {
 /// It is a copy: it stays valid after the terminal changes. All fields are
 /// read in one native call.
 final class GridRow {
-  /// Creates a row description. Mostly for tests; get real rows from
-  /// `GridRef.row`.
+  /// Creates a row description.
+  ///
+  /// Mostly for tests; get real rows from `GridRef.row`.
   const GridRow({
     this.isWrapped = false,
     this.isWrapContinuation = false,
@@ -135,13 +137,15 @@ final class GridRow {
   /// Whether any cell of the row holds a multi-codepoint grapheme cluster.
   final bool hasGraphemes;
 
-  /// Whether any cell of the row may have non-default styling. It can be
-  /// `true` for a row whose styled cells were since overwritten (false
-  /// positives), never `false` for a styled row.
+  /// Whether any cell of the row may have non-default styling.
+  ///
+  /// It can be `true` for a row whose styled cells were since overwritten
+  /// (false positives), never `false` for a styled row.
   final bool hasStyling;
 
-  /// Whether any cell of the row may be part of a hyperlink. Like
-  /// [hasStyling], it can have false positives.
+  /// Whether any cell of the row may be part of a hyperlink.
+  ///
+  /// Like [hasStyling], it can have false positives.
   final bool hasHyperlinks;
 
   /// Whether the row holds a shell prompt (OSC 133).

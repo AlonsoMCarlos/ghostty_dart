@@ -25,10 +25,12 @@ void checkNotInTerminalCallback(
 /// The largest Unicode scalar value.
 const _maxCodepoint = 0x10FFFF;
 
-/// Resolves [point] against the active screen of the terminal behind
-/// [terminal] and stores the grid reference in [out] (a struct view, such
-/// as a field of a native options struct). Returns `false`, leaving [out]
-/// unchanged, when [point] is outside its coordinate space.
+/// Resolves [point] against the active screen of the terminal behind [terminal]
+/// and stores the grid reference in [out] (a struct view, such as a field of a
+/// native options struct).
+///
+/// Returns `false`, leaving [out] unchanged, when [point] is outside its
+/// coordinate space.
 ///
 /// Throws [ArgumentError] for [PointSpace.unknown] and [RangeError] for a
 /// coordinate that does not fit the native point.

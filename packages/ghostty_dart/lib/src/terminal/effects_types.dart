@@ -73,6 +73,7 @@ final class ClipboardWriteRequest {
   final ClipboardLocation location;
 
   /// Representations of one logical value, to be committed atomically.
+  ///
   /// Empty means "clear [location]" (see [isClear]).
   final List<ClipboardContent> contents;
 
@@ -157,20 +158,24 @@ final clipboardWriteResultCodec = RawEnumCodec<ClipboardWriteResult>(
 
 /// The answer to a [ClipboardWriteRequest] (`GhosttyClipboardWriteReply`).
 final class ClipboardWriteReply {
-  /// Creates a reply with [result]. [remember] records a session grant for
-  /// the program; it is honoured only on [ClipboardWriteResult.success]
-  /// when [ClipboardWriteRequest.canRemember] is set.
+  /// Creates a reply with [result].
+  ///
+  /// [remember] records a session grant for the program; it is honoured only on
+  /// [ClipboardWriteResult.success] when [ClipboardWriteRequest.canRemember] is
+  /// set.
   const ClipboardWriteReply(this.result, {this.remember = false});
 
   /// The write completed.
   static const success = ClipboardWriteReply(ClipboardWriteResult.success);
 
-  /// The write was denied. Returning `null` from the callback has the same
-  /// effect.
+  /// The write was denied.
+  ///
+  /// Returning `null` from the callback has the same effect.
   static const denied = ClipboardWriteReply(ClipboardWriteResult.denied);
 
-  /// The outcome reported to the program. Must not be
-  /// [ClipboardWriteResult.unknown].
+  /// The outcome reported to the program.
+  ///
+  /// Must not be [ClipboardWriteResult.unknown].
   final ClipboardWriteResult result;
 
   /// Whether to remember the decision for later requests of the program.
@@ -211,9 +216,10 @@ final class ClipboardReadRequest {
   /// The clipboard to read.
   final ClipboardLocation location;
 
-  /// The MIME types the program wants, in order of preference. Text-only
-  /// protocols (OSC 52) ask for `text/plain`. May be empty when the program
-  /// only wants [wantsAvailableTypes].
+  /// The MIME types the program wants, in order of preference.
+  ///
+  /// Text-only protocols (OSC 52) ask for `text/plain`. May be empty when the
+  /// program only wants [wantsAvailableTypes].
   final List<String> mimeTypes;
 
   /// Whether the program also wants the list of MIME types on the
@@ -227,9 +233,11 @@ final class ClipboardReadRequest {
   /// the protocol carries none.
   final String programName;
 
-  /// Whether the terminal already holds a session grant for this program
-  /// (Kitty clipboard passwords, or a read that follows a user paste): skip
-  /// any permission prompt. Always `false` when [mimeTypes] is empty.
+  /// Whether the terminal already holds a session grant for this program (Kitty
+  /// clipboard passwords, or a read that follows a user paste): skip any
+  /// permission prompt.
+  ///
+  /// Always `false` when [mimeTypes] is empty.
   final bool isGranted;
 
   /// Whether the program supplied a session password, so a reply may set
@@ -326,12 +334,14 @@ final class ClipboardReadReply {
          remember: remember,
        );
 
-  /// The read was denied. Returning `null` from the callback has the same
-  /// effect.
+  /// The read was denied.
+  ///
+  /// Returning `null` from the callback has the same effect.
   static const denied = ClipboardReadReply(result: ClipboardReadResult.denied);
 
-  /// The outcome reported to the program. Must not be
-  /// [ClipboardReadResult.unknown].
+  /// The outcome reported to the program.
+  ///
+  /// Must not be [ClipboardReadResult.unknown].
   final ClipboardReadResult result;
 
   /// The clipboard contents, one entry per MIME representation.
@@ -556,8 +566,9 @@ final class ProgramStatus {
   /// states.
   final int? progress;
 
-  /// The record this report is about; `''` for the root record. A `/`
-  /// makes one record the child of another (`build/test`).
+  /// The record this report is about; `''` for the root record.
+  ///
+  /// A `/` makes one record the child of another (`build/test`).
   final String id;
 
   /// A stable machine-readable program name (`cargo`, `terraform`), or
@@ -618,9 +629,11 @@ enum SemanticPromptKind {
   final int? _raw;
 }
 
-/// Converts raw `GhosttySemanticPromptKind` values to [SemanticPromptKind]
-/// and back. The never-reported `GHOSTTY_SEMANTIC_PROMPT_INVALID` (0)
-/// decodes to [SemanticPromptKind.unknown].
+/// Converts raw `GhosttySemanticPromptKind` values to [SemanticPromptKind] and
+/// back.
+///
+/// The never-reported `GHOSTTY_SEMANTIC_PROMPT_INVALID` (0) decodes to
+/// [SemanticPromptKind.unknown].
 final semanticPromptKindCodec = RawEnumCodec<SemanticPromptKind>(
   SemanticPromptKind.values,
   raw: (kind) => kind._raw,
@@ -640,8 +653,9 @@ enum PromptKind {
   /// A prompt starting an extra line of a multi-line command.
   continuation(2),
 
-  /// Another prompt for an extra line of input (bash `PS2`). Most
-  /// applications treat it like [continuation].
+  /// Another prompt for an extra line of input (bash `PS2`).
+  ///
+  /// Most applications treat it like [continuation].
   secondary(3),
 
   /// A kind added by a later libghostty-vt release.
@@ -757,13 +771,16 @@ final class ResizeWindowRequest {
 /// }
 /// ```
 sealed class UnknownSequence {
-  /// Creates a sequence with the raw [content] (not copied: pass a list
-  /// you no longer modify) and whether it [isTruncated]. Only the
-  /// subclasses call it.
+  /// Creates a sequence with the raw [content] (not copied: pass a list you no
+  /// longer modify) and whether it [isTruncated].
+  ///
+  /// Only the subclasses call it.
   const UnknownSequence(this.content, {this.isTruncated = false});
 
-  /// The bytes between the introducer and the terminator (for OSC, the
-  /// number at the start included). May be arbitrary binary data.
+  /// The bytes between the introducer and the terminator (for OSC, the number
+  /// at the start included).
+  ///
+  /// May be arbitrary binary data.
   final Uint8List content;
 
   /// [content] decoded as UTF-8 (malformed sequences become U+FFFD).
@@ -840,10 +857,12 @@ final class UnknownOscSequence extends UnknownSequence {
 /// );
 /// ```
 final class DeviceAttributes {
-  /// Creates device attributes. Values are validated when the terminal
-  /// answers a query: integers are 0–65535 ([unitId] 0–0xFFFFFFFF) and
-  /// [features] has at most [maxFeatures] entries; an invalid value is
-  /// reported as an error and the library's defaults are sent instead.
+  /// Creates device attributes.
+  ///
+  /// Values are validated when the terminal answers a query: integers are
+  /// 0–65535 ([unitId] 0–0xFFFFFFFF) and [features] has at most [maxFeatures]
+  /// entries; an invalid value is reported as an error and the library's
+  /// defaults are sent instead.
   const DeviceAttributes({
     this.conformanceLevel = conformanceVt220,
     this.features = const [featureAnsiColor],

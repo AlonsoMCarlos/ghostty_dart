@@ -53,6 +53,8 @@ final optimizeModeCodec = RawEnumCodec<OptimizeMode>(
 /// (`GHOSTTY_BUILD_INFO_FEATURE_*` and `GHOSTTY_BUILD_INFO_KITTY_GRAPHICS`).
 ///
 /// Calling an API of a missing feature throws [UnsupportedError].
+///
+/// {@category terminal-basics}
 enum VtFeature {
   /// Kitty graphics protocol (`%kitty_graphics`).
   kittyGraphics(GhosttyBuildInfo.GHOSTTY_BUILD_INFO_KITTY_GRAPHICS),
@@ -95,6 +97,8 @@ enum VtFeature {
 ///
 /// The values are constant for the life of the process; read them through
 /// [libghosttyVtBuildInfo], which queries the library once.
+///
+/// {@category terminal-basics}
 final class VtBuildInfo {
   VtBuildInfo._({
     required this.version,
@@ -234,7 +238,9 @@ String? libraryVersionProblem(
 bool _compatibilityChecked = false;
 
 /// Throws [IncompatibleLibraryException] if the loaded library is not a
-/// supported version. Cheap after the first call.
+/// supported version.
+///
+/// Cheap after the first call.
 ///
 /// `createNative` calls this before creating any native object; stateless
 /// entry points that never create an object may call it too.

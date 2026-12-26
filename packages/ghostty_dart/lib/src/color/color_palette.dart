@@ -129,7 +129,9 @@ extension RgbColorMetrics on RgbColor {
   bool get isLight => perceivedLuminance > 0.5;
 
   /// The WCAG contrast ratio between this colour and [other], from 1.0
-  /// (identical) to 21.0 (black and white). Symmetric.
+  /// (identical) to 21.0 (black and white).
+  ///
+  /// Symmetric.
   double contrastWith(RgbColor other) {
     ensureColorFeature('ghostty_color_contrast');
     return using((arena) {

@@ -27,8 +27,9 @@ ViewportScrollbar readScrollbar(Pointer<GhosttyTerminalImpl> terminal) =>
     );
 
 /// Moves the viewport of the terminal behind [handle] to [target]: inside
-/// [NativeHandle.use], then bumps the epoch. Throws [RangeError] for a
-/// negative [ScrollToRow.row].
+/// [NativeHandle.use], then bumps the epoch.
+///
+/// Throws [RangeError] for a negative [ScrollToRow.row].
 void scrollViewportTo(
   NativeHandle<GhosttyTerminalImpl> handle,
   ViewportScroll target,

@@ -6,14 +6,17 @@ library;
 import '../core/enum_codec.dart';
 
 /// What a `TerminalFormatter` produces (`GhosttyFormatterFormat`).
+///
+/// {@category selection-and-search}
 enum TextFormat {
   /// Plain text, without escape sequences: what a copy to the clipboard
   /// gives.
   plain(0),
 
-  /// VT escape sequences that recreate the content, with its colours,
-  /// styles and hyperlinks, when written to another terminal. See
-  /// [FormatterExtras] for restoring more terminal state.
+  /// VT escape sequences that recreate the content, with its colours, styles
+  /// and hyperlinks, when written to another terminal.
+  ///
+  /// See [FormatterExtras] for restoring more terminal state.
   vt(1),
 
   /// HTML with inline styles; text is escaped (`<`, `>`, `&`, ...).

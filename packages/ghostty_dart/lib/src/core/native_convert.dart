@@ -25,7 +25,9 @@ void rgbToNative(RgbColor color, GhosttyColorRgb out) {
     ..b = RangeError.checkValueInInterval(color.b, 0, 255, 'b');
 }
 
-/// Reads a `GhosttyStyleColor`. Unknown tags decode to [DefaultColor].
+/// Reads a `GhosttyStyleColor`.
+///
+/// Unknown tags decode to [DefaultColor].
 ColorRef styleColorFromNative(GhosttyStyleColor color) => switch (color.tag) {
   GhosttyStyleColorTag.GHOSTTY_STYLE_COLOR_PALETTE => PaletteColor(
     color.value.palette,
@@ -118,7 +120,9 @@ void cellStyleToNative(CellStyle style, GhosttyStyle out) {
     ..reserved = 0;
 }
 
-/// Reads a `GhosttyPoint`. Unknown tags decode to [PointSpace.unknown].
+/// Reads a `GhosttyPoint`.
+///
+/// Unknown tags decode to [PointSpace.unknown].
 GridPoint gridPointFromNative(GhosttyPoint point) => GridPoint(
   pointSpaceCodec.decode(point.tag),
   point.value.coordinate.x,

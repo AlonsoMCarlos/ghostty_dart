@@ -13,9 +13,11 @@ import 'package:code_assets/code_assets.dart';
 /// `libghosttyVtVersion` getter.
 const targetLibghosttyVtVersion = '1.1.0';
 
-/// Asset name of the native library. The `@Native` bindings resolve symbols
-/// through `package:ghostty_dart/<nativeAssetName>`, which is the default asset
-/// id of the generated bindings library.
+/// Asset name of the native library.
+///
+/// The `@Native` bindings resolve symbols through
+/// `package:ghostty_dart/<nativeAssetName>`, which is the default asset id of
+/// the generated bindings library.
 const nativeAssetName = 'src/ffi/bindings.g.dart';
 
 /// Default download location of prebuilt binaries: the GitHub release that
@@ -76,6 +78,7 @@ const prebuiltSha256 = <String, String>{
 const prebuiltMinAndroidApi = 24;
 
 /// Lowest iOS major version the prebuilt iOS binaries support (ADR 0008).
+///
 /// Upstream builds for iOS 13, but the arm64 simulator starts at iOS 14.
 const prebuiltMinIOSVersion = 14;
 
@@ -88,8 +91,10 @@ const prebuiltMinMacOSVersion = 13;
 /// iOS has two binaries per architecture, one for devices and one for the
 /// simulator, told apart by [isSimulator].
 final class PrebuiltTarget {
-  /// Creates a target. [isSimulator] may only be `true` for [OS.iOS], so
-  /// that equality and [fileName] always agree.
+  /// Creates a target.
+  ///
+  /// [isSimulator] may only be `true` for [OS.iOS], so that equality and
+  /// [fileName] always agree.
   const PrebuiltTarget(this.os, this.architecture, {this.isSimulator = false})
     // `identical`, not `==`: OS overrides `==`, which const evaluation
     // rejects. The OS constants are canonical, so this is exact.
@@ -116,8 +121,9 @@ final class PrebuiltTarget {
   final bool isSimulator;
 
   /// File name of the release asset, e.g. `libghostty-vt-linux-x64.so` or
-  /// `libghostty-vt-ios-arm64-simulator.dylib`. These names are a frozen
-  /// contract with the release workflow (ADR 0008).
+  /// `libghostty-vt-ios-arm64-simulator.dylib`.
+  ///
+  /// These names are a frozen contract with the release workflow (ADR 0008).
   String get fileName {
     final ext = switch (os) {
       OS.windows => 'dll',
@@ -143,8 +149,9 @@ final class PrebuiltTarget {
   String toString() => 'PrebuiltTarget($fileName)';
 }
 
-/// Every target the release pipeline publishes (ADR 0008). Windows arm64 is
-/// best effort.
+/// Every target the release pipeline publishes (ADR 0008).
+///
+/// Windows arm64 is best effort.
 const prebuiltTargets = <PrebuiltTarget>[
   PrebuiltTarget(OS.linux, Architecture.x64),
   PrebuiltTarget(OS.linux, Architecture.arm64),
@@ -160,9 +167,10 @@ const prebuiltTargets = <PrebuiltTarget>[
   PrebuiltTarget(OS.iOS, Architecture.x64, isSimulator: true),
 ];
 
-/// The minimum platform version that [code] targets: the Android API level,
-/// or the iOS or macOS major version. `null` for other OSes, which have no
-/// version requirement.
+/// The minimum platform version that [code] targets: the Android API level, or
+/// the iOS or macOS major version.
+///
+/// `null` for other OSes, which have no version requirement.
 int? targetPlatformVersion(CodeConfig code) => switch (code.targetOS) {
   OS.android => code.android.targetNdkApi,
   OS.iOS => code.iOS.deploymentVersion.major,
@@ -170,9 +178,10 @@ int? targetPlatformVersion(CodeConfig code) => switch (code.targetOS) {
   _ => null,
 };
 
-/// What to set instead of the default `prebuilt` source, for error
-/// messages. [includeUrlPattern] adds the mirror option, which only helps
-/// when the download itself failed.
+/// What to set instead of the default `prebuilt` source, for error messages.
+///
+/// [includeUrlPattern] adds the mirror option, which only helps when the
+/// download itself failed.
 String prebuiltAlternativesHint({bool includeUrlPattern = false}) => [
   'Alternatives, in `hooks: user_defines: ghostty_dart:` of your root '
       'pubspec.yaml:',
@@ -256,8 +265,9 @@ Uri prebuiltUrl(
   );
 }
 
-/// File name the library is bundled under. Identical across architectures,
-/// as Apple platforms require.
+/// File name the library is bundled under.
+///
+/// Identical across architectures, as Apple platforms require.
 String bundledLibraryName(OS os) => switch (os) {
   OS.windows => 'ghostty-vt.dll',
   OS.macOS || OS.iOS => 'libghostty-vt.dylib',

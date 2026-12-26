@@ -13,6 +13,8 @@ library;
 /// The `right*` flags say which side of a modifier is pressed. They are only
 /// meaningful when the modifier itself is set, and not every platform
 /// reports them.
+///
+/// {@category encoding-input}
 final class KeyModifiers {
   /// A set of modifiers from individual flags.
   const KeyModifiers({

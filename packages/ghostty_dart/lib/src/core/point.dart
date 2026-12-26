@@ -6,17 +6,22 @@ import 'enum_codec.dart';
 /// The coordinate system of a [GridPoint] (`GhosttyPointTag`).
 ///
 /// The same row has a different `y` in each system.
+///
+/// {@category terminal-basics}
 enum PointSpace {
-  /// The active area, where the cursor can move. Row 0 is the top of the
-  /// active area.
+  /// The active area, where the cursor can move.
+  ///
+  /// Row 0 is the top of the active area.
   active(0),
 
-  /// The visible viewport, which moves when the user scrolls. Row 0 is the
-  /// top visible row.
+  /// The visible viewport, which moves when the user scrolls.
+  ///
+  /// Row 0 is the top visible row.
   viewport(1),
 
-  /// The full screen including scrollback. Row 0 is the oldest scrollback
-  /// row.
+  /// The full screen including scrollback.
+  ///
+  /// Row 0 is the oldest scrollback row.
   screen(2),
 
   /// Scrollback history only (the rows above the active area).
@@ -43,6 +48,8 @@ final pointSpaceCodec = RawEnumCodec<PointSpace>(
 /// ```dart
 /// const topLeftVisible = GridPoint.viewport(0, 0);
 /// ```
+///
+/// {@category terminal-basics}
 final class GridPoint {
   /// A point at column [x] and row [y] in [space].
   ///

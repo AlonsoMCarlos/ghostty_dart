@@ -35,9 +35,10 @@ final class PrebuiltFetcher {
     this.retryDelay = const Duration(seconds: 2),
   }) : _allowInsecureHttp = false;
 
-  /// Test-only seam: also accepts plain `http` URLs and redirects, so tests
-  /// can use a local [HttpServer] without TLS. Never used by the hook (a
-  /// test checks the hook's source).
+  /// Test-only seam: also accepts plain `http` URLs and redirects, so tests can
+  /// use a local [HttpServer] without TLS.
+  ///
+  /// Never used by the hook (a test checks the hook's source).
   const PrebuiltFetcher.insecureForTesting({
     this.connectTimeout = const Duration(seconds: 5),
     this.idleTimeout = const Duration(seconds: 5),

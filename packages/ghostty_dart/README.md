@@ -216,8 +216,16 @@ topic.
 
 ## Documentation
 
+- Guides:
+  - [Terminal basics](https://pub.dev/documentation/ghostty_dart/latest/topics/terminal-basics-topic.html)
+  - [Drawing the screen](https://pub.dev/documentation/ghostty_dart/latest/topics/drawing-the-screen-topic.html)
+  - [Encoding input](https://pub.dev/documentation/ghostty_dart/latest/topics/encoding-input-topic.html)
+  - [Selection and search](https://pub.dev/documentation/ghostty_dart/latest/topics/selection-and-search-topic.html)
+  - [State and memory](https://pub.dev/documentation/ghostty_dart/latest/topics/state-and-memory-topic.html)
+  - [Without a terminal](https://pub.dev/documentation/ghostty_dart/latest/topics/without-a-terminal-topic.html)
+  - [Web](https://pub.dev/documentation/ghostty_dart/latest/topics/web-topic.html)
+  - [Build hook options](https://pub.dev/documentation/ghostty_dart/latest/topics/build-hook-options-topic.html)
 - [API reference](https://pub.dev/documentation/ghostty_dart/latest/)
-- [Build hook options](https://pub.dev/documentation/ghostty_dart/latest/topics/build-hook-options-topic.html)
 - [Changelog](https://pub.dev/packages/ghostty_dart/changelog)
 - [Contributing](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/CONTRIBUTING.md)
   and [security policy](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/SECURITY.md)

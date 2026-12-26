@@ -22,7 +22,9 @@ enum VtCursorStyle {
   /// A hollow block, e.g. for an unfocused terminal.
   blockHollow(3),
 
-  /// A shape added by a later libghostty-vt release. Draw it as [block].
+  /// A shape added by a later libghostty-vt release.
+  ///
+  /// Draw it as [block].
   unknown(null);
 
   const VtCursorStyle(this._raw);

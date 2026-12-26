@@ -1,4 +1,4 @@
-<!-- source: README.md@de32925d6422c1e20aba1b5858dade6ef5b5d0c1 -->
+<!-- source: README.md@dc68f064ec65d07d34546b2d4ad5a9b34d1b2f9e -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart/README.md) | **Español**
 
 # ghostty_dart
@@ -233,8 +233,16 @@ en inglés.
 
 ## Documentación
 
+- Guías (en inglés):
+  - [Fundamentos del terminal](https://pub.dev/documentation/ghostty_dart/latest/topics/terminal-basics-topic.html)
+  - [Dibujar la pantalla](https://pub.dev/documentation/ghostty_dart/latest/topics/drawing-the-screen-topic.html)
+  - [Codificar la entrada](https://pub.dev/documentation/ghostty_dart/latest/topics/encoding-input-topic.html)
+  - [Selección y búsqueda](https://pub.dev/documentation/ghostty_dart/latest/topics/selection-and-search-topic.html)
+  - [Estado y memoria](https://pub.dev/documentation/ghostty_dart/latest/topics/state-and-memory-topic.html)
+  - [Sin un terminal](https://pub.dev/documentation/ghostty_dart/latest/topics/without-a-terminal-topic.html)
+  - [Web](https://pub.dev/documentation/ghostty_dart/latest/topics/web-topic.html)
+  - [Opciones del *build hook*](https://pub.dev/documentation/ghostty_dart/latest/topics/build-hook-options-topic.html)
 - [Referencia de la API](https://pub.dev/documentation/ghostty_dart/latest/) (en inglés)
-- [Build hook options](https://pub.dev/documentation/ghostty_dart/latest/topics/build-hook-options-topic.html) (en inglés)
 - [Registro de cambios](https://pub.dev/packages/ghostty_dart/changelog) (en inglés)
 - [Cómo contribuir](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/CONTRIBUTING.es.md)
   y [política de seguridad](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/SECURITY.es.md)

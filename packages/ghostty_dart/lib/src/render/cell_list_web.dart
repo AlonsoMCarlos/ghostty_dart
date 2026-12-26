@@ -14,8 +14,10 @@ extension type const CellList._(Uint32List _words) {
   /// The number of cells.
   int get length => _words.length >>> 1;
 
-  /// Cell [x]. Only its low 48 bits, which are all the canonical layout
-  /// uses: an int compiled to JavaScript is exact only up to 2^53.
+  /// Cell [x].
+  ///
+  /// Only its low 48 bits, which are all the canonical layout uses: an int
+  /// compiled to JavaScript is exact only up to 2^53.
   int operator [](int x) =>
       _words[x * 2] + (_words[x * 2 + 1] & 0xFFFF) * 0x100000000;
 

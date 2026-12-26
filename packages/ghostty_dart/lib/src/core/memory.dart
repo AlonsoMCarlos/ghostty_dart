@@ -269,7 +269,9 @@ final _outOfSpace = resultCodec.encode(GhosttyResultCode.outOfSpace);
 
 /// Initialises a sized struct (one whose first field is `size_t size`) with
 /// `ghostty_sized_init`: zeroes [size] bytes and stores [size] in the `size`
-/// field. Always pass `sizeOf<TheStruct>()`:
+/// field.
+///
+/// Always pass `sizeOf<TheStruct>()`:
 ///
 /// ```dart
 /// final usage = arena<GhosttyTerminalMemoryUsage>()
@@ -279,8 +281,9 @@ final _outOfSpace = resultCodec.encode(GhosttyResultCode.outOfSpace);
 /// Fixed-layout structs such as `GhosttyStyle` have no `size` field and must
 /// not be passed here.
 extension SizedStructInit<T extends Struct> on Pointer<T> {
-  /// Zeroes the struct and sets its `size` field to [size]. See
-  /// [SizedStructInit].
+  /// Zeroes the struct and sets its `size` field to [size].
+  ///
+  /// See [SizedStructInit].
   void initSized(int size) => ghostty_sized_init(cast(), size);
 }
 
@@ -303,7 +306,9 @@ final class GrowableNativeBuffer implements Finalizable {
   int _capacity;
   bool _disposed = false;
 
-  /// The start of the buffer. Invalidated by [ensureCapacity] and [dispose].
+  /// The start of the buffer.
+  ///
+  /// Invalidated by [ensureCapacity] and [dispose].
   Pointer<Uint8> get pointer {
     if (_disposed) throw StateError('GrowableNativeBuffer has been disposed');
     return _pointer;
@@ -323,7 +328,9 @@ final class GrowableNativeBuffer implements Finalizable {
     _finalizer.attach(this, _pointer.cast(), detach: this);
   }
 
-  /// Frees the buffer. Safe to call more than once.
+  /// Frees the buffer.
+  ///
+  /// Safe to call more than once.
   void dispose() {
     if (_disposed) return;
     _disposed = true;
