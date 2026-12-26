@@ -30,7 +30,6 @@ class TerminalSelectionHandles extends StatefulWidget {
     required this.geometry,
     required this.active,
     required this.controls,
-    required this.onPointerDown,
   });
 
   /// Notifies when the selection or the viewport may have moved, and gives
@@ -53,9 +52,6 @@ class TerminalSelectionHandles extends StatefulWidget {
 
   /// The look of the handles; `null` for drops in the cursor's colour.
   final TextSelectionControls? controls;
-
-  /// A handle was pressed.
-  final ValueChanged<PointerDownEvent> onPointerDown;
 
   @override
   State<TerminalSelectionHandles> createState() =>
@@ -147,7 +143,6 @@ class _TerminalSelectionHandlesState extends State<TerminalSelectionHandles> {
     TextSelectionHandleType type,
     GridPoint cell,
   ) {
-    widget.onPointerDown(event);
     if (_dragPointer != null) return;
     _dragPointer = event.pointer;
     _dragFrom = type;

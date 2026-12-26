@@ -612,16 +612,6 @@ class VtTerminalViewState extends State<VtTerminalView> {
   /// Whether the selection was made by touch, and gets handles.
   final _touchSelection = ValueNotifier<bool>(false);
 
-  /// The last pointer that pressed a selection handle.
-  int? _handlePointer;
-
-  // A touch press that may become a tap (shows the soft keyboard).
-  int? _tapPointer;
-  Offset? _tapDown;
-  Duration _tapDownTime = Duration.zero;
-
-  DeviceGestureSettings? _gestureSettings;
-
   FocusNode get _focusNode => widget.focusNode ?? _ownFocusNode!;
 
   /// Focuses the view and shows the soft keyboard (opens the text input
@@ -861,44 +851,18 @@ class VtTerminalViewState extends State<VtTerminalView> {
   }
 
   // A mouse press focuses the view (and opens the text input connection
-  // for desktop IMEs); a touch or stylus tap also shows the soft keyboard.
-  // A touch drag or long press does not, so scrolling and selecting never
-  // pop the keyboard up.
+  // for desktop IMEs). For a finger only a tap does, which the pointer scope
+  // recognises: scrolling, selecting or zooming never pop the keyboard up.
   void _onPointerDown(PointerDownEvent event) {
     _pointerKey.currentState?.pressed(event.pointer);
     if (event.kind == PointerDeviceKind.mouse ||
         event.kind == PointerDeviceKind.trackpad) {
       requestKeyboard();
-      return;
-    }
-    _tapPointer = event.pointer;
-    _tapDown = event.position;
-    _tapDownTime = event.timeStamp;
-  }
-
-  void _onPointerUp(PointerUpEvent event) {
-    _pointerKey.currentState?.released(event.pointer);
-    final down = _tapDown;
-    final isTap =
-        event.pointer == _tapPointer &&
-        down != null &&
-        (event.position - down).distance <
-            computeHitSlop(event.kind, _gestureSettings) &&
-        event.timeStamp - _tapDownTime < kLongPressTimeout;
-    _tapPointer = null;
-    _tapDown = null;
-    if (isTap &&
-        event.pointer != _handlePointer &&
-        !(_pointerKey.currentState?.pressStoppedInertia ?? false)) {
-      requestKeyboard();
     }
   }
 
-  void _onPointerCancel(PointerCancelEvent event) {
-    _pointerKey.currentState?.released(event.pointer);
-    _tapPointer = null;
-    _tapDown = null;
-  }
+  void _onPointerEnd(PointerEvent event) =>
+      _pointerKey.currentState?.released(event.pointer);
 
   // The refresh rate of the display the view is on; 0 (unknown) when the
   // platform does not say, which the seams read as 60 Hz.
@@ -927,7 +891,6 @@ class VtTerminalViewState extends State<VtTerminalView> {
     final style = VtTerminalView.defaultTextStyle.merge(widget.textStyle);
     final metrics = _measure(style, dpr, scaler);
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
-    _gestureSettings = MediaQuery.maybeGestureSettingsOf(context);
     // Read on every build: a window moved to another display changes its
     // metrics, which rebuilds the view through MediaQuery.
     _seams
@@ -945,8 +908,8 @@ class VtTerminalViewState extends State<VtTerminalView> {
     );
     view = Listener(
       onPointerDown: _onPointerDown,
-      onPointerUp: _onPointerUp,
-      onPointerCancel: _onPointerCancel,
+      onPointerUp: _onPointerEnd,
+      onPointerCancel: _onPointerEnd,
       onPointerSignal: (_) => _pointerKey.currentState?.stopInertia(),
       onPointerPanZoomStart: (_) => _pointerKey.currentState?.stopInertia(),
       child: view,
@@ -1051,6 +1014,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
           text: pointerText,
           geometry: geometry,
           mouseCursor: widget.mouseCursor,
+          onKeyboardTap: requestKeyboard,
           onTapUp: widget.onTapUp,
           onSecondaryTapDown: widget.onSecondaryTapDown,
           onSecondaryTapUp: widget.onSecondaryTapUp,
@@ -1112,7 +1076,6 @@ class VtTerminalViewState extends State<VtTerminalView> {
           geometry: geometry,
           active: _touchSelection,
           controls: widget.selectionControls,
-          onPointerDown: (event) => _handlePointer = event.pointer,
         ),
         TerminalScrollbar(
           viewport: _seams,

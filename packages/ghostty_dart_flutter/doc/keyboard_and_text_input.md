@@ -83,9 +83,9 @@ controller.sendKey(const VtKeyEvent(key: VtKey.enter));
 
 ## Phones and tablets
 
-A tap on the view opens the soft keyboard. Those keyboards have no Esc, Ctrl, Alt,
-Tab or arrows, so add a `VtTerminalKeyToolbar`. Ctrl and Alt stay down until the
-next key.
+A tap on the view opens the soft keyboard, unless it clears a selection. Those
+keyboards have no Esc, Ctrl, Alt, Tab or arrows, so add a `VtTerminalKeyToolbar`.
+Ctrl and Alt stay down until the next key.
 
 <?code-excerpt "example/lib/guides/keyboard_and_text_input.dart (mobile)"?>
 ```dart

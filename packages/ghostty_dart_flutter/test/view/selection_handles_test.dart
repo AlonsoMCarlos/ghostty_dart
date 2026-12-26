@@ -57,8 +57,6 @@ void main() {
   ) async {
     final h = await _select(tester, text: text, col: 8);
     expect(h.controller.selectedText, 'bravo');
-    // longPressAt lifts the finger with a zero time stamp, which the view
-    // takes for a tap.
     h.viewKey.currentState!.closeKeyboard();
 
     await _drag(tester, _end, const Offset(80, 0));

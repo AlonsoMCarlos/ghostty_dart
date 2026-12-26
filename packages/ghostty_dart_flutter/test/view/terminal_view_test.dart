@@ -298,6 +298,73 @@ void main() {
       expect(tester.testTextInput.isVisible, isTrue);
     });
 
+    testWidgets('a tap that clears the selection leaves the keyboard as it '
+        'was', (tester) async {
+      final h = await pumpTerminalView(tester);
+      final view = h.viewKey.currentState!;
+      final away = h.cell(15, 4); // from the selection handles too
+      h.controller.write('hello');
+      view.closeKeyboard();
+      await tester.longPressAt(h.cell(2, 0));
+      await tester.pump();
+      expect(h.controller.selectedText, 'hello');
+      expect(view.hasInputConnection, isFalse);
+
+      await tester.tapAt(away);
+      await tester.pump();
+      expect(h.controller.selection, isNull);
+      expect(view.hasInputConnection, isFalse);
+      await tester.tapAt(away);
+      await tester.pump();
+      expect(view.hasInputConnection, isTrue);
+
+      await tester.longPressAt(h.cell(2, 0));
+      await tester.tapAt(away);
+      await tester.pump();
+      expect(h.controller.selection, isNull);
+      expect(view.hasInputConnection, isTrue);
+    });
+
+    testWidgets('a tap that the program gets opens the keyboard, and the '
+        'selection stays', (tester) async {
+      final h = await pumpTerminalView(tester);
+      final view = h.viewKey.currentState!;
+      final away = h.cell(15, 4); // from the selection handles too
+      h.controller.write('hello\x1b[?1000h\x1b[?1006h');
+      view.closeKeyboard();
+      await tester.longPressAt(h.cell(2, 0));
+      await tester.tapAt(away);
+      await tester.pump();
+      expect(h.controller.selectedText, 'hello');
+      expect(view.hasInputConnection, isTrue);
+    });
+
+    for (final (name, moved) in [
+      ('a quick pinch', const Offset(-40, 0)),
+      ('a tap with two fingers', Offset.zero),
+    ]) {
+      for (final firstUp in [0, 1]) {
+        testWidgets('$name does not open the keyboard (finger $firstUp up '
+            'first)', (tester) async {
+          final h = await pumpTerminalView(tester);
+          final view = h.viewKey.currentState!..closeKeyboard();
+          final fingers = [
+            await tester.startGesture(h.cell(5, 2)),
+            await tester.startGesture(h.cell(12, 3)),
+          ];
+          await fingers[0].moveBy(moved);
+          await fingers[firstUp].up();
+          await fingers[1 - firstUp].up();
+          await tester.pump();
+          expect(view.hasInputConnection, isFalse);
+
+          await tester.tapAt(h.cell(5, 2));
+          await tester.pump();
+          expect(view.hasInputConnection, isTrue);
+        });
+      }
+    }
+
     testWidgets('a mouse drag selects; with tracking it is reported', (
       tester,
     ) async {

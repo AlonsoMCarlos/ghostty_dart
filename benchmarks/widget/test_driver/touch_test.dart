@@ -196,6 +196,11 @@ void main() {
     ), const Duration(milliseconds: 800));
     final more = await _until('the handle', (s) => s.selected != 'alpha');
     expect(more.selected, 'alpha beta');
+
+    // A tap that clears the selection does not open the keyboard.
+    await _tap(more.at(10, 20));
+    await _until('no selection', (s) => s.selected == null);
+    expect((await _settled()).keyboard, 0);
   });
 
   test('a tap opens the keyboard, and what it types arrives', () async {

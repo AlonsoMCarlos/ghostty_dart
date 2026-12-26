@@ -80,7 +80,8 @@ const _arenaDevices = {
 /// ([TerminalScrollRouter.canScroll]); a long press selects the word
 /// under it and a drag extends it (keeping the word); a tap clears the
 /// selection, or is reported as a left click while the program tracks
-/// the mouse. There are no selection handles and no fling yet.
+/// the mouse. A tap that does not clear a selection opens the soft
+/// keyboard ([onKeyboardTap]).
 ///
 /// **Cursor.** The I-beam over text, the arrow while the program tracks
 /// the mouse, the program's OSC 22 shape when it set one, and a crosshair
@@ -108,6 +109,7 @@ class TerminalPointerScope extends StatefulWidget {
     this.text,
     this.mouseCursor,
     this.onPointerDown,
+    this.onKeyboardTap,
     this.onTapUp,
     this.onSecondaryTapDown,
     this.onSecondaryTapUp,
@@ -154,6 +156,12 @@ class TerminalPointerScope extends StatefulWidget {
   /// reported to the program, selects or scrolls; for example to request
   /// focus or show the soft keyboard.
   final ValueChanged<PointerDownEvent>? onPointerDown;
+
+  /// A touch or stylus tap that should open the soft keyboard.
+  ///
+  /// Not one that clears the selection or stops the inertia, nor a finger
+  /// that was down together with another. Called before [onTapUp].
+  final VoidCallback? onKeyboardTap;
 
   /// A primary click or tap that selected nothing (no drag, no double
   /// click) and was not reported to the program, with its viewport cell.
@@ -294,9 +302,11 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
 
   /// Whether the press in progress (or the last one) stopped the inertia;
   /// that touch does nothing else, as in Flutter's scrollables.
-  bool get pressStoppedInertia => _pressStoppedInertia;
   bool _pressStoppedInertia = false;
   final _pressed = <int>{};
+
+  /// Whether two fingers were down at once since the last time none was.
+  bool _fingersOverlapped = false;
 
   DeviceGestureSettings? _gestureSettings;
 
@@ -959,8 +969,12 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
   /// [pointer] went down anywhere on the view: the selection handles and the
   /// scrollbar lie over this widget, which does not see their events.
   void pressed(int pointer) {
-    if (_pressed.isEmpty) _pressStoppedInertia = false;
+    if (_pressed.isEmpty) {
+      _pressStoppedInertia = false;
+      _fingersOverlapped = false;
+    }
     _pressed.add(pointer);
+    if (_pressed.length > 1) _fingersOverlapped = true;
     if (_inertia.isActive) _pressStoppedInertia = true;
     stopInertia();
   }
@@ -1058,27 +1072,29 @@ class TerminalPointerScopeState extends State<TerminalPointerScope>
 
   void _onTouchTap(TapUpDetails details) {
     if (_pointer.isDisposed || _pressStoppedInertia) return;
-    if (_reports(KeyModifiers.none)) {
-      final position = _geometry.toSurface(details.localPosition);
-      final cell = _cellAt(details.localPosition);
-      VtMouseEvent tap(MouseAction action) => VtMouseEvent(
-        action: action,
-        button: MouseButton.left,
-        x: position.x,
-        y: position.y,
-      );
-      final press = tap(MouseAction.press);
-      // A refused tap acts as if the program did not track the mouse.
-      if (widget.reports.allows(press)) {
-        _pointer.setMouseButtonsPressed(anyPressed: true);
-        widget.reports.send(_pointer, press, cell);
-        _pointer.setMouseButtonsPressed(anyPressed: false);
-        widget.reports.send(_pointer, tap(MouseAction.release), cell);
-        return;
-      }
+    final position = _geometry.toSurface(details.localPosition);
+    final cell = _cellAt(details.localPosition);
+    VtMouseEvent tap(MouseAction action) => VtMouseEvent(
+      action: action,
+      button: MouseButton.left,
+      x: position.x,
+      y: position.y,
+    );
+    final press = tap(MouseAction.press);
+    // A refused tap acts as if the program did not track the mouse.
+    final reported =
+        _reports(KeyModifiers.none) && widget.reports.allows(press);
+    final clearsSelection = !reported && _pointer.selection != null;
+    if (!clearsSelection && !_fingersOverlapped) widget.onKeyboardTap?.call();
+    if (reported) {
+      _pointer.setMouseButtonsPressed(anyPressed: true);
+      widget.reports.send(_pointer, press, cell);
+      _pointer.setMouseButtonsPressed(anyPressed: false);
+      widget.reports.send(_pointer, tap(MouseAction.release), cell);
+      return;
     }
     _setSelection(null);
-    widget.onTapUp?.call(details, _cellAt(details.localPosition));
+    widget.onTapUp?.call(details, cell);
   }
 
   static TapUpDetails _tapUpDetails(PointerEvent event) => TapUpDetails(
