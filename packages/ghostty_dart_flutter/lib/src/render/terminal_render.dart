@@ -102,22 +102,14 @@ class TerminalRenderWidget extends LeafRenderObjectWidget {
   /// xterm's `alwaysShowCursor`.
   final bool alwaysShowCursor;
 
-  /// Whether the cursor glides between cells when it moves instead of
-  /// jumping: eased with a smoothstep over [cursorGlideDuration], off by
-  /// default. The glide starts from the cursor's currently drawn position,
-  /// so a move in the middle of a glide carries on from there. It follows
-  /// the cursor's cell even while the cursor is hidden (scrolled out, or in
-  /// the "off" half of its blink), and is suppressed while output floods
-  /// the view so flood pacing is unchanged.
+  /// Whether the cursor glides to its new cell instead of jumping. It jumps
+  /// anyway while output floods the view, so flood pacing is unchanged.
   final bool cursorGlide;
 
-  /// How long a cursor glide takes: [defaultCursorGlideDuration] (160 ms)
-  /// unless given. Zero (or a negative duration) snaps the cursor to its
-  /// cell instead of animating.
+  /// How long a cursor glide takes; zero jumps.
   final Duration cursorGlideDuration;
 
-  /// The width of a bar cursor, as a fraction of a cell width:
-  /// [defaultBarCursorThicknessFraction] (1/8) unless given. At least one
+  /// The width of a bar cursor, as a fraction of a cell width. At least one
   /// device pixel wide.
   final double barCursorThicknessFraction;
 
@@ -451,7 +443,8 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
   set cursorGlide(bool value) {
     if (value == _cursorGlide) return;
     _cursorGlide = value;
-    if (!value) _finishGlide();
+    if (!value) _landCursor();
+    markNeedsPaint();
   }
 
   /// See [TerminalRenderWidget.cursorGlideDuration].
@@ -459,7 +452,8 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
   set cursorGlideDuration(Duration value) {
     if (value == _cursorGlideDuration) return;
     _cursorGlideDuration = value;
-    if (value <= Duration.zero) _finishGlide();
+    if (value <= Duration.zero) _landCursor();
+    markNeedsPaint();
   }
 
   /// See [TerminalRenderWidget.barCursorThicknessFraction].
@@ -501,9 +495,7 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
     _releaseTimer = null;
     if (!value) {
       _stopBlink();
-      // Tickers are muted: land the cursor where it was heading so it does
-      // not start gliding again from a stale cell when the view resumes.
-      _finishGlide(repaint: false);
+      _landCursor();
       // Muted tickers may mean a hidden view (an offstage tab, a covered
       // route) or only paused animations around a view still on screen.
       // Check later whether the view is still composited.
@@ -602,18 +594,15 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
   VtCursorStyle? _paintedCursor;
   Timer? _blinkTimer;
 
-  // Cursor glide, in cell coordinates. `_glideFrom` is where the last
-  // frame drew the cursor, `_glideTo` the cell it is heading to; the ticker
-  // eases between them.
+  // Cursor glide, in cells of the program's screen: scrolling the view moves
+  // the cursor with its line. `_glideAt` is where the cursor is drawn, `null`
+  // while it is out of view.
   Ticker? _glideTicker;
-  bool _hasGlidePosition = false;
-  double _glideX = 0;
-  double _glideY = 0;
-  double _glideFromX = 0;
-  double _glideFromY = 0;
-  double _glideToX = 0;
-  double _glideToY = 0;
-  double _glideProgress = 1;
+  Offset? _glideAt;
+  Offset _glideFrom = Offset.zero;
+  Offset _glideTo = Offset.zero;
+  int _scrolledBack = 0;
+  int _screenRows = 0;
 
   // Kitty graphics images (ADR 0014).
   late final _images = KittyImageLayer(onTextureReady: markNeedsPaint);
@@ -690,11 +679,11 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
   @visibleForTesting
   VtCursorStyle? get debugPaintedCursor => _paintedCursor;
 
-  /// The cell the cursor is currently drawn at, glide included (`x` and `y`
-  /// in cells), or `null` before the first cursor position was seen.
+  /// The viewport cell the cursor is drawn at, between two cells during a
+  /// glide, or `null` while it is out of view.
   @visibleForTesting
   Offset? get debugCursorCell =>
-      _hasGlidePosition ? Offset(_glideX, _glideY) : null;
+      _glideAt?.translate(0, _scrolledBack.toDouble());
 
   /// Whether a cursor glide is animating.
   @visibleForTesting
@@ -740,7 +729,8 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
     _releaseTimer = null;
     PaintingBinding.instance.systemFonts.removeListener(_onSystemFonts);
     _stopBlink();
-    _disposeGlideTicker();
+    _glideTicker?.dispose();
+    _glideTicker = null;
     _floodStreak = 0;
     // A detached box paints nothing; reattaching records the screen once.
     _dropAll();
@@ -777,7 +767,8 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
   void dispose() {
     _releaseTimer?.cancel();
     _stopBlink();
-    _disposeGlideTicker();
+    _glideTicker?.dispose();
+    _glideTicker = null;
     _dropAll();
     super.dispose();
   }
@@ -982,23 +973,23 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
         }
         _colors = colors;
       }
-      if (state.cols != _rowCols) {
-        _rescanAll = true;
-        _rowCols = state.cols;
-      }
+      if (state.cols != _rowCols) _rescanAll = true;
       final rows = math.min(state.rows, _geometry.rows);
       final history = state.overscan.above;
       final cursor = state.cursor;
       final position = cursor.position;
-      // Follow the cursor's cell even while it is hidden, scrolled out or
-      // in the "off" half of its blink, so a move made then has already
-      // eased by the time it shows again.
-      if (position != null) {
-        _moveGlideTo(
-          (position.x - (cursor.isOnWideTail ? 1 : 0)).toDouble(),
-          position.y.toDouble(),
-        );
-      }
+      _scrolledBack = _source.scrolledBack;
+      _aimCursor(
+        position == null
+            ? null
+            : Offset(
+                (position.x - (cursor.isOnWideTail ? 1 : 0)).toDouble(),
+                (position.y - _scrolledBack).toDouble(),
+              ),
+        jump: state.cols != _rowCols || state.rows != _screenRows,
+      );
+      _rowCols = state.cols;
+      _screenRows = state.rows;
       final needsPass =
           _rescanAll ||
           state.dirty != RenderDirtyState.clean ||
@@ -1079,7 +1070,7 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
       _countFlood(ids, visible);
       // While output floods the view, keep its flood pacing: the cursor
       // jumps to its cell instead of animating through each frame.
-      if (_floodStreak >= floodFrames) _finishGlide(repaint: false);
+      if (_floodStreak >= floodFrames) _landCursor();
       _rows.removeWhere((id, _) => !visible.contains(id));
       _evictPictures(frame);
       _visibleRowIds = ids;
@@ -1202,19 +1193,13 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
     if (blinks && !_blinkOn) return true;
 
     final metrics = _geometry.metrics;
-    final x = _hasGlidePosition
-        ? _glideX
-        : (position.x - (cursor.isOnWideTail ? 1 : 0)).toDouble();
-    final y = _hasGlidePosition ? _glideY : position.y.toDouble();
     final colors = _colors!;
     final cell = _cursorCell ?? CursorCell.empty(colorOfRgb(colors.background));
     final span = cursor.isOnWideTail ? 2 : cell.span;
-    final rect = Rect.fromLTWH(
-      grid.dx + x * metrics.width,
-      grid.dy + y * metrics.height,
-      span * metrics.width,
-      metrics.height,
-    );
+    Offset corner(Offset at) =>
+        grid +
+        Offset(at.dx * metrics.width, (at.dy + _scrolledBack) * metrics.height);
+    final rect = corner(_glideAt!) & Size(span * metrics.width, metrics.height);
     final color = _cursorColor(colors);
     final px = 1 / metrics.devicePixelRatio;
     double thickness(double fraction) => math.max(
@@ -1228,7 +1213,11 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
     switch (style) {
       case VtCursorStyle.block || VtCursorStyle.unknown:
         canvas.drawRect(rect, paint);
-        recorder.paintCellText(canvas, cell, rect.topLeft, cell.background);
+        // The letter waits in its cell for a gliding block to reach it.
+        canvas.save();
+        if (_glideAt != _glideTo) canvas.clipRect(rect);
+        recorder.paintCellText(canvas, cell, corner(_glideTo), cell.background);
+        canvas.restore();
       case VtCursorStyle.blockHollow:
         canvas.drawRect(
           rect.deflate(px / 2),
@@ -1271,86 +1260,38 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
     return colorOfRgb(program);
   }
 
-  /// Aims the cursor at cell ([x], [y]), easing from where it is drawn.
-  ///
-  /// The start is the current drawn position, not the previous target, so
-  /// a move in the middle of a glide carries on instead of snapping back.
-  void _moveGlideTo(double x, double y) {
-    if (_hasGlidePosition && _glideToX == x && _glideToY == y) return;
-
-    final fromX = _hasGlidePosition ? _glideX : x;
-    final fromY = _hasGlidePosition ? _glideY : y;
-    _glideFromX = fromX;
-    _glideFromY = fromY;
-    _glideToX = x;
-    _glideToY = y;
-    _glideX = fromX;
-    _glideY = fromY;
-    _glideProgress = 0;
-    _hasGlidePosition = true;
-
-    final animate =
-        _cursorGlide &&
-        _cursorGlideDuration > Duration.zero &&
-        _blinkEnabled &&
-        attached &&
-        (fromX != x || fromY != y);
-    if (!animate) {
-      _finishGlide(repaint: false);
-      return;
-    }
-    _startGlideTicker();
-  }
-
-  void _startGlideTicker() {
-    final ticker = _glideTicker ??= Ticker(
-      _onGlideTick,
-      debugLabel: 'terminal cursor glide',
-    );
-    // Restarting resets the elapsed time, so every move gets a full
-    // duration from the position the last frame drew.
-    ticker
-      ..stop()
-      ..start();
+  /// Sends the cursor to [cell], gliding from where it is drawn so that a move
+  /// in the middle of a glide carries on. With [jump], or coming into view, it
+  /// is there at once.
+  void _aimCursor(Offset? cell, {required bool jump}) {
+    final from = _glideAt;
+    if (from != null && cell == _glideTo && !jump) return;
+    _glideTicker?.stop();
+    _glideAt = cell;
+    if (cell == null) return;
+    _glideTo = cell;
+    if (from == null || jump || !_cursorGlide || !_blinkEnabled) return;
+    if (_cursorGlideDuration <= Duration.zero) return;
+    _glideAt = _glideFrom = from;
+    (_glideTicker ??= Ticker(_onGlideTick, debugLabel: 'cursor glide')).start();
   }
 
   void _onGlideTick(Duration elapsed) {
-    final total = _cursorGlideDuration.inMicroseconds;
-    final t = total <= 0 ? 1.0 : elapsed.inMicroseconds / total;
+    final t = elapsed.inMicroseconds / _cursorGlideDuration.inMicroseconds;
     if (t >= 1) {
-      _finishGlide();
-      return;
+      _landCursor();
+    } else {
+      // Smoothstep: no speed at either end.
+      _glideAt = Offset.lerp(_glideFrom, _glideTo, t * t * (3 - 2 * t));
     }
-    _glideProgress = _ease(t);
-    _glideX = _glideFromX + (_glideToX - _glideFromX) * _glideProgress;
-    _glideY = _glideFromY + (_glideToY - _glideFromY) * _glideProgress;
     markNeedsPaint();
   }
 
-  /// Lands the cursor on its target and stops the ticker.
-  ///
-  /// [repaint] is false when the caller is painting, or when the current
-  /// frame already draws the landed position.
-  void _finishGlide({bool repaint = true}) {
+  /// Ends a glide with the cursor on its cell.
+  void _landCursor() {
     _glideTicker?.stop();
-    _glideProgress = 1;
-    _glideX = _glideToX;
-    _glideY = _glideToY;
-    if (repaint && attached) markNeedsPaint();
+    if (_glideAt != null) _glideAt = _glideTo;
   }
-
-  void _disposeGlideTicker() {
-    final ticker = _glideTicker;
-    _glideTicker = null;
-    if (ticker != null) {
-      ticker
-        ..stop()
-        ..dispose();
-    }
-  }
-
-  /// Smoothstep: `t²(3−2t)`, with zero velocity at both ends.
-  static double _ease(double t) => t * t * (3 - 2 * t);
 
   void _syncBlink(bool blinking) {
     if (!blinking || !attached) {

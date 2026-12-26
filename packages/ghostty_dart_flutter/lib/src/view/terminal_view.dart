@@ -286,23 +286,22 @@ class VtTerminalView extends StatefulWidget {
   /// Draws the cursor even while the program hides it.
   final bool alwaysShowCursor;
 
-  /// Whether the cursor glides between cells when it moves instead of
-  /// jumping: eased with a smoothstep over [cursorGlideDuration], off by
-  /// default. The glide starts from the cursor's currently drawn position,
-  /// follows the cell while the cursor is hidden (scrolled out, or in the
-  /// "off" half of its blink), and is suppressed while output floods the
-  /// view so flood pacing is unchanged. When the platform asks for reduced
-  /// motion ([MediaQuery.disableAnimationsOf]), the cursor snaps instead.
+  /// Whether the cursor glides to its new cell over [cursorGlideDuration]
+  /// instead of jumping. Off by default: the view paints every frame while a
+  /// glide lasts, and the cursor trails what is typed.
+  ///
+  /// Only the program's moves glide. Scrolling the view takes the cursor
+  /// along with its line, and after a resize it is at its cell at once. It
+  /// also jumps while output floods the view, and always when the platform
+  /// asks for reduced motion ([MediaQuery.disableAnimationsOf]).
   final bool cursorGlide;
 
-  /// How long a cursor glide takes: [defaultCursorGlideDuration] (160 ms)
-  /// unless given. Zero (or a negative duration) snaps the cursor to its
-  /// cell instead of animating.
+  /// How long a cursor glide takes, 160 ms by default. A move in the middle
+  /// of a glide starts another from where the cursor is drawn.
   final Duration cursorGlideDuration;
 
-  /// The width of a bar cursor, as a fraction of a cell width:
-  /// [defaultBarCursorThicknessFraction] (1/8, as in xterm) unless given.
-  /// At least one device pixel wide.
+  /// The width of a bar cursor, as a fraction of a cell width: 1/8 by
+  /// default, as in xterm, and at least one device pixel.
   final double barCursorThicknessFraction;
 
   /// Whether the cursor blinks while the view has the focus; `null`, the

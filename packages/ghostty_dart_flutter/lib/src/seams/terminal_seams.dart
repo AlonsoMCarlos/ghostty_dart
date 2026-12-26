@@ -87,6 +87,10 @@ abstract interface class TerminalFrameSource implements Listenable {
   /// returned every time. Throws [StateError] after disposal.
   RenderState updateFrame({int historyRows = 0});
 
+  /// How many rows the viewport is scrolled back from the bottom, 0 when it
+  /// follows the output.
+  int get scrolledBack;
+
   /// Marks the frame drawn ([RenderState.markClean]). Call it after every
   /// row of [RenderState.dirtyRows] was re-recorded.
   void endFrame();

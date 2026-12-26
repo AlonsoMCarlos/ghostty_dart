@@ -33,6 +33,8 @@ class _CountingSource extends Fake implements TerminalFrameSource {
   }
 
   @override
+  int get scrolledBack => inner.scrolledBack;
+  @override
   void endFrame() => inner.endFrame();
   @override
   List<ViewportHighlight> viewportHighlights({int historyRows = 0}) =>
@@ -725,6 +727,110 @@ void main() {
       await h.rebuild(hideCursor: false, cursorGlide: true);
       expect(h.render.debugPaintedCursor, VtCursorStyle.block);
       expect(h.render.debugCursorCell, const Offset(8, 0));
+      expect(h.render.debugGliding, isFalse);
+    });
+
+    testWidgets('a gliding block leaves the letters in their cells', (
+      tester,
+    ) async {
+      final h = await pumpRenderer(
+        tester,
+        initial: 'x\x1b[1;9H',
+        cursorGlide: true,
+      );
+      await h.write('\x1b[1;1H');
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(h.render.debugCursorCell, const Offset(4, 0));
+
+      final pixels = await h.pixels();
+      final cell = h.geometry.metrics;
+      final width = h.geometry.viewSize.width.round();
+      final colors = {
+        for (var y = 1; y < cell.height.floor() - 1; y++)
+          for (
+            var x = (4 * cell.width).ceil();
+            x < (5 * cell.width).floor();
+            x++
+          )
+            pixels.buffer.asUint32List()[y * width + x],
+      };
+      expect(colors, hasLength(1));
+    });
+
+    testWidgets('stays on its line while the view scrolls', (tester) async {
+      final h = await pumpRenderer(
+        tester,
+        initial: '${List.generate(30, (i) => 'line$i').join('\r\n')}\x1b[2;7H',
+        cursorGlide: true,
+      );
+      expect(h.render.debugCursorCell, const Offset(6, 1));
+
+      h.controller.scrollViewport(const ViewportScroll.delta(-2));
+      await tester.pump();
+      expect(h.render.debugCursorCell, const Offset(6, 3));
+
+      h.controller.scrollViewport(const ViewportScroll.delta(1));
+      await tester.pump();
+      expect(h.render.debugCursorCell, const Offset(6, 2));
+      expect(h.render.debugGliding, isFalse);
+    });
+
+    testWidgets('a glide goes on with its line when the view scrolls', (
+      tester,
+    ) async {
+      final h = await pumpRenderer(
+        tester,
+        rows: 8,
+        initial: '${List.generate(30, (i) => 'line$i').join('\r\n')}\x1b[4;7H',
+        cursorGlide: true,
+      );
+      expect(h.render.debugCursorCell, const Offset(6, 3));
+      await h.write('\x1b[4;3H');
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(h.render.debugCursorCell, const Offset(4, 3));
+
+      h.controller.scrollViewport(const ViewportScroll.delta(-2));
+      await tester.pump();
+      expect(h.render.debugCursorCell, const Offset(4, 5));
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(h.render.debugCursorCell, const Offset(2, 5));
+    });
+
+    testWidgets('is at its cell when it scrolls back into view', (
+      tester,
+    ) async {
+      final h = await pumpRenderer(
+        tester,
+        initial: List.generate(30, (i) => 'line$i').join('\r\n'),
+        cursorGlide: true,
+      );
+      h.controller.scrollViewport(const ViewportScroll.delta(-1));
+      await tester.pump();
+      expect(h.render.debugCursorCell, isNull);
+      h.controller.write('\x1b[2;1H');
+      await tester.pump();
+      expect(h.render.debugCursorCell, const Offset(0, 2));
+      expect(h.render.debugGliding, isFalse);
+    });
+
+    testWidgets('is at its cell after a resize', (tester) async {
+      final h = await pumpRenderer(
+        tester,
+        initial: List.generate(30, (i) => 'line$i').join('\r\n'),
+        cursorGlide: true,
+      );
+      // The taller grid takes three lines back from the scrollback.
+      h.controller.resize(h.controller.cols, 8);
+      await h.rebuild(
+        geometry: TerminalGeometry(
+          metrics: h.geometry.metrics,
+          cols: h.controller.cols,
+          rows: 8,
+          padding: h.geometry.padding,
+        ),
+        cursorGlide: true,
+      );
+      expect(h.render.debugCursorCell, const Offset(6, 7));
       expect(h.render.debugGliding, isFalse);
     });
 

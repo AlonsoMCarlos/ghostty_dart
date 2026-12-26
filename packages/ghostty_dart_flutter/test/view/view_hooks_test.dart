@@ -878,6 +878,43 @@ void main() {
     expect(await blinks(cursorBlink: true), isTrue);
   });
 
+  testWidgets('barCursorThicknessFraction sets the width of a bar cursor', (
+    tester,
+  ) async {
+    setWindow(tester);
+    final h = createViewHarness(tester);
+    Future<double> width(double fraction) async {
+      await tester.pumpWidget(
+        wrapView(
+          VtTerminalView(
+            key: h.viewKey,
+            controller: h.controller,
+            textStyle: viewStyle,
+            autofocus: true,
+            cursorStyle: VtCursorStyle.bar,
+            barCursorThicknessFraction: fraction,
+          ),
+        ),
+      );
+      await tester.pump();
+      final cell = h.render.geometry.metrics;
+      late double drawn;
+      expect(
+        h.render,
+        paints..something((method, arguments) {
+          if (method != #drawRect) return false;
+          final rect = arguments[0] as Rect;
+          drawn = rect.width / cell.width;
+          return rect.height == cell.height;
+        }),
+      );
+      return drawn;
+    }
+
+    expect(await width(1 / 2), closeTo(1 / 2, 0.1));
+    expect(await width(1), closeTo(1, 0.1));
+  });
+
   testWidgets('cursorGlide snaps when animations are disabled', (tester) async {
     setWindow(tester);
     final h = createViewHarness(tester);
