@@ -139,7 +139,12 @@ final class TouchTest: XCTestCase {
     on(try settled().at(10, 6)).tap()
     _ = try until("the keyboard") { $0.keyboard > 0 }
     _ = try settled()
-    app.keyboards.keys["delete"].press(forDuration: 2)
+    let delete = app.keyboards.keys["delete"]
+    // The simulator can deliver the first key up to two seconds late, and
+    // nothing repeats until then.
+    delete.tap()
+    _ = try until("Backspace") { $0.typed == "\u{7f}" }
+    delete.press(forDuration: 2)
     let now = try settled()
     // iOS repeats it after 500 ms and then every 100 ms: 16 in two seconds.
     XCTAssertGreaterThan(now.typed.count, 5, "at \(now.typedAt) ms")
