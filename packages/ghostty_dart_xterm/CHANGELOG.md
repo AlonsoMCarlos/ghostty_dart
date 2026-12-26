@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.7](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_xterm-v0.1.6...ghostty_dart_xterm-v0.1.7) (2026-12-26)
+
+
+### Documentation
+
+* **ghostty_dart_xterm:** publish the migration guides as topics ([5a8354c](https://github.com/AlonsoMCarlos/ghostty_dart/commit/5a8354c71150f280b06c67faeae76828b1b2af2f))
+
 ## [0.1.6](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart_xterm-v0.1.5...ghostty_dart_xterm-v0.1.6) (2026-12-25)
 
 
