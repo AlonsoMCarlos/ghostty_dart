@@ -6,8 +6,9 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 
 import '../../seams/terminal_seams.dart';
 
-/// The default shortcut map for [platform] (ADR 0011, Input). Never
-/// exported.
+/// The default shortcut map for [platform] (ADR 0011, Input).
+///
+/// Never exported.
 ///
 /// It never takes a key the shell needs: Ctrl+V (literal next) and Ctrl+A
 /// (start of line) reach the program.
@@ -51,13 +52,15 @@ Map<ShortcutActivator, Intent> defaultTerminalShortcuts(
 };
 
 /// Asked before pasting text that could run commands by itself (it holds a
-/// newline and the program did not enable bracketed paste). Return `true`
-/// to paste it anyway. Never exported (the view decides whether to expose
-/// it).
+/// newline and the program did not enable bracketed paste).
+///
+/// Return `true` to paste it anyway. Never exported (the view decides whether
+/// to expose it).
 typedef UnsafePasteCallback = Future<bool> Function(String text);
 
-/// Copies the selection if there is one; otherwise the key reaches the
-/// program. Never exported.
+/// Copies the selection if there is one; otherwise the key reaches the program.
+///
+/// Never exported.
 class CopyIfSelectedIntent extends Intent {
   /// The intent of Ctrl+Insert in the default map.
   const CopyIfSelectedIntent();
@@ -69,9 +72,10 @@ Future<void> _copy(TerminalTextSink text) async {
   await Clipboard.setData(ClipboardData(text: selected));
 }
 
-/// Copies the terminal's selection to the clipboard. Always enabled: with
-/// nothing selected it does nothing and still consumes the key. Never
-/// exported.
+/// Copies the terminal's selection to the clipboard.
+///
+/// Always enabled: with nothing selected it does nothing and still consumes the
+/// key. Never exported.
 class TerminalCopyAction extends Action<CopySelectionTextIntent> {
   /// Copies [text]'s selection.
   TerminalCopyAction(this.text);
@@ -87,10 +91,11 @@ class TerminalCopyAction extends Action<CopySelectionTextIntent> {
   Future<void> invoke(CopySelectionTextIntent intent) => _copy(text);
 }
 
-/// [CopyIfSelectedIntent]'s action: disabled while nothing is selected, so
-/// the key falls through to the program. Copies through
-/// [CopySelectionTextIntent], so an app that replaces that action gets this
-/// key too. Never exported.
+/// [CopyIfSelectedIntent]'s action: disabled while nothing is selected, so the
+/// key falls through to the program.
+///
+/// Copies through [CopySelectionTextIntent], so an app that replaces that
+/// action gets this key too. Never exported.
 class TerminalCopyIfSelectedAction extends ContextAction<CopyIfSelectedIntent> {
   /// Copies [text]'s selection, if any.
   TerminalCopyIfSelectedAction(this.text);
@@ -107,7 +112,9 @@ class TerminalCopyIfSelectedAction extends ContextAction<CopyIfSelectedIntent> {
       Actions.invoke(context!, CopySelectionTextIntent.copy);
 }
 
-/// Keeps a paste in order with the keys typed around it. Never exported.
+/// Keeps a paste in order with the keys typed around it.
+///
+/// Never exported.
 ///
 /// [hold] reserves the paste's place in the input order before the
 /// clipboard is read (asynchronously); [release] delivers the paste there
@@ -120,7 +127,9 @@ abstract interface class PasteSequencer {
   void release(Object token, VoidCallback? send);
 }
 
-/// Pastes the clipboard's text into the terminal. Never exported.
+/// Pastes the clipboard's text into the terminal.
+///
+/// Never exported.
 ///
 /// Text the terminal rejects as unsafe is pasted only if [onUnsafePaste]
 /// says so; without it, it is not pasted (Ghostty's

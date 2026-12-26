@@ -14,6 +14,8 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 /// handle the key as usual; return a string to consume the key and send
 /// that string to the program instead (an empty string sends nothing and
 /// leaves the key to the rest of the app).
+///
+/// {@category keyboard-and-text-input}
 typedef VtTerminalKeyHook =
     String? Function(KeyEvent event, KeyModifiers modifiers);
 
@@ -22,11 +24,16 @@ typedef VtTerminalKeyHook =
 ///
 /// Return `null` to send [text] unchanged, or the string to send instead
 /// (empty: send nothing).
+///
+/// {@category keyboard-and-text-input}
 typedef VtTerminalTextHook = String? Function(String text);
 
 /// Decides whether a mouse event is reported to the program (see
-/// [VtTerminalView.mouseReportFilter]). Return `false` to handle it as if
-/// the program did not track the mouse.
+/// [VtTerminalView.mouseReportFilter]).
+///
+/// Return `false` to handle it as if the program did not track the mouse.
+///
+/// {@category touch-mouse-and-scrolling}
 typedef VtTerminalMouseFilter = bool Function(VtMouseEvent event);
 
 /// Called for a mouse event about to be reported, before the view encodes
@@ -35,11 +42,15 @@ typedef VtTerminalMouseFilter = bool Function(VtMouseEvent event);
 /// [cell] is the viewport cell under the pointer. Return `null` to encode
 /// and send [event] as usual, or the string to send instead (empty: send
 /// nothing).
+///
+/// {@category touch-mouse-and-scrolling}
 typedef VtTerminalMouseHook =
     String? Function(VtMouseEvent event, GridPoint cell);
 
 /// Where a scroll over the terminal is (see
 /// [VtTerminalView.onTerminalScroll]).
+///
+/// {@category touch-mouse-and-scrolling}
 enum VtTerminalScrollPhase {
   /// A finger, a stylus or a trackpad began to scroll; no rows yet.
   start,
@@ -56,6 +67,8 @@ enum VtTerminalScrollPhase {
 
 /// One step of a scroll over the terminal (see
 /// [VtTerminalView.onTerminalScroll]).
+///
+/// {@category touch-mouse-and-scrolling}
 @immutable
 final class VtTerminalScrollEvent {
   /// A step of [rows] rows at [cell].
@@ -92,6 +105,9 @@ final class VtTerminalScrollEvent {
 }
 
 /// Called with every step of a scroll before it does anything (see
-/// [VtTerminalView.onTerminalScroll]). Return `true` to consume it: its
-/// rows then go nowhere.
+/// [VtTerminalView.onTerminalScroll]).
+///
+/// Return `true` to consume it: its rows then go nowhere.
+///
+/// {@category touch-mouse-and-scrolling}
 typedef VtTerminalScrollHook = bool Function(VtTerminalScrollEvent event);

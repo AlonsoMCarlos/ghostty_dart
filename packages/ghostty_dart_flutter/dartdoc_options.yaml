@@ -1,0 +1,42 @@
+# The guides of doc/, as topics of the API docs. dartdoc shows a topic only when
+# a public member names it with `{@category <id>}`; the id is also its URL:
+# topics/<id>-topic.html.
+dartdoc:
+  categories:
+    getting-started:
+      markdown: doc/getting_started.md
+      displayName: Getting started
+    connecting-a-program:
+      markdown: doc/connecting_a_program.md
+      displayName: Connecting a program
+    appearance:
+      markdown: doc/appearance.md
+      displayName: Appearance
+    keyboard-and-text-input:
+      markdown: doc/keyboard_and_text_input.md
+      displayName: Keyboard and text input
+    touch-mouse-and-scrolling:
+      markdown: doc/touch_mouse_and_scrolling.md
+      displayName: Touch, mouse and scrolling
+    selection-and-clipboard:
+      markdown: doc/selection_and_clipboard.md
+      displayName: Selection and clipboard
+    size-and-layout:
+      markdown: doc/size_and_layout.md
+      displayName: Size and layout
+    images:
+      markdown: doc/images.md
+      displayName: Images
+    performance:
+      markdown: doc/performance.md
+      displayName: Performance
+  categoryOrder:
+    - getting-started
+    - connecting-a-program
+    - appearance
+    - keyboard-and-text-input
+    - touch-mouse-and-scrolling
+    - selection-and-clipboard
+    - size-and-layout
+    - images
+    - performance

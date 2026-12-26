@@ -6,9 +6,11 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 
 import '../controller/terminal_controller.dart';
 
-/// The accessibility layer of the view (ADR 0011, "Accessibility (v1)"):
-/// one semantics node whose value is the visible text, plus optional
-/// announcements of new output. Never exported.
+/// The accessibility layer of the view (ADR 0011, "Accessibility (v1)"): one
+/// semantics node whose value is the visible text, plus optional announcements
+/// of new output.
+///
+/// Never exported.
 ///
 /// Nothing is computed while the platform has no accessibility service
 /// running ([SemanticsBinding.semanticsEnabled] is false): the widget does
@@ -207,8 +209,10 @@ class _TerminalSemanticsState extends State<TerminalSemantics> {
   }
 }
 
-/// The viewport's rows of [controller]'s terminal as plain text, one
-/// string per row, trailing blanks trimmed. Never exported.
+/// The viewport's rows of [controller]'s terminal as plain text, one string per
+/// row, trailing blanks trimmed.
+///
+/// Never exported.
 @visibleForTesting
 List<String> visibleLines(
   VtTerminalController controller,
@@ -232,8 +236,10 @@ List<String> visibleLines(
   return lines;
 }
 
-/// The lines of [after] that are new compared with [before], two
-/// snapshots of the viewport, joined with newlines. Never exported.
+/// The lines of [after] that are new compared with [before], two snapshots of
+/// the viewport, joined with newlines.
+///
+/// Never exported.
 ///
 /// Output usually scrolls the screen up: [after] is [before] moved up by
 /// some rows, with new rows at the bottom and the cursor row changed. The

@@ -49,6 +49,8 @@ import 'inflate_filter_web.dart'
 /// header implies, aborting as soon as it would grow past it. Any failure,
 /// including an unexpected internal error, returns `null`; this function
 /// never throws.
+///
+/// {@category images}
 RgbaImage? decodeVtPng(Uint8List png) {
   try {
     return _decode(png);

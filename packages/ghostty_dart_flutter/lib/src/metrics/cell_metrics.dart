@@ -21,10 +21,13 @@ import 'package:flutter/painting.dart';
 /// );
 /// final cols = (constraints.maxWidth / metrics.width).floor();
 /// ```
+///
+/// {@category appearance}
 @immutable
 final class VtCellMetrics {
-  /// Creates metrics from already aligned values. Prefer [aligned] or
-  /// [measure], which do the alignment.
+  /// Creates metrics from already aligned values.
+  ///
+  /// Prefer [aligned] or [measure], which do the alignment.
   ///
   /// [width] and [height] must be positive and [devicePixelRatio] greater
   /// than zero.

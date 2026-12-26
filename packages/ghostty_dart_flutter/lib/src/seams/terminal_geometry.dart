@@ -6,9 +6,10 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 
 import '../metrics/cell_metrics.dart';
 
-/// Where the grid sits in the view: cell metrics, grid size and padding,
-/// and the conversions every part of the view shares (ADR 0011). Never
-/// exported.
+/// Where the grid sits in the view: cell metrics, grid size and padding, and
+/// the conversions every part of the view shares (ADR 0011).
+///
+/// Never exported.
 ///
 /// Two coordinate spaces:
 /// - **local**: logical pixels from the top-left of the view (what Flutter
@@ -21,10 +22,12 @@ import '../metrics/cell_metrics.dart';
 /// device pixel and painted cells match the encoders' cells exactly.
 @immutable
 final class TerminalGeometry {
-  /// A grid of [cols] × [rows] cells of [metrics], inset by [padding]
-  /// (snapped to device pixels), in a view of [viewSize] (the grid plus the
-  /// padding when omitted). In a taller view the grid moves down to leave
-  /// room for as many of the [scrollbackRows] as fit above it.
+  /// A grid of [cols] × [rows] cells of [metrics], inset by [padding] (snapped
+  /// to device pixels), in a view of [viewSize] (the grid plus the padding when
+  /// omitted).
+  ///
+  /// In a taller view the grid moves down to leave room for as many of the
+  /// [scrollbackRows] as fit above it.
   TerminalGeometry({
     required this.metrics,
     required this.cols,

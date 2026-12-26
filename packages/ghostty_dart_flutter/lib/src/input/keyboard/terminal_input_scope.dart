@@ -16,10 +16,11 @@ import 'key_event_mapper.dart';
 import 'physical_key_map.dart';
 import 'terminal_shortcuts.dart';
 
-/// Keyboard and text input for the view (ADR 0011): hardware keys through
-/// the key encoder, the IME and soft keyboards through a delta text input
-/// client, shortcuts that never steal shell keys, and the IME composing
-/// overlay. Never exported.
+/// Keyboard and text input for the view (ADR 0011): hardware keys through the
+/// key encoder, the IME and soft keyboards through a delta text input client,
+/// shortcuts that never steal shell keys, and the IME composing overlay.
+///
+/// Never exported.
 ///
 /// **Who handles a key.** For each key event, in order:
 /// 1. [onKeyEvent]; anything but [KeyEventResult.ignored] is final.
@@ -112,9 +113,10 @@ class TerminalInputScope extends StatefulWidget {
   /// Whether to use hardware keys only (no text input connection).
   final bool hardwareKeyboardOnly;
 
-  /// The shortcut map, replacing the default policy (which never takes
-  /// Ctrl+V or Ctrl+A from the shell). `null` uses the default. The xterm
-  /// adapter passes xterm's map here.
+  /// The shortcut map, replacing the default policy (which never takes Ctrl+V
+  /// or Ctrl+A from the shell).
+  ///
+  /// `null` uses the default. The xterm adapter passes xterm's map here.
   final Map<ShortcutActivator, Intent>? shortcuts;
 
   /// Sees every key event before the terminal does; returning
@@ -125,9 +127,10 @@ class TerminalInputScope extends StatefulWidget {
   /// The grid font, for drawing IME composing text in place.
   final TextStyle? textStyle;
 
-  /// Called with `true` when IME composing starts and `false` when it
-  /// ends, so the view can hide the renderer's cursor meanwhile. Not called
-  /// while the scope is disposed.
+  /// Called with `true` when IME composing starts and `false` when it ends, so
+  /// the view can hide the renderer's cursor meanwhile.
+  ///
+  /// Not called while the scope is disposed.
   final ValueChanged<bool>? onComposingChanged;
 
   /// The soft keyboard type (`VtTerminalView.keyboardType`).
@@ -149,20 +152,23 @@ class TerminalInputScope extends StatefulWidget {
   /// [textStyle]'s background colour still applies).
   final Color? composingBackgroundColor;
 
-  /// Reads the fill behind the IME composing text when the preedit is
-  /// drawn, and again on every [text] notification while composing, so a
-  /// theme or OSC 11 change shows at once. Wins over
-  /// [composingBackgroundColor] when it returns a colour.
+  /// Reads the fill behind the IME composing text when the preedit is drawn,
+  /// and again on every [text] notification while composing, so a theme or OSC
+  /// 11 change shows at once.
+  ///
+  /// Wins over [composingBackgroundColor] when it returns a colour.
   final ValueGetter<Color?>? composingBackground;
 
-  /// The program's Kitty keyboard flags, read on every key. `null` reads
-  /// them from [keys] when it is also a [TerminalPointerSink] (as the
-  /// controller's seams are), else assumes none.
+  /// The program's Kitty keyboard flags, read on every key.
+  ///
+  /// `null` reads them from [keys] when it is also a [TerminalPointerSink] (as
+  /// the controller's seams are), else assumes none.
   final ValueGetter<KittyKeyboardFlags>? kittyKeyboardFlags;
 
   /// Which Option keys act as Alt on macOS and iOS
-  /// (`VtTerminalController.macosOptionAsAlt`). `null` means
-  /// [OptionAsAlt.none]: Option composes characters.
+  /// (`VtTerminalController.macosOptionAsAlt`).
+  ///
+  /// `null` means [OptionAsAlt.none]: Option composes characters.
   final ValueGetter<OptionAsAlt>? macosOptionAsAlt;
 
   /// Sees each key press or repeat before it is encoded or left to the
@@ -179,8 +185,10 @@ class TerminalInputScope extends StatefulWidget {
   State<TerminalInputScope> createState() => TerminalInputScopeState();
 }
 
-/// The state of a [TerminalInputScope]; the view uses [requestKeyboard]
-/// and [closeKeyboard]. Never exported.
+/// The state of a [TerminalInputScope]; the view uses [requestKeyboard] and
+/// [closeKeyboard].
+///
+/// Never exported.
 class TerminalInputScopeState extends State<TerminalInputScope>
     implements PasteSequencer {
   late TerminalTextInput _textInput = _createTextInput();
@@ -248,9 +256,11 @@ class TerminalInputScopeState extends State<TerminalInputScope>
   /// `hasInputConnection`).
   bool get hasTextInputConnection => _textInput.isAttached;
 
-  /// Shows the soft keyboard: focuses the view and opens (or re-shows) the
-  /// text input connection. Does nothing for [TerminalInputScope.readOnly]
-  /// or [TerminalInputScope.hardwareKeyboardOnly] views beyond focusing.
+  /// Shows the soft keyboard: focuses the view and opens (or re-shows) the text
+  /// input connection.
+  ///
+  /// Does nothing for [TerminalInputScope.readOnly] or
+  /// [TerminalInputScope.hardwareKeyboardOnly] views beyond focusing.
   void requestKeyboard() {
     _keyboardClosed = false;
     if (!widget.focusNode.hasFocus) {

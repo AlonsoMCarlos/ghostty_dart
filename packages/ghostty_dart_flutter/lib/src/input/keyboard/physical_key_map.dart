@@ -10,9 +10,11 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 VtKey vtKeyForPhysicalKey(PhysicalKeyboardKey key) =>
     physicalKeyToVtKey[key] ?? VtKey.unidentified;
 
-/// The static table behind [vtKeyForPhysicalKey]: every [VtKey] whose W3C
-/// name Flutter also has. Unmodifiable (`const` is impossible because
-/// [PhysicalKeyboardKey] overrides `==`). Never exported.
+/// The static table behind [vtKeyForPhysicalKey]: every [VtKey] whose W3C name
+/// Flutter also has.
+///
+/// Unmodifiable (`const` is impossible because [PhysicalKeyboardKey] overrides
+/// `==`). Never exported.
 ///
 /// Flutter has no physical key for `NumpadSeparator`, the navigation
 /// variants of the numpad (`NumpadUp` ... `NumpadPageDown`, which W3C
@@ -246,6 +248,8 @@ final Map<LogicalKeyboardKey, VtKey> logicalKeyToVtKey = Map.unmodifiable({
   LogicalKeyboardKey.f24: VtKey.f24,
 });
 
-/// The libghostty-vt key for [key] when the physical key has no USB HID
-/// usage, else `null`. Never exported.
+/// The libghostty-vt key for [key] when the physical key has no USB HID usage,
+/// else `null`.
+///
+/// Never exported.
 VtKey? vtKeyForLogicalKey(LogicalKeyboardKey key) => logicalKeyToVtKey[key];

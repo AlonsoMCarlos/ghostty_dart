@@ -9,10 +9,11 @@ import '../seams/terminal_seams.dart';
 /// and how many went to the program (as wheel reports or arrows).
 typedef ScrollResult = ({bool consumed, int toProgram});
 
-/// Decides where a scroll of whole rows goes: wheel reports to the
-/// program, alternate-scroll arrows, or the viewport. Shared by the
-/// pointer layer and the scrollbar so the wheel and the trackpad act the
-/// same over both (ADR 0011). Never exported.
+/// Decides where a scroll of whole rows goes: wheel reports to the program,
+/// alternate-scroll arrows, or the viewport.
+///
+/// Shared by the pointer layer and the scrollbar so the wheel and the trackpad
+/// act the same over both (ADR 0011). Never exported.
 ///
 /// Follows Ghostty's `scrollCallback` (`src/Surface.zig` at tag
 /// `vt-1.0.0`):
@@ -36,11 +37,12 @@ typedef ScrollResult = ({bool consumed, int toProgram});
 ///
 /// [hook] sees the rows before all of this, and may consume them.
 final class TerminalScrollRouter {
-  /// A router over [viewport]. Without [pointer] every scroll moves the
-  /// viewport (there are no modes to read). [text] carries the raw
-  /// alternate-scroll sequences; without it the arrows go through
-  /// [keys] (the key encoder, which differs from Ghostty under the Kitty
-  /// keyboard protocol), and without either they are dropped.
+  /// A router over [viewport].
+  ///
+  /// Without [pointer] every scroll moves the viewport (there are no modes to
+  /// read). [text] carries the raw alternate-scroll sequences; without it the
+  /// arrows go through [keys] (the key encoder, which differs from Ghostty
+  /// under the Kitty keyboard protocol), and without either they are dropped.
   const TerminalScrollRouter({
     required this.viewport,
     this.pointer,
@@ -68,10 +70,11 @@ final class TerminalScrollRouter {
   /// The app's `VtTerminalView.onTerminalScroll`.
   final VtTerminalScrollHook? hook;
 
-  /// Whether a scroll would do anything now: the viewport has scrollback,
-  /// the program gets the rows, or the app has a [hook]. Touch and trackpad
-  /// drags only claim the pointer then, so an enclosing scrollable keeps
-  /// working over a terminal with nothing to scroll.
+  /// Whether a scroll would do anything now: the viewport has scrollback, the
+  /// program gets the rows, or the app has a [hook].
+  ///
+  /// Touch and trackpad drags only claim the pointer then, so an enclosing
+  /// scrollable keeps working over a terminal with nothing to scroll.
   bool get canScroll {
     if (viewport.isDisposed) return false;
     if (hook != null) return true;
@@ -93,11 +96,12 @@ final class TerminalScrollRouter {
   static bool _isTracked(TerminalPointerSink pointer, KeyModifiers modifiers) =>
       modifiers.hasShift ? pointer.tracksShiftedMouse : pointer.isMouseTracking;
 
-  /// Scrolls by [rows] (positive is down, towards newer output) and
-  /// [cols] (positive is right; only ever reported). [surface] is the
-  /// pointer in surface (device) pixels, for reports, and [cell] the
-  /// viewport cell under it, for [MouseReports.send]. [phase] and [kind] are
-  /// for [hook]. Of the rows that go to the program, only the first
+  /// Scrolls by [rows] (positive is down, towards newer output) and [cols]
+  /// (positive is right; only ever reported).
+  ///
+  /// [surface] is the pointer in surface (device) pixels, for reports, and
+  /// [cell] the viewport cell under it, for [MouseReports.send]. [phase] and
+  /// [kind] are for [hook]. Of the rows that go to the program, only the first
   /// [programLimit] do.
   ScrollResult scroll(
     int rows, {

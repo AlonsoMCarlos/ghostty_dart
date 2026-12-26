@@ -10,9 +10,10 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 import '../seams/terminal_geometry.dart';
 import '../seams/terminal_seams.dart';
 
-/// The handles at both ends of a selection made by touch (ADR 0011). Drag
-/// one to move its end; past the top or the bottom of the grid the viewport
-/// scrolls. Never exported.
+/// The handles at both ends of a selection made by touch (ADR 0011).
+///
+/// Drag one to move its end; past the top or the bottom of the grid the
+/// viewport scrolls. Never exported.
 ///
 /// They are children of the view, not of an `Overlay`, so they need no
 /// ancestor, and scale and move with it. A handle that would hang out of the
@@ -45,8 +46,9 @@ class TerminalSelectionHandles extends StatefulWidget {
   /// Where the cells are.
   final TerminalGeometry geometry;
 
-  /// Whether the selection was made by touch. Set to `false` here once
-  /// nothing is selected.
+  /// Whether the selection was made by touch.
+  ///
+  /// Set to `false` here once nothing is selected.
   final ValueNotifier<bool> active;
 
   /// The look of the handles; `null` for drops in the cursor's colour.

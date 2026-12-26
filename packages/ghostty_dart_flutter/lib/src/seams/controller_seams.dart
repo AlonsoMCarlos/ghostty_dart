@@ -14,8 +14,9 @@ import '../view/flood_pacing.dart';
 import 'terminal_geometry.dart';
 import 'terminal_seams.dart';
 
-/// Implements every seam on top of one [VtTerminalController]. The view
-/// creates one per controller and hands it to the renderer, the input
+/// Implements every seam on top of one [VtTerminalController].
+///
+/// The view creates one per controller and hands it to the renderer, the input
 /// layers and the scrollbar. Never exported.
 ///
 /// After the controller is disposed, the sinks are no-ops (see the
@@ -59,9 +60,11 @@ final class ControllerSeams
   /// before.
   VtFloodPacing floodPacing = VtFloodPacing.smooth;
 
-  /// The display's refresh rate in Hz (`FlutterView.display.refreshRate`);
-  /// the view sets it on every build. Values the platform reports as
-  /// unknown (0) or implausible count as 60 Hz ([vsyncPeriod]).
+  /// The display's refresh rate in Hz (`FlutterView.display.refreshRate`); the
+  /// view sets it on every build.
+  ///
+  /// Values the platform reports as unknown (0) or implausible count as 60 Hz
+  /// ([vsyncPeriod]).
   double refreshRate = 60;
 
   /// The time between two vsyncs at [refreshRate] Hz: 60 Hz when the
@@ -74,10 +77,11 @@ final class ControllerSeams
   }
 
   /// How many vsyncs a flood frame waits after the previous frame under
-  /// [pacing] on a display of [refreshRate] Hz: the refresh rate divided
-  /// by [VtFloodPacing.maxFramesPerSecond], rounded, at least one. For
-  /// [VtFloodPacing.smooth] and [VtFloodPacing.balanced]: 1 and 2 at
-  /// 60 Hz, 2 and 4 at 120 Hz, 2 and 5 at 144 Hz.
+  /// [pacing] on a display of [refreshRate] Hz: the refresh rate divided by
+  /// [VtFloodPacing.maxFramesPerSecond], rounded, at least one.
+  ///
+  /// For [VtFloodPacing.smooth] and [VtFloodPacing.balanced]: 1 and 2 at 60 Hz,
+  /// 2 and 4 at 120 Hz, 2 and 5 at 144 Hz.
   static int floodVsyncs(VtFloodPacing pacing, double refreshRate) {
     final hz = 1e6 / vsyncPeriod(refreshRate).inMicroseconds;
     return math.max(1, (hz / pacing.maxFramesPerSecond).round());
@@ -274,10 +278,11 @@ final class ControllerSeams
     );
   }
 
-  /// Gives up reading frames, so another seams object (a new view of the
-  /// same controller) may. The view calls it when it leaves the tree
-  /// (deactivate) and when it is disposed; its next paint, if any, takes
-  /// ownership again.
+  /// Gives up reading frames, so another seams object (a new view of the same
+  /// controller) may.
+  ///
+  /// The view calls it when it leaves the tree (deactivate) and when it is
+  /// disposed; its next paint, if any, takes ownership again.
   void release() {
     _cancelFlood();
     if (!isDisposed && identical(_internals.frameOwner, this)) {

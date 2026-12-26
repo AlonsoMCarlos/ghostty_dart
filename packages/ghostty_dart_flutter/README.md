@@ -65,7 +65,7 @@ The controller is pty-agnostic: write the program's output into it, and
 send what it emits (`onOutput`) to the program's input.
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:ghostty_dart_flutter/ghostty_dart_flutter.dart';
 
 final controller = VtTerminalController(
@@ -252,6 +252,16 @@ libghostty-vt.
 
 ## Documentation
 
+- Guides:
+  - [Getting started](https://pub.dev/documentation/ghostty_dart_flutter/latest/topics/getting-started-topic.html): install, fonts, a first terminal
+  - [Connecting a program](https://pub.dev/documentation/ghostty_dart_flutter/latest/topics/connecting-a-program-topic.html): a shell, SSH or anything else
+  - [Appearance](https://pub.dev/documentation/ghostty_dart_flutter/latest/topics/appearance-topic.html): fonts, colours, the cursor, zoom and accessibility
+  - [Keyboard and text input](https://pub.dev/documentation/ghostty_dart_flutter/latest/topics/keyboard-and-text-input-topic.html): shortcuts, soft keyboards, input methods
+  - [Touch, mouse and scrolling](https://pub.dev/documentation/ghostty_dart_flutter/latest/topics/touch-mouse-and-scrolling-topic.html): links, menus, inertia
+  - [Selection and clipboard](https://pub.dev/documentation/ghostty_dart_flutter/latest/topics/selection-and-clipboard-topic.html): copy, safe pastes, search
+  - [Size and layout](https://pub.dev/documentation/ghostty_dart_flutter/latest/topics/size-and-layout-topic.html): fixed grids, the soft keyboard, tabs, popups
+  - [Images](https://pub.dev/documentation/ghostty_dart_flutter/latest/topics/images-topic.html): the Kitty graphics protocol
+  - [Performance](https://pub.dev/documentation/ghostty_dart_flutter/latest/topics/performance-topic.html): fast output and memory
 - [API reference](https://pub.dev/documentation/ghostty_dart_flutter/latest/)
 - [`ghostty_dart`](https://pub.dev/packages/ghostty_dart), for the
   terminal API behind `controller.terminal` and the build hook options

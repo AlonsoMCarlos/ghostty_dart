@@ -11,13 +11,16 @@
 ///   textRendering: VtTextRendering.paragraphs, // opt out of the atlas
 /// )
 /// ```
+///
+/// {@category performance}
 enum VtTextRendering {
-  /// The default: a glyph atlas. Each glyph (character, bold and italic
-  /// faces, and one of 16 luminance levels of its colour) is rasterised
-  /// once into an atlas image, and a row's text is drawn with one
-  /// `Canvas.drawRawAtlas` call, without laying out text. A screen of new
-  /// text costs about a fifth of the UI time of [paragraphs] (benchmark
-  /// of 2026-11-10, `benchmarks/README.md`).
+  /// The default: a glyph atlas.
+  ///
+  /// Each glyph (character, bold and italic faces, and one of 16 luminance
+  /// levels of its colour) is rasterised once into an atlas image, and a row's
+  /// text is drawn with one `Canvas.drawRawAtlas` call, without laying out
+  /// text. A screen of new text costs about a fifth of the UI time of
+  /// [paragraphs] (benchmark of 2026-11-10, `benchmarks/README.md`).
   ///
   /// Glyphs are drawn one by one, without shaping context, and their
   /// coverage is the platform rasteriser's for the nearest of 16

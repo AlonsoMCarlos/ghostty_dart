@@ -91,6 +91,8 @@ import 'terminal_semantics.dart';
 /// it leaves the tree, so a new view of the same controller may paint in
 /// the same frame (an `IndexedStack` after a tab closes, a moved subtree).
 /// For [focusNode], see its docs.
+///
+/// {@category getting-started}
 class VtTerminalView extends StatefulWidget {
   /// Creates a view of [controller].
   const VtTerminalView({
@@ -179,44 +181,53 @@ class VtTerminalView extends StatefulWidget {
     fontSize: 14,
   );
 
-  /// The terminal to show. The view does not dispose it (see "Ownership"
-  /// above).
+  /// The terminal to show.
+  ///
+  /// The view does not dispose it (see "Ownership" above).
   final VtTerminalController controller;
 
-  /// The font of the grid; use a monospace font. Flutter has no portable
-  /// "monospace" family, so pass a font you bundle with your app for the
-  /// same metrics everywhere. It is merged onto [defaultTextStyle]; its
-  /// `height` sets the line height, while colours, `letterSpacing` and
-  /// decorations are ignored (the terminal sets those).
+  /// The font of the grid; use a monospace font.
+  ///
+  /// Flutter has no portable "monospace" family, so pass a font you bundle with
+  /// your app for the same metrics everywhere. It is merged onto
+  /// [defaultTextStyle]; its `height` sets the line height, while colours,
+  /// `letterSpacing` and decorations are ignored (the terminal sets those).
   final TextStyle? textStyle;
 
   /// The space between the view's edges and the grid, filled with the
-  /// terminal's background colour. Snapped to device pixels. (xterm also
-  /// adds the `MediaQuery` padding; wrap the view in a `SafeArea` for
-  /// that.)
+  /// terminal's background colour.
+  ///
+  /// Snapped to device pixels. (xterm also adds the `MediaQuery` padding; wrap
+  /// the view in a `SafeArea` for that.)
   final EdgeInsets padding;
 
-  /// The focus node for keyboard input. When `null` the view creates its
-  /// own and disposes it; a node you pass stays yours to dispose. Swapping
-  /// nodes while the view is focused moves the focus to the new node.
+  /// The focus node for keyboard input.
+  ///
+  /// When `null` the view creates its own and disposes it; a node you pass
+  /// stays yours to dispose. Swapping nodes while the view is focused moves the
+  /// focus to the new node.
   final FocusNode? focusNode;
 
   /// Whether the view requests focus when first built.
   final bool autofocus;
 
-  /// Whether user input is ignored (output is still shown and selection
-  /// and copy still work). Mouse presses, motion and the wheel are not
-  /// reported to the program either. Turning it on in the middle of a drag
-  /// the program tracks drops that drag's release report.
+  /// Whether user input is ignored (output is still shown and selection and
+  /// copy still work).
+  ///
+  /// Mouse presses, motion and the wheel are not reported to the program
+  /// either. Turning it on in the middle of a drag the program tracks drops
+  /// that drag's release report.
   final bool readOnly;
 
   /// Whether to take input from hardware keys only, never opening a soft
   /// keyboard or an IME connection.
   final bool hardwareKeyboardOnly;
 
-  /// The shortcut map, replacing the default one. `null` uses the default,
-  /// which never takes Ctrl+V or Ctrl+A from the shell: copy and paste are
-  /// Ctrl+Shift+C/V and Ctrl/Shift+Insert, or Cmd+C/V on Apple platforms.
+  /// The shortcut map, replacing the default one.
+  ///
+  /// `null` uses the default, which never takes Ctrl+V or Ctrl+A from the
+  /// shell: copy and paste are Ctrl+Shift+C/V and Ctrl/Shift+Insert, or Cmd+C/V
+  /// on Apple platforms.
   final Map<ShortcutActivator, Intent>? shortcuts;
 
   /// Sees every key event before the terminal does; return
@@ -228,9 +239,10 @@ class VtTerminalView extends StatefulWidget {
   final TextScaler? textScaler;
 
   /// The scale an ancestor (an [InteractiveViewer], a [Transform]) shows this
-  /// view at, so its text is drawn sharp at that size. It changes neither the
-  /// grid nor the size of the view: it only says at what size glyphs are
-  /// rasterised.
+  /// view at, so its text is drawn sharp at that size.
+  ///
+  /// It changes neither the grid nor the size of the view: it only says at what
+  /// size glyphs are rasterised.
   ///
   /// A new value rasterises the visible glyphs again, so set it when a pinch
   /// ends rather than while it moves:
@@ -246,14 +258,15 @@ class VtTerminalView extends StatefulWidget {
   /// ```
   final double zoom;
 
-  /// Whether the view resizes the terminal to fit its size. When `false`
-  /// the grid keeps the controller's size (set it with
+  /// Whether the view resizes the terminal to fit its size.
+  ///
+  /// When `false` the grid keeps the controller's size (set it with
   /// [VtTerminalController.resize]) and is drawn from the top-left; with
   /// unbounded constraints the view then sizes itself to the grid.
   final bool autoResize;
 
-  /// Without [autoResize], whether a view taller than the grid shows the
-  /// scrollback above it, instead of leaving that space empty.
+  /// Whether a view taller than the grid shows the scrollback above it, instead
+  /// of leaving that space empty. For a view without [autoResize].
   ///
   /// The grid moves down to make room for as many rows as there are and fit,
   /// the top one cut if need be. That is where a terminal whose cursor is on
@@ -283,12 +296,14 @@ class VtTerminalView extends StatefulWidget {
   /// does (xterm forces a block unless told otherwise).
   final VtCursorStyle? cursorStyle;
 
-  /// Draws the cursor even while the program hides it.
+  /// Whether the cursor is drawn even while the program hides it.
   final bool alwaysShowCursor;
 
   /// Whether the cursor glides to its new cell over [cursorGlideDuration]
-  /// instead of jumping. Off by default: the view paints every frame while a
-  /// glide lasts, and the cursor trails what is typed.
+  /// instead of jumping.
+  ///
+  /// Off by default: the view paints every frame while a glide lasts, and the
+  /// cursor trails what is typed.
   ///
   /// Only the program's moves glide. Scrolling the view takes the cursor
   /// along with its line, and after a resize it is at its cell at once. It
@@ -296,8 +311,10 @@ class VtTerminalView extends StatefulWidget {
   /// asks for reduced motion ([MediaQuery.disableAnimationsOf]).
   final bool cursorGlide;
 
-  /// How long a cursor glide takes, 160 ms by default. A move in the middle
-  /// of a glide starts another from where the cursor is drawn.
+  /// How long a cursor glide takes, 160 ms by default.
+  ///
+  /// A move in the middle of a glide starts another from where the cursor is
+  /// drawn.
   final Duration cursorGlideDuration;
 
   /// The width of a bar cursor, as a fraction of a cell width: 1/8 by
@@ -308,15 +325,17 @@ class VtTerminalView extends StatefulWidget {
   /// default, follows the program.
   final bool? cursorBlink;
 
-  /// The opacity of the default background, from 0 (transparent, the app
-  /// behind shows through) to 1. Cells with their own background colour
-  /// stay opaque.
+  /// The opacity of the default background, from 0 (transparent, the app behind
+  /// shows through) to 1.
+  ///
+  /// Cells with their own background colour stay opaque.
   final double backgroundOpacity;
 
   /// The mouse cursor over text; `null` is the I-beam
-  /// ([SystemMouseCursors.text], xterm's default). The program's own
-  /// pointer shape (OSC 22) and the arrow while it tracks the mouse still
-  /// apply.
+  /// ([SystemMouseCursors.text], xterm's default).
+  ///
+  /// The program's own pointer shape (OSC 22) and the arrow while it tracks the
+  /// mouse still apply.
   final MouseCursor? mouseCursor;
 
   /// The soft keyboard type; `null` picks [TextInputType.text], and on
@@ -329,20 +348,25 @@ class VtTerminalView extends StatefulWidget {
   /// allow them. Some keyboards then hold a word back until it is confirmed.
   final TextInputType? keyboardType;
 
-  /// The soft keyboard's appearance (honoured on iOS). Dark by default, as
-  /// in xterm: terminals are usually dark.
+  /// The soft keyboard's appearance (honoured on iOS).
+  ///
+  /// Dark by default, as in xterm: terminals are usually dark.
   final Brightness keyboardAppearance;
 
-  /// Whether Backspace is detected on soft keyboards that send no key event
-  /// for it (by keeping hidden text in the editing state). On by default
-  /// (xterm: off) because Android soft keyboards, Gboard included, send no
-  /// Backspace key event, so without it Backspace does nothing there.
+  /// Whether Backspace is detected on soft keyboards that send no key event for
+  /// it (by keeping hidden text in the editing state).
+  ///
+  /// On by default (xterm: off) because Android soft keyboards, Gboard
+  /// included, send no Backspace key event, so without it Backspace does
+  /// nothing there.
   final bool deleteDetection;
 
-  /// Asked before pasting text that could run commands by itself (it holds
-  /// a newline and the program did not enable bracketed paste); complete
-  /// with `true` to paste it anyway. Without it, such text is not pasted,
-  /// as Ghostty's paste protection does: show a confirmation dialog here.
+  /// Asked before pasting text that could run commands by itself (it holds a
+  /// newline and the program did not enable bracketed paste); complete with
+  /// `true` to paste it anyway.
+  ///
+  /// Without it, such text is not pasted, as Ghostty's paste protection does:
+  /// show a confirmation dialog here.
   final Future<bool> Function(String text)? onUnsafePaste;
 
   /// A primary click or tap that selected nothing and was not reported to
@@ -360,32 +384,38 @@ class VtTerminalView extends StatefulWidget {
   final void Function(TapUpDetails details, GridPoint cell)? onSecondaryTapUp;
 
   /// A long press of a finger or a stylus, with its details and viewport cell,
-  /// to open a menu, for example. `null`, the default, selects the word under
-  /// it and shows the selection handles.
+  /// to open a menu, for example.
+  ///
+  /// `null`, the default, selects the word under it and shows the selection
+  /// handles.
   final void Function(LongPressStartDetails details, GridPoint cell)?
   onLongPressStart;
 
   /// The label of the view's semantics node.
   final String semanticsLabel;
 
-  /// Whether new output is announced to screen readers, at most twice a
-  /// second; long output is cut at the start, so the newest lines are
-  /// read. Off by default: a busy program would flood the user.
+  /// Whether new output is announced to screen readers, at most twice a second;
+  /// long output is cut at the start, so the newest lines are read.
+  ///
+  /// Off by default: a busy program would flood the user.
   final bool announceOutput;
 
   /// How the grid's text is drawn: from a glyph atlas (the default, much
-  /// cheaper for screens of new text) or as laid-out paragraphs. Choose
-  /// [VtTextRendering.paragraphs] for exact paragraph shaping and
-  /// coverage, or to rule out the atlas while debugging; see
-  /// [VtTextRendering]. Changing it records the screen again.
+  /// cheaper for screens of new text) or as laid-out paragraphs.
+  ///
+  /// Choose [VtTextRendering.paragraphs] for exact paragraph shaping and
+  /// coverage, or to rule out the atlas while debugging; see [VtTextRendering].
+  /// Changing it records the screen again.
   final VtTextRendering textRendering;
 
   /// About how many bytes of rendering caches the view keeps: the cached
-  /// picture of each recently shown row, the glyph atlas images and laid
-  /// out text. Together they stay within this budget, except the pictures
-  /// of the rows on screen and the atlas images they draw, which are
-  /// always kept; laid out text takes at most a quarter of it, and the
-  /// glyph atlas is rebuilt from the screen once it outgrows half of it.
+  /// picture of each recently shown row, the glyph atlas images and laid out
+  /// text.
+  ///
+  /// Together they stay within this budget, except the pictures of the rows on
+  /// screen and the atlas images they draw, which are always kept; laid out
+  /// text takes at most a quarter of it, and the glyph atlas is rebuilt from
+  /// the screen once it outgrows half of it.
   ///
   /// The default, [defaultCacheBudget] (16 MiB), keeps about 1,000 rows of
   /// 200 heavily styled columns with the glyph atlas, enough for a program
@@ -436,17 +466,21 @@ class VtTerminalView extends StatefulWidget {
   /// ```
   final VtTerminalKeyHook? onTerminalKey;
 
-  /// Called with each committed text (IME commits, soft-keyboard input,
-  /// the text of keys left to the platform) just before it is sent, in
-  /// order; not for pastes. Return `null` to send the text, or the string
-  /// to send instead (empty: nothing). A single character typed with
-  /// latched toolbar modifiers is sent as a key and skips this hook.
+  /// Called with each committed text (IME commits, soft-keyboard input, the
+  /// text of keys left to the platform) just before it is sent, in order; not
+  /// for pastes.
+  ///
+  /// Return `null` to send the text, or the string to send instead (empty:
+  /// nothing). A single character typed with latched toolbar modifiers is sent
+  /// as a key and skips this hook.
   final VtTerminalTextHook? onTerminalText;
 
   /// Asked, while the program tracks the mouse and Shift does not bypass it,
-  /// whether to report each mouse press (and touch tap), wheel step and
-  /// motion event; `null` reports them all. Not asked for the release of
-  /// a reported press, so the program never sees a button stuck down.
+  /// whether to report each mouse press (and touch tap), wheel step and motion
+  /// event; `null` reports them all.
+  ///
+  /// Not asked for the release of a reported press, so the program never sees a
+  /// button stuck down.
   ///
   /// - `false` for a press: the whole gesture acts as if the program did
   ///   not track the mouse (it selects, and [onTapUp],
@@ -461,19 +495,22 @@ class VtTerminalView extends StatefulWidget {
   /// for motion with none.
   final VtTerminalMouseFilter? mouseReportFilter;
 
-  /// Called for every mouse report that passed [mouseReportFilter]
-  /// (releases included) instead of encoding it, with the viewport cell
-  /// under the pointer. Return `null` to encode and send the report as
-  /// usual, or the string to send instead (empty: nothing).
+  /// Called for every mouse report that passed [mouseReportFilter] (releases
+  /// included) instead of encoding it, with the viewport cell under the
+  /// pointer.
+  ///
+  /// Return `null` to encode and send the report as usual, or the string to
+  /// send instead (empty: nothing).
   final VtTerminalMouseHook? onTerminalMouse;
 
   /// Called with every scroll by rows before it does anything: a drag of a
-  /// finger, a stylus or a trackpad with its inertia, and the wheel. Return
-  /// `true` to consume the rows (the result does not matter for
-  /// [VtTerminalScrollPhase.start] and [VtTerminalScrollPhase.end]);
-  /// otherwise they go where they always do: wheel reports while the program
-  /// tracks the mouse, arrow keys on the alternate screen with DEC 1007, the
-  /// scrollback elsewhere.
+  /// finger, a stylus or a trackpad with its inertia, and the wheel.
+  ///
+  /// Return `true` to consume the rows (the result does not matter for
+  /// [VtTerminalScrollPhase.start] and [VtTerminalScrollPhase.end]); otherwise
+  /// they go where they always do: wheel reports while the program tracks the
+  /// mouse, arrow keys on the alternate screen with DEC 1007, the scrollback
+  /// elsewhere.
   ///
   /// An app that needs time to decide consumes the rows, adds them up, and
   /// gives them back with [VtTerminalViewState.scrollRows].
@@ -484,10 +521,11 @@ class VtTerminalView extends StatefulWidget {
   /// does not get them.
   final VtTerminalScrollHook? onTerminalScroll;
 
-  /// How a scroll goes on after the finger lifts, applied over the physics
-  /// of the ambient [ScrollConfiguration]; `null` uses those. The content
-  /// never overscrolls. With [NeverScrollableScrollPhysics] drags do not
-  /// scroll at all, and an enclosing scrollable gets them.
+  /// How a scroll goes on after the finger lifts, applied over the physics of
+  /// the ambient [ScrollConfiguration]; `null` uses those.
+  ///
+  /// The content never overscrolls. With [NeverScrollableScrollPhysics] drags
+  /// do not scroll at all, and an enclosing scrollable gets them.
   ///
   /// The inertia stops at a new touch, at either end of the scrollback, when
   /// the user types, and when the scroll would change hands (a program that
@@ -496,26 +534,32 @@ class VtTerminalView extends StatefulWidget {
 
   /// The most rows the inertia of one drag sends to the program as wheel
   /// reports or arrow keys; `null` is one screen (as many as the view has
-  /// rows), and 0 stops with the finger. The scrollback has no limit, and
-  /// neither have rows that [onTerminalScroll] consumes.
+  /// rows), and 0 stops with the finger.
+  ///
+  /// The scrollback has no limit, and neither have rows that [onTerminalScroll]
+  /// consumes.
   final int? maxProgramInertiaRows;
 
   /// The look of the handles that a long press shows at both ends of the
   /// selection, for example `materialTextSelectionControls` or
   /// `cupertinoTextSelectionControls`; `null` draws drops in the cursor's
-  /// colour. [emptyTextSelectionControls] shows none. Only the handles are
-  /// used, not the toolbar.
+  /// colour.
+  ///
+  /// [emptyTextSelectionControls] shows none. Only the handles are used, not
+  /// the toolbar.
   final TextSelectionControls? selectionControls;
 
-  /// The codepoints that end a word when a double click or a long press
-  /// selects one; `null` uses libghostty's default set (whitespace and
-  /// common punctuation). For example `' ()[]{}'.runes.toList()`.
+  /// The codepoints that end a word when a double click or a long press selects
+  /// one; `null` uses libghostty's default set (whitespace and common
+  /// punctuation).
+  ///
+  /// For example `' ()[]{}'.runes.toList()`.
   final List<int>? wordBoundaryCodepoints;
 
-  /// Whether a plain primary drag selects a rectangle (a block of
-  /// columns). When `false` (the default) a drag selects running text,
-  /// and a rectangle still needs Option on Apple platforms or Ctrl+Alt
-  /// elsewhere.
+  /// Whether a plain primary drag selects a rectangle (a block of columns).
+  ///
+  /// When `false` (the default) a drag selects running text, and a rectangle
+  /// still needs Option on Apple platforms or Ctrl+Alt elsewhere.
   final bool rectangleSelection;
 
   @override
@@ -532,6 +576,8 @@ class VtTerminalView extends StatefulWidget {
 /// // VtTerminalView(key: viewKey, controller: controller)
 /// viewKey.currentState?.requestKeyboard();
 /// ```
+///
+/// {@category size-and-layout}
 class VtTerminalViewState extends State<VtTerminalView> {
   final _inputKey = GlobalKey<TerminalInputScopeState>();
   final _pointerKey = GlobalKey<TerminalPointerScopeState>();
@@ -579,8 +625,10 @@ class VtTerminalViewState extends State<VtTerminalView> {
   FocusNode get _focusNode => widget.focusNode ?? _ownFocusNode!;
 
   /// Focuses the view and shows the soft keyboard (opens the text input
-  /// connection). A [VtTerminalView.hardwareKeyboardOnly] or
-  /// [VtTerminalView.readOnly] view only takes the focus.
+  /// connection).
+  ///
+  /// A [VtTerminalView.hardwareKeyboardOnly] or [VtTerminalView.readOnly] view
+  /// only takes the focus.
   void requestKeyboard() {
     final input = _inputKey.currentState;
     if (input == null) {
@@ -590,8 +638,9 @@ class VtTerminalViewState extends State<VtTerminalView> {
     }
   }
 
-  /// Hides the soft keyboard (closes the text input connection). The view
-  /// keeps the focus, so hardware keys still work.
+  /// Hides the soft keyboard (closes the text input connection).
+  ///
+  /// The view keeps the focus, so hardware keys still work.
   void closeKeyboard() => _inputKey.currentState?.closeKeyboard();
 
   /// Whether the text input connection (soft keyboard, IME) is open.
@@ -633,6 +682,7 @@ class VtTerminalViewState extends State<VtTerminalView> {
 
   /// The rectangle of the viewport [cell] in global coordinates, as shown (an
   /// ancestor's scale included); [Rect.zero] while the view is not laid out.
+  ///
   /// A cell outside the grid gives the place it would have there.
   Rect globalCellRect(GridPoint cell) {
     final geometry = _geometry;
@@ -652,12 +702,13 @@ class VtTerminalViewState extends State<VtTerminalView> {
         : MatrixUtils.transformRect(box.getTransformTo(null), local);
   }
 
-  /// Scrolls by [rows] (negative towards older output) as the wheel does
-  /// over the viewport [cell], for rows that
-  /// [VtTerminalView.onTerminalScroll] consumed earlier: they go to the
-  /// program or to the scrollback, whichever it is now, without calling that
-  /// hook again. [modifiers] are the keys held, as in
-  /// [VtTerminalScrollEvent.modifiers]. Does nothing before the first layout.
+  /// Scrolls by [rows] (negative towards older output) as the wheel does over
+  /// the viewport [cell], for rows that [VtTerminalView.onTerminalScroll]
+  /// consumed earlier: they go to the program or to the scrollback, whichever
+  /// it is now, without calling that hook again.
+  ///
+  /// [modifiers] are the keys held, as in [VtTerminalScrollEvent.modifiers].
+  /// Does nothing before the first layout.
   void scrollRows(
     int rows, {
     GridPoint cell = const GridPoint.viewport(0, 0),

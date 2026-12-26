@@ -1,8 +1,10 @@
 import 'package:flutter/widgets.dart';
 
-/// The IME preedit drawn in place at the cursor cell, underlined, in the
-/// grid's font (ADR 0011, Input). It is not part of the terminal: nothing
-/// is sent until the IME commits. Never exported.
+/// The IME preedit drawn in place at the cursor cell, underlined, in the grid's
+/// font (ADR 0011, Input).
+///
+/// It is not part of the terminal: nothing is sent until the IME commits. Never
+/// exported.
 ///
 /// Positioned inside the input layer's `Stack`; it ignores pointers and is
 /// clipped by the view.

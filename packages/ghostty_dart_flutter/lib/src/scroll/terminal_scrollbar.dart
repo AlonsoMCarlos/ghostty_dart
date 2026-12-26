@@ -39,10 +39,12 @@ const Duration kTerminalScrollbarTimeToFade = Duration(milliseconds: 600);
 /// How long the fade takes (RawScrollbar's `_kScrollbarFadeDuration`).
 const Duration kTerminalScrollbarFadeDuration = Duration(milliseconds: 300);
 
-/// Where the thumb of a scrollbar sits on a track of [trackExtent] pixels:
-/// its top and its extent, or `null` when there is nothing to scroll (no
-/// scrollback, as on the alternate screen) or the track is shorter than
-/// two minimum thumbs (a thumb could not move). Never exported.
+/// Where the thumb of a scrollbar sits on a track of [trackExtent] pixels: its
+/// top and its extent, or `null` when there is nothing to scroll (no
+/// scrollback, as on the alternate screen) or the track is shorter than two
+/// minimum thumbs (a thumb could not move).
+///
+/// Never exported.
 ///
 /// The thumb is proportional to the visible part of the scrollable area,
 /// but never shorter than [minExtent].
@@ -58,9 +60,10 @@ const Duration kTerminalScrollbarFadeDuration = Duration(milliseconds: 300);
   return (top: (trackExtent - extent) * fraction, extent: extent);
 }
 
-/// The first visible row for a thumb whose top is at [thumbTop] on a track
-/// of [trackExtent] pixels (the inverse of [scrollbarThumb]). Never
-/// exported.
+/// The first visible row for a thumb whose top is at [thumbTop] on a track of
+/// [trackExtent] pixels (the inverse of [scrollbarThumb]).
+///
+/// Never exported.
 int scrollbarRowAt(
   ViewportScrollbar bar,
   double trackExtent,
@@ -74,9 +77,10 @@ int scrollbarRowAt(
 }
 
 /// A thin overlay scrollbar drawn from the terminal's viewport (ADR 0011).
+///
 /// There is no `ScrollPosition`: the viewport lives in libghostty and this
-/// widget polls [TerminalViewport.scrollbar] when the viewport notifies.
-/// Never exported.
+/// widget polls [TerminalViewport.scrollbar] when the viewport notifies. Never
+/// exported.
 ///
 /// It appears when the viewport's offset changes (not while output only
 /// follows the bottom, nor when output grows under a scrolled-back,

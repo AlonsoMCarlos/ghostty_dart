@@ -18,14 +18,17 @@ import 'mouse_reports.dart';
 import 'pointer_mapping.dart';
 
 /// Called with the details of a primary tap or a secondary release and the
-/// viewport cell under it (see [TerminalPointerScope.onTapUp]), the shape
-/// of xterm 4.0.0's `onTapUp` with a [GridPoint] for its `CellOffset`.
+/// viewport cell under it (see [TerminalPointerScope.onTapUp]), the shape of
+/// xterm 4.0.0's `onTapUp` with a [GridPoint] for its `CellOffset`.
+///
 /// Never exported.
 typedef TerminalTapUpCallback =
     void Function(TapUpDetails details, GridPoint cell);
 
-/// Called with the details of a secondary press and the viewport cell under
-/// it (see [TerminalPointerScope.onSecondaryTapDown]). Never exported.
+/// Called with the details of a secondary press and the viewport cell under it
+/// (see [TerminalPointerScope.onSecondaryTapDown]).
+///
+/// Never exported.
 typedef TerminalTapDownCallback =
     void Function(TapDownDetails details, GridPoint cell);
 
@@ -40,6 +43,7 @@ const _arenaDevices = {
 };
 
 /// Mouse, touch, stylus, trackpad and wheel input for the view (ADR 0011).
+///
 /// Never exported.
 ///
 /// **Mouse** (raw pointer events, so reports never wait for the gesture
@@ -126,9 +130,11 @@ class TerminalPointerScope extends StatefulWidget {
   /// Fallback for alternate-scroll arrow keys when [text] is not given.
   final TerminalKeySink keys;
 
-  /// Where the raw alternate-scroll (DEC 1007) sequences go, byte for
-  /// byte what Ghostty sends. Without it they go through [keys], whose
-  /// encoder differs from Ghostty under the Kitty keyboard protocol.
+  /// Where the raw alternate-scroll (DEC 1007) sequences go, byte for byte what
+  /// Ghostty sends.
+  ///
+  /// Without it they go through [keys], whose encoder differs from Ghostty
+  /// under the Kitty keyboard protocol.
   final TerminalTextSink? text;
 
   /// Where the grid is, to map pointer positions to cells.
@@ -138,8 +144,10 @@ class TerminalPointerScope extends StatefulWidget {
   final Widget child;
 
   /// The cursor shown instead of the I-beam over text, or `null` for
-  /// [SystemMouseCursors.text]. The program's OSC 22 shapes and the arrow
-  /// while it tracks the mouse still apply.
+  /// [SystemMouseCursors.text].
+  ///
+  /// The program's OSC 22 shapes and the arrow while it tracks the mouse still
+  /// apply.
   final MouseCursor? mouseCursor;
 
   /// Called first for every pointer press of any device, whether it is
@@ -180,12 +188,14 @@ class TerminalPointerScope extends StatefulWidget {
   final ValueNotifier<bool>? touchSelection;
 
   /// The codepoints that end a word for double-click and long-press word
-  /// selection; `null` uses libghostty's default set. Changing it creates
-  /// a new selection gesture.
+  /// selection; `null` uses libghostty's default set.
+  ///
+  /// Changing it creates a new selection gesture.
   final List<int>? wordBoundaryCodepoints;
 
-  /// Whether a plain primary drag selects a block (rectangle). When
-  /// `false`, the modifier rule still selects one.
+  /// Whether a plain primary drag selects a block (rectangle).
+  ///
+  /// When `false`, the modifier rule still selects one.
   final bool rectangleSelection;
 
   @override

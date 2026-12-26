@@ -1,27 +1,37 @@
 import 'dart:ui' as ui;
 
-/// The key of one cached paragraph: its text, its colour (ARGB) and its
-/// face flags (`TextFace`). Never exported.
+/// The key of one cached paragraph: its text, its colour (ARGB) and its face
+/// flags (`TextFace`).
+///
+/// Never exported.
 typedef ParagraphKey = (String text, int color, int faces);
 
-/// A laid-out paragraph and whether it keeps the grid. Never exported.
+/// A laid-out paragraph and whether it keeps the grid.
+///
+/// Never exported.
 final class CachedParagraph {
   /// Wraps [paragraph]; see [onGrid].
   const CachedParagraph(this.paragraph, {required this.onGrid});
 
-  /// The laid-out paragraph. Valid until it leaves the cache.
+  /// The laid-out paragraph.
+  ///
+  /// Valid until it leaves the cache.
   final ui.Paragraph paragraph;
 
-  /// For a letter-spaced run: whether it measured exactly one cell width
-  /// per character (within half a device pixel), so it can be drawn as one
-  /// paragraph. `false` means a glyph came from a font with another
-  /// advance (a fallback font, a zero-width format character) and the run
-  /// must be drawn cell by cell. Always `true` for single clusters.
+  /// For a letter-spaced run: whether it measured exactly one cell width per
+  /// character (within half a device pixel), so it can be drawn as one
+  /// paragraph.
+  ///
+  /// `false` means a glyph came from a font with another advance (a fallback
+  /// font, a zero-width format character) and the run must be drawn cell by
+  /// cell. Always `true` for single clusters.
   final bool onGrid;
 }
 
-/// A least-recently-used cache of laid-out paragraphs of single style runs
-/// and clusters (ADR 0011). Never exported.
+/// A least-recently-used cache of laid-out paragraphs of single style runs and
+/// clusters (ADR 0011).
+///
+/// Never exported.
 ///
 /// Laying a paragraph out is the expensive part of drawing text; drawing a
 /// cached one is cheap. Paragraphs are native objects, so every paragraph
@@ -39,10 +49,12 @@ class ParagraphCache {
     : assert(capacity > 0, 'capacity must be positive'),
       maxBytes = maxBytes ?? defaultMaxBytes;
 
-  /// The default entry limit. Rows with two or more runs are laid out as
-  /// one paragraph and kept as pictures (see `RowRecorder.record`), so this
-  /// cache holds single-run rows, clusters and the cursor's glyph; the byte
-  /// budget ([maxBytes]) usually binds first.
+  /// The default entry limit.
+  ///
+  /// Rows with two or more runs are laid out as one paragraph and kept as
+  /// pictures (see `RowRecorder.record`), so this cache holds single-run rows,
+  /// clusters and the cursor's glyph; the byte budget ([maxBytes]) usually
+  /// binds first.
   static const defaultCapacity = 1024;
 
   /// The largest number of paragraphs kept.
@@ -51,13 +63,16 @@ class ParagraphCache {
   /// The default byte budget: 4 MiB.
   static const defaultMaxBytes = 4 << 20;
 
-  /// About how many bytes of paragraphs are kept. Lowering it takes effect
-  /// on the next miss, or at once with [trim].
+  /// About how many bytes of paragraphs are kept.
+  ///
+  /// Lowering it takes effect on the next miss, or at once with [trim].
   int maxBytes;
 
-  /// A rough size of the paragraph of [text]: an 8-character run measured
-  /// about 9 KiB of RSS (2026-11-10, Linux, Impeller), and the size grows
-  /// with the text. An estimate, used only for the budget.
+  /// A rough size of the paragraph of [text]: an 8-character run measured about
+  /// 9 KiB of RSS (2026-11-10, Linux, Impeller), and the size grows with the
+  /// text.
+  ///
+  /// An estimate, used only for the budget.
   static int estimatedBytes(String text) => 4096 + 640 * text.length;
 
   int _bytes = 0;
@@ -81,9 +96,11 @@ class ParagraphCache {
   /// Lookups that had to build a paragraph, since creation or [clear].
   int get misses => _misses;
 
-  /// The paragraph for [key], from the cache or built (and laid out) by
-  /// [build] and cached. The returned paragraph stays valid until the next
-  /// call or [clear]: draw it at once, never keep it.
+  /// The paragraph for [key], from the cache or built (and laid out) by [build]
+  /// and cached.
+  ///
+  /// The returned paragraph stays valid until the next call or [clear]: draw it
+  /// at once, never keep it.
   CachedParagraph get(ParagraphKey key, CachedParagraph Function() build) {
     final cached = _entries.remove(key);
     if (cached != null) {

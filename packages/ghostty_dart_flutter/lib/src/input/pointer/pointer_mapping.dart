@@ -60,8 +60,10 @@ MouseButton? heldButtonOf(int buttons) {
   return null;
 }
 
-/// The Flutter cursor for a pointer shape a program asked for with OSC 22
-/// (CSS cursor names). [text] is used for [MouseShape.text].
+/// The Flutter cursor for a pointer shape a program asked for with OSC 22 (CSS
+/// cursor names).
+///
+/// [text] is used for [MouseShape.text].
 MouseCursor mouseCursorForShape(
   MouseShape shape, {
   MouseCursor text = SystemMouseCursors.text,

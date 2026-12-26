@@ -3,9 +3,10 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 
 import 'physical_key_map.dart';
 
-/// The modifier keys, which are reported to the encoder on press and
-/// release (the Kitty protocol reports them) but never produce text. Never
-/// exported.
+/// The modifier keys, which are reported to the encoder on press and release
+/// (the Kitty protocol reports them) but never produce text.
+///
+/// Never exported.
 const Set<VtKey> modifierVtKeys = {
   VtKey.shiftLeft,
   VtKey.shiftRight,
@@ -21,7 +22,9 @@ const Set<VtKey> modifierVtKeys = {
 
 /// The keys Flutter's default shortcuts would take (focus traversal,
 /// activation, dismissal): the terminal always handles them, even when the
-/// encoder produced nothing. Never exported.
+/// encoder produced nothing.
+///
+/// Never exported.
 const Set<VtKey> reservedVtKeys = {
   VtKey.tab,
   VtKey.escape,
@@ -35,9 +38,10 @@ const Set<VtKey> reservedVtKeys = {
 };
 
 /// Whether [key] is a writing-system key (W3C § 3.1.1: letters, digits,
-/// punctuation, the `Intl*` keys) or Space: the keys whose text the
-/// platform's text input (IME, dead keys, compose) should produce. Numpad
-/// keys are not included: they follow the keypad application mode. Never
+/// punctuation, the `Intl*` keys) or Space: the keys whose text the platform's
+/// text input (IME, dead keys, compose) should produce.
+///
+/// Numpad keys are not included: they follow the keypad application mode. Never
 /// exported.
 ///
 /// Relies on [VtKey] declaring the writing-system keys contiguously from
@@ -50,8 +54,9 @@ bool isTextKey(VtKey key) =>
 bool _isApple(TargetPlatform platform) =>
     platform == TargetPlatform.macOS || platform == TargetPlatform.iOS;
 
-/// Turns Flutter [KeyEvent]s into [VtKeyEvent]s (ADR 0011, Input). Never
-/// exported.
+/// Turns Flutter [KeyEvent]s into [VtKeyEvent]s (ADR 0011, Input).
+///
+/// Never exported.
 ///
 /// - The key is the **physical** key ([vtKeyForEvent]), falling back to the
 ///   logical key when the physical key has no USB HID usage (Android virtual
@@ -118,9 +123,10 @@ final class KeyEventMapper {
         (event is KeyUpEvent || encodableText(event.character).isNotEmpty);
   }
 
-  /// Whether Option is held on macOS or iOS, is not Alt for the side held,
-  /// and [event] is a text key (or produced text), so Option is a text
-  /// modifier. Option with a function key (arrows, Backspace) stays Alt.
+  /// Whether Option is held on macOS or iOS, is not Alt for the side held, and
+  /// [event] is a text key (or produced text), so Option is a text modifier.
+  ///
+  /// Option with a function key (arrows, Backspace) stays Alt.
   bool isOptionText(KeyEvent event) {
     if (!_isApple(platform) || !keyboard.isAltPressed || _optionIsAlt) {
       return false;
@@ -246,11 +252,12 @@ final class KeyEventMapper {
 const _macFunctionKeyFirst = 0xF700;
 const _macFunctionKeyLast = 0xF8FF;
 
-/// The key, unshifted codepoint and consumed Shift for one character typed
-/// on a soft keyboard while the toolbar latched a modifier, so Ctrl+`c`
-/// becomes `^C`. ASCII letters, digits and punctuation map to their US
-/// physical key; anything else to [VtKey.unidentified] with its text.
-/// Never exported.
+/// The key, unshifted codepoint and consumed Shift for one character typed on a
+/// soft keyboard while the toolbar latched a modifier, so Ctrl+`c` becomes
+/// `^C`.
+///
+/// ASCII letters, digits and punctuation map to their US physical key; anything
+/// else to [VtKey.unidentified] with its text. Never exported.
 ///
 /// Relies on `a`...`z` and `digit0`...`digit9` being contiguous in [VtKey]
 /// (tested).

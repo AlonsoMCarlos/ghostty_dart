@@ -6,10 +6,12 @@ import 'package:flutter/painting.dart';
 
 import '../metrics/cell_metrics.dart';
 
-/// The bytes of every atlas image a view holds, live or pinned by cached
-/// row pictures (ADR 0012). Shared by the successive [GlyphAtlas]es of
-/// one view, so the images of a dropped atlas stay counted until the last
-/// picture that uses them is disposed. Never exported.
+/// The bytes of every atlas image a view holds, live or pinned by cached row
+/// pictures (ADR 0012).
+///
+/// Shared by the successive [GlyphAtlas]es of one view, so the images of a
+/// dropped atlas stay counted until the last picture that uses them is
+/// disposed. Never exported.
 final class AtlasLedger {
   int _bytes = 0;
   int _images = 0;
@@ -22,7 +24,9 @@ final class AtlasLedger {
 }
 
 /// One rasterised image of an atlas page, shared by the atlas and the row
-/// pictures recorded with it. Never exported.
+/// pictures recorded with it.
+///
+/// Never exported.
 ///
 /// A recorded picture keeps the engine image alive on its own; this
 /// object only does the accounting. Every cached row picture [retain]s
@@ -88,7 +92,9 @@ final class AtlasImage {
 }
 
 /// A device-pixel glyph atlas for grid text, drawn with one
-/// `Canvas.drawRawAtlas` per row and page (ADR 0012). Never exported.
+/// `Canvas.drawRawAtlas` per row and page (ADR 0012).
+///
+/// Never exported.
 ///
 /// **Slots.** One slot per (UTF-16 code unit, bold/italic faces,
 /// luminance bucket) of a grid-safe narrow glyph. A slot is one cell plus
@@ -132,11 +138,13 @@ final class AtlasImage {
 /// cell (within half a device pixel), i.e. one from a fallback font: the
 /// caller draws it another way.
 final class GlyphAtlas {
-  /// An atlas for cells of [metrics] shown at [zoom]; [styleOf] gives the engine text style
-  /// of a glyph in a colour and faces (with the grid letter spacing).
+  /// An atlas for cells of [metrics] shown at [zoom]; [styleOf] gives the
+  /// engine text style of a glyph in a colour and faces (with the grid letter
+  /// spacing).
+  ///
   /// Images are counted in [ledger]. A page is at most [maxPageWidth] ×
-  /// [maxPageHeight] device pixels and [maxPageBytes] bytes, but always
-  /// holds at least one slot.
+  /// [maxPageHeight] device pixels and [maxPageBytes] bytes, but always holds
+  /// at least one slot.
   GlyphAtlas({
     required this.metrics,
     required this.styleOf,
@@ -214,11 +222,13 @@ final class GlyphAtlas {
   /// Where the page images are counted.
   final AtlasLedger ledger;
 
-  /// Margins of a slot around its cell, in texels: half a cell
-  /// left and right, 3/10 of a cell above, 1/8 below. With the pinned
-  /// JetBrains Mono, ink leaves the cell by up to ~0.3 cell width on either
-  /// side (Greek tonos, italic `Ĵ`) and 0.25 cell height above (`Ǻ`), and
-  /// never below (`glyph_atlas_test.dart` checks every grid-safe glyph).
+  /// Margins of a slot around its cell, in texels: half a cell left and right,
+  /// 3/10 of a cell above, 1/8 below.
+  ///
+  /// With the pinned JetBrains Mono, ink leaves the cell by up to ~0.3 cell
+  /// width on either side (Greek tonos, italic `Ĵ`) and 0.25 cell height above
+  /// (`Ǻ`), and never below (`glyph_atlas_test.dart` checks every grid-safe
+  /// glyph).
   final int padX, padTop, padBottom;
 
   /// Slot size in texels.
@@ -310,8 +320,9 @@ final class GlyphAtlas {
   static int keyOf(int unit, int faces, int bucket) =>
       bucket << 18 | (faces & 3) << 16 | (unit & 0xFFFF);
 
-  /// The slot of [unit] in [faces] and the luminance bucket of [color],
-  /// or -1 if it must be drawn another way (its advance is not one cell).
+  /// The slot of [unit] in [faces] and the luminance bucket of [color], or -1
+  /// if it must be drawn another way (its advance is not one cell).
+  ///
   /// A new glyph gets the next free slot and is queued for [flush]; see
   /// [isRasterised].
   int slotOf(int unit, int faces, int color) {
@@ -388,9 +399,10 @@ final class GlyphAtlas {
     rects[i + 3] = y + slotHeight;
   }
 
-  /// Rasterises every queued glyph: one new image per page that got
-  /// glyphs, with the page's previous image copied in. Returns whether
-  /// anything was rasterised.
+  /// Rasterises every queued glyph: one new image per page that got glyphs,
+  /// with the page's previous image copied in.
+  ///
+  /// Returns whether anything was rasterised.
   bool flush() {
     if (_pending.isEmpty) return false;
     var start = 0;
@@ -466,8 +478,10 @@ final class GlyphAtlas {
     return true;
   }
 
-  /// Drops the queued glyphs and retires every page image (each is freed
-  /// once no cached picture uses it). The atlas cannot be used again.
+  /// Drops the queued glyphs and retires every page image (each is freed once
+  /// no cached picture uses it).
+  ///
+  /// The atlas cannot be used again.
   void dispose() {
     if (_disposed) return;
     _disposed = true;

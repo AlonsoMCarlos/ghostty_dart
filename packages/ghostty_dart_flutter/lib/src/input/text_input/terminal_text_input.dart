@@ -5,8 +5,9 @@ import 'package:flutter/services.dart';
 
 import 'sentinel_editor.dart';
 
-/// The text input configuration of a terminal (ADR 0011, Input). Never
-/// exported.
+/// The text input configuration of a terminal (ADR 0011, Input).
+///
+/// Never exported.
 ///
 /// Autocorrect, suggestions, personalised learning, smart dashes and
 /// quotes and capitalisation are off: a shell command is not prose. The
@@ -61,8 +62,10 @@ const _composedLanguages = {'zh', 'yue', 'ja', 'ko'};
 /// no password.
 const _composingType = TextInputType.emailAddress;
 
-/// The terminal's connection to the platform text input: soft keyboards,
-/// IMEs, dead keys and the emoji picker (ADR 0011, Input). Never exported.
+/// The terminal's connection to the platform text input: soft keyboards, IMEs,
+/// dead keys and the emoji picker (ADR 0011, Input).
+///
+/// Never exported.
 ///
 /// A [DeltaTextInputClient] over a [SentinelEditor]: committed text and
 /// deletions are reported through [onEdit], the preedit through
@@ -124,8 +127,10 @@ final class TerminalTextInput with TextInputClient, DeltaTextInputClient {
   /// Shows the soft keyboard again (after the user dismissed it).
   void show() => connection?.show();
 
-  /// Closes the connection, dropping any preedit. With [notify] `false`
-  /// (while the owner is being disposed) the preedit is dropped silently.
+  /// Closes the connection, dropping any preedit.
+  ///
+  /// With [notify] `false` (while the owner is being disposed) the preedit is
+  /// dropped silently.
   void detach({bool notify = true}) {
     if (isAttached) _connection!.close();
     _connection = null;
@@ -185,11 +190,12 @@ final class TerminalTextInput with TextInputClient, DeltaTextInputClient {
     onAction(action);
   }
 
-  /// macOS sends editing selectors for keys the framework left to the
-  /// platform. As Ghostty does (`doCommand(by:)` in
-  /// `macos/Sources/Ghostty/Surface View/SurfaceView_AppKit.swift`, read
-  /// 2026-11-10, sends the event back to be encoded), they become key
-  /// events through the encoder, never text: Backspace and Enter.
+  /// macOS sends editing selectors for keys the framework left to the platform.
+  ///
+  /// As Ghostty does (`doCommand(by:)` in `macos/Sources/Ghostty/Surface
+  /// View/SurfaceView_AppKit.swift`, read 2026-11-10, sends the event back to
+  /// be encoded), they become key events through the encoder, never text:
+  /// Backspace and Enter.
   @override
   void performSelector(String selectorName) {
     switch (selectorName) {

@@ -25,10 +25,14 @@
 ///   floodPacing: VtFloodPacing.balanced, // half the frames, less CPU
 /// )
 /// ```
+///
+/// {@category performance}
 enum VtFloodPacing {
-  /// The default: at most about 60 frames a second, every vsync at 60 Hz
-  /// and every second one at 120 and 144 Hz. The smoothest scroll, at
-  /// about 1.5 times the CPU per megabyte of [balanced] during a flood.
+  /// The default: at most about 60 frames a second, every vsync at 60 Hz and
+  /// every second one at 120 and 144 Hz.
+  ///
+  /// The smoothest scroll, at about 1.5 times the CPU per megabyte of
+  /// [balanced] during a flood.
   smooth(60),
 
   /// At most about 30 frames a second, every second vsync at 60 Hz and
@@ -43,9 +47,10 @@ enum VtFloodPacing {
 
   const VtFloodPacing(this.maxFramesPerSecond);
 
-  /// The highest frame rate while output floods the view. The actual rate
-  /// is the display's refresh rate divided by a whole number of vsyncs, so
-  /// it can be a little higher or lower (72 frames a second for [smooth]
-  /// on a 144 Hz display).
+  /// The highest frame rate while output floods the view.
+  ///
+  /// The actual rate is the display's refresh rate divided by a whole number of
+  /// vsyncs, so it can be a little higher or lower (72 frames a second for
+  /// [smooth] on a 144 Hz display).
   final int maxFramesPerSecond;
 }

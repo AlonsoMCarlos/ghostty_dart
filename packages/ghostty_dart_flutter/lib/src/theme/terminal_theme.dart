@@ -22,10 +22,13 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 ///   ),
 /// );
 /// ```
+///
+/// {@category appearance}
 @immutable
 final class VtTerminalTheme {
-  /// Creates a theme. Every colour is required, as in xterm's
-  /// `TerminalTheme`.
+  /// Creates a theme.
+  ///
+  /// Every colour is required, as in xterm's `TerminalTheme`.
   const VtTerminalTheme({
     required this.cursor,
     required this.selection,
@@ -112,11 +115,14 @@ final class VtTerminalTheme {
     searchHitForeground: Color(0xFF000000),
   );
 
-  /// The cursor colour. Its alpha is used when the view draws the cursor.
+  /// The cursor colour.
+  ///
+  /// Its alpha is used when the view draws the cursor.
   final Color cursor;
 
-  /// The selection highlight. Its alpha is used when the view draws the
-  /// selection.
+  /// The selection highlight.
+  ///
+  /// Its alpha is used when the view draws the selection.
   final Color selection;
 
   /// The default text colour.
@@ -204,8 +210,10 @@ final class VtTerminalTheme {
   ];
 
   /// The full 256-colour palette this theme gives the terminal: the 16
-  /// [ansiColors], then the standard xterm 6×6×6 colour cube (16–231) and
-  /// grey ramp (232–255). Alpha is dropped.
+  /// [ansiColors], then the standard xterm 6×6×6 colour cube (16–231) and grey
+  /// ramp (232–255).
+  ///
+  /// Alpha is dropped.
   List<RgbColor> toPalette() => [
     for (final color in ansiColors) rgbOf(color),
     for (var i = 0; i < 216; i++)

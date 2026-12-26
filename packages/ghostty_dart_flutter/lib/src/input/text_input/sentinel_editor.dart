@@ -1,10 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// The idle text of the hidden editing state when Backspace detection is
-/// on: two spaces with the caret after them, as xterm.dart's
-/// `deleteDetection` (`lib/src/ui/custom_text_edit.dart`, `_initEditingState`,
-/// xterm 4.0.0). Never exported.
+/// The idle text of the hidden editing state when Backspace detection is on:
+/// two spaces with the caret after them, as xterm.dart's `deleteDetection`
+/// (`lib/src/ui/custom_text_edit.dart`, `_initEditingState`, xterm 4.0.0).
+///
+/// Never exported.
 ///
 /// Many Android keyboards send nothing for Backspace on an empty field
 /// (https://github.com/TerminalStudio/xterm.dart/issues/201), so there must
@@ -13,7 +14,9 @@ import 'package:flutter/widgets.dart';
 const deleteDetectionSentinel = '  ';
 
 /// What the terminal should receive for one editing step: [backspaces]
-/// Backspace presses, then [text]. Never exported.
+/// Backspace presses, then [text].
+///
+/// Never exported.
 @immutable
 final class SentinelEdit {
   /// [backspaces] Backspace presses, then [text] (possibly empty).
@@ -41,8 +44,9 @@ final class SentinelEdit {
   String toString() => 'SentinelEdit(backspaces: $backspaces, text: $text)';
 }
 
-/// The hidden editing state behind the terminal's text input (ADR 0011,
-/// Input). Never exported.
+/// The hidden editing state behind the terminal's text input (ADR 0011, Input).
+///
+/// Never exported.
 ///
 /// A terminal has no text to edit, but soft keyboards and IMEs need one, so
 /// the state idles at [sentinel] with the caret after it (see

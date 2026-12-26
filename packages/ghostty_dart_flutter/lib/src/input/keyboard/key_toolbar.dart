@@ -8,10 +8,12 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 import '../../controller/terminal_controller.dart';
 import '../../seams/controller_seams.dart';
 
-/// A row of keys that soft keyboards lack (Esc, Ctrl, Alt, Tab and the
-/// arrows), for mobile. Ctrl and Alt latch: they apply to the next key or
-/// character typed in the [controller]'s view, or to the next toolbar key,
-/// and then release. Tap a latched key again to release it.
+/// A row of keys that soft keyboards lack (Esc, Ctrl, Alt, Tab and the arrows),
+/// for mobile.
+///
+/// Ctrl and Alt latch: they apply to the next key or character typed in the
+/// [controller]'s view, or to the next toolbar key, and then release. Tap a
+/// latched key again to release it.
 ///
 /// Place it next to the [VtTerminalView] of the same [controller], for
 /// example above the soft keyboard:
@@ -35,6 +37,8 @@ import '../../seams/controller_seams.dart';
 ///
 /// Set [readOnly] to match a read-only [VtTerminalView]: the keys then send
 /// nothing.
+///
+/// {@category keyboard-and-text-input}
 class VtTerminalKeyToolbar extends StatefulWidget {
   /// A toolbar that sends its keys to [controller].
   const VtTerminalKeyToolbar({
@@ -52,11 +56,12 @@ class VtTerminalKeyToolbar extends StatefulWidget {
   /// The terminal the keys go to.
   final VtTerminalController controller;
 
-  /// The height of the row, in logical pixels. `null` uses the platform's
-  /// minimum touch target: 44 on iOS and macOS (Apple's Human Interface
-  /// Guidelines; Flutter's `kMinInteractiveDimensionCupertino`), 48
-  /// elsewhere (Material's touch target; Flutter's
-  /// `kMinInteractiveDimension`).
+  /// The height of the row, in logical pixels.
+  ///
+  /// `null` uses the platform's minimum touch target: 44 on iOS and macOS
+  /// (Apple's Human Interface Guidelines; Flutter's
+  /// `kMinInteractiveDimensionCupertino`), 48 elsewhere (Material's touch
+  /// target; Flutter's `kMinInteractiveDimension`).
   final double? height;
 
   /// The fill of a latched Ctrl or Alt key; [defaultLatchedColor] unless

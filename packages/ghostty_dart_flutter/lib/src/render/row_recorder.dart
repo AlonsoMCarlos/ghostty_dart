@@ -10,8 +10,9 @@ import '../metrics/cell_metrics.dart';
 import 'glyph_atlas.dart';
 import 'paragraph_cache.dart';
 
-/// Face flags of a cached paragraph (the `faces` field of
-/// [ParagraphKey]). Never exported.
+/// Face flags of a cached paragraph (the `faces` field of [ParagraphKey]).
+///
+/// Never exported.
 abstract final class TextFace {
   /// Bold weight.
   static const bold = 1;
@@ -25,8 +26,10 @@ abstract final class TextFace {
   static const cluster = 4;
 }
 
-/// The cell under the cursor, copied out of its (borrowed) row so the
-/// cursor overlay can redraw its glyph in a block cursor. Never exported.
+/// The cell under the cursor, copied out of its (borrowed) row so the cursor
+/// overlay can redraw its glyph in a block cursor.
+///
+/// Never exported.
 final class CursorCell {
   /// A copy of one cell.
   const CursorCell({
@@ -68,10 +71,11 @@ const _decoOverline = 1 << 4;
 /// [background] and [foreground] (ARGB) instead of their colours.
 typedef RowHighlight = ({int start, int end, int background, int foreground});
 
-/// Everything that decides the pixels of one recorded row: a compact list
-/// of draw operations (background spans, selection, text runs and
-/// clusters with their colours, faces and columns, decorations) plus the
-/// run texts. Never exported.
+/// Everything that decides the pixels of one recorded row: a compact list of
+/// draw operations (background spans, selection, text runs and clusters with
+/// their colours, faces and columns, decorations) plus the run texts.
+///
+/// Never exported.
 ///
 /// Two rows with equal content draw identical pixels with the same
 /// [RowRecorder], so a cached picture whose content equals a freshly
@@ -110,11 +114,12 @@ final class RowContent {
   @override
   int get hashCode => _hash;
 
-  /// A rough size of the picture recorded from this content, for the
-  /// renderer's cache budget: a 200-column row with ~25 runs and 10
-  /// rectangles measured 21-29 KiB of RSS (2026-11-10, Linux, Impeller).
-  /// About 1 KiB plus 96 bytes per character of text and 256 bytes per
-  /// draw call; an estimate, never exact.
+  /// A rough size of the picture recorded from this content, for the renderer's
+  /// cache budget: a 200-column row with ~25 runs and 10 rectangles measured
+  /// 21-29 KiB of RSS (2026-11-10, Linux, Impeller).
+  ///
+  /// About 1 KiB plus 96 bytes per character of text and 256 bytes per draw
+  /// call; an estimate, never exact.
   late final int estimatedBytes = () {
     var chars = 0;
     for (final text in _texts) {
@@ -127,15 +132,17 @@ final class RowContent {
     return 1024 + 96 * chars + 256 * calls;
   }();
 
-  /// The bytes a picture recorded from this content with a glyph atlas
-  /// holds beyond its display list (`ui.Picture.approximateBytesUsed`,
-  /// which stores the row's `drawRawAtlas` sprites and rectangles but not
-  /// the paragraphs it draws): this content itself, ~1 KiB, plus 96 bytes
-  /// per character of the clusters drawn as paragraphs (wide characters,
-  /// emoji; box drawing is drawn from the atlas). The two together match the RSS of cached
-  /// 200-column atlas rows of the benchmark's styled text: 8.8-9.3 KiB per
-  /// row measured over 6,000 rows, 9.3 KiB estimated (flutter_tester, DPR
-  /// 2, 2026-11-11). An estimate, never exact.
+  /// The bytes a picture recorded from this content with a glyph atlas holds
+  /// beyond its display list (`ui.Picture.approximateBytesUsed`, which stores
+  /// the row's `drawRawAtlas` sprites and rectangles but not the paragraphs it
+  /// draws): this content itself, ~1 KiB, plus 96 bytes per character of the
+  /// clusters drawn as paragraphs (wide characters, emoji; box drawing is drawn
+  /// from the atlas).
+  ///
+  /// The two together match the RSS of cached 200-column atlas rows of the
+  /// benchmark's styled text: 8.8-9.3 KiB per row measured over 6,000 rows, 9.3
+  /// KiB estimated (flutter_tester, DPR 2, 2026-11-11). An estimate, never
+  /// exact.
   late final int atlasOverheadBytes = () {
     var clusterChars = 0;
     for (var i = 0; i < _ops.length; i += RowRecorder._opLength(_ops[i])) {
@@ -191,11 +198,12 @@ final class RowContent {
 }
 
 /// Scans terminal rows into [RowContent] and records content into a
-/// [ui.Picture] (ADR 0011 "Rendering (v1)", ADR 0012): merged background
-/// spans, the selection, the row's style runs (glyphs from [atlas] with
-/// one `drawRawAtlas` per page, or, without an atlas, one paragraph per
-/// row with one per run as a fallback, see [record]) and hand-drawn
-/// decorations. Never exported.
+/// [ui.Picture] (ADR 0011 "Rendering (v1)", ADR 0012): merged background spans,
+/// the selection, the row's style runs (glyphs from [atlas] with one
+/// `drawRawAtlas` per page, or, without an atlas, one paragraph per row with
+/// one per run as a fallback, see [record]) and hand-drawn decorations.
+///
+/// Never exported.
 ///
 /// The picture is drawn at the row's top-left grid corner (x = 0 is column
 /// 0, y = 0 the row's top).
@@ -214,9 +222,10 @@ final class RowContent {
 /// own, centred in its one or two cells, and scaled down if wider.
 final class RowRecorder {
   /// A recorder for rows of [metrics] cells in [textStyle] (scaled by
-  /// [textScaler]), sharing paragraphs through [paragraphs]. With an
-  /// [atlasLedger] it draws grid text from its own [atlas], whose images
-  /// are counted there and whose pages hold at most [atlasPageBytes].
+  /// [textScaler]), sharing paragraphs through [paragraphs].
+  ///
+  /// With an [atlasLedger] it draws grid text from its own [atlas], whose
+  /// images are counted there and whose pages hold at most [atlasPageBytes].
   RowRecorder({
     required this.metrics,
     required this.textStyle,
@@ -246,9 +255,10 @@ final class RowRecorder {
   /// The most bytes an [atlas] page holds (at least one glyph).
   final int atlasPageBytes;
 
-  /// The glyph atlas grid text is drawn from, or `null` to lay text out
-  /// as paragraphs (`VtTextRendering.paragraphs`). Owned by this
-  /// recorder: [dispose] disposes it.
+  /// The glyph atlas grid text is drawn from, or `null` to lay text out as
+  /// paragraphs (`VtTextRendering.paragraphs`).
+  ///
+  /// Owned by this recorder: [dispose] disposes it.
   late final GlyphAtlas? atlas = atlasLedger == null
       ? null
       : GlyphAtlas(
@@ -259,14 +269,17 @@ final class RowRecorder {
           maxPageBytes: atlasPageBytes,
         );
 
-  /// Whether the last [record] needed glyphs that were only queued in
-  /// [atlas], not rasterised yet: its picture lacks them. Flush the atlas
-  /// and record the row again (the renderer does, once per frame).
+  /// Whether the last [record] needed glyphs that were only queued in [atlas],
+  /// not rasterised yet: its picture lacks them.
+  ///
+  /// Flush the atlas and record the row again (the renderer does, once per
+  /// frame).
   bool get missedGlyphs => _missedGlyphs;
   bool _missedGlyphs = false;
 
-  /// The atlas images the last [record]'s picture draws. A cached picture
-  /// [AtlasImage.retain]s them for as long as it lives.
+  /// The atlas images the last [record]'s picture draws.
+  ///
+  /// A cached picture [AtlasImage.retain]s them for as long as it lives.
   List<AtlasImage> get recordedImages => _recordedImages;
   List<AtlasImage> _recordedImages = const [];
 
@@ -754,8 +767,9 @@ final class RowRecorder {
     );
   }
 
-  /// A copy of cell [x] of [row] for the cursor overlay. [x] is the first
-  /// column of a wide character, never its spacer.
+  /// A copy of cell [x] of [row] for the cursor overlay.
+  ///
+  /// [x] is the first column of a wide character, never its spacer.
   CursorCell readCell(RenderRow row, int x, RenderColors colors) {
     final width = row.widthAt(x);
     final style = row.styleAt(x);
@@ -1227,11 +1241,13 @@ final class RowRecorder {
 
   /// Whether [codepoint] can sit in a letter-spaced run: printable ASCII,
   /// Latin-1, Latin Extended-A/B, Greek and Cyrillic, which monospace fonts
-  /// cover at the grid advance, except U+00AD SOFT HYPHEN (a format
-  /// character: libghostty-vt gives it a cell, text layout a zero advance)
-  /// and the Cyrillic combining marks U+0483-0489. Anything else may come
-  /// from a fallback font with another advance. A run that still does not
-  /// measure its cells is drawn cell by cell (see the class docs).
+  /// cover at the grid advance, except U+00AD SOFT HYPHEN (a format character:
+  /// libghostty-vt gives it a cell, text layout a zero advance) and the
+  /// Cyrillic combining marks U+0483-0489.
+  ///
+  /// Anything else may come from a fallback font with another advance. A run
+  /// that still does not measure its cells is drawn cell by cell (see the class
+  /// docs).
   static bool isGridSafe(int codepoint) =>
       (codepoint >= 0x20 && codepoint < 0x7F) ||
       (codepoint >= 0xA0 && codepoint < 0x250 && codepoint != 0xAD) ||
@@ -1255,5 +1271,7 @@ final class RowRecorder {
   static Color _color(RgbColor rgb) => colorOfRgb(rgb);
 }
 
-/// The opaque [Color] of [rgb]. Never exported.
+/// The opaque [Color] of [rgb].
+///
+/// Never exported.
 Color colorOfRgb(RgbColor rgb) => Color(0xFF000000 | rgb.value);

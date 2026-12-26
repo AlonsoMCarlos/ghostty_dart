@@ -47,10 +47,11 @@ const double macOSWheelPixelsPerLine = 40;
 /// `src/config/Config.zig` at tag `vt-1.0.0`).
 const double discreteWheelRowsPerLine = 3;
 
-/// Events of one wheel stream arrive closer together than this; an event
-/// after a longer pause starts a new stream. Precise-delta devices and fast
-/// wheel spins send events every frame (8–17 ms); a slow notch arrives on
-/// its own.
+/// Events of one wheel stream arrive closer together than this; an event after
+/// a longer pause starts a new stream.
+///
+/// Precise-delta devices and fast wheel spins send events every frame (8–17
+/// ms); a slow notch arrives on its own.
 const Duration wheelStreamGap = Duration(milliseconds: 100);
 
 /// The scroll distance, in pixels, that a wheel event of [delta] logical
@@ -101,6 +102,7 @@ double wheelScrollExtent(
 }
 
 /// Tells whether each wheel event starts a stream (see [wheelStreamGap]).
+///
 /// Never exported.
 final class WheelStream {
   Duration? _last;

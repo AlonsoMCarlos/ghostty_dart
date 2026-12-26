@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
 
 /// Keeps a scroll moving after the finger lifts, with the platform's
-/// [ScrollPhysics]. Never exported.
+/// [ScrollPhysics].
+///
+/// Never exported.
 ///
 /// It only produces distances. The simulation has no edges, because how far
 /// a terminal can scroll changes with its output, and a program that takes
@@ -31,6 +33,7 @@ final class ScrollInertia {
   bool get isActive => _animation.isAnimating;
 
   /// Starts at [velocity] logical pixels per second (positive is down).
+  ///
   /// Returns whether [physics] finds it fast enough to move at all.
   bool start(
     double velocity, {

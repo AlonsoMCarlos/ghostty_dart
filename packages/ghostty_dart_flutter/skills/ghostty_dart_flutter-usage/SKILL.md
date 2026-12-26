@@ -21,7 +21,7 @@ creates a controller, and bundle a monospace font.
   touch input. It never disposes the controller.
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:ghostty_dart_flutter/ghostty_dart_flutter.dart';
 
 class TerminalPage extends StatefulWidget {

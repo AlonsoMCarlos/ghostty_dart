@@ -5,6 +5,7 @@ import '../input_hooks.dart';
 
 /// The view's mouse report hooks (`VtTerminalView.mouseReportFilter` and
 /// `onTerminalMouse`), shared by the pointer layer and the scroll router.
+///
 /// Never exported.
 ///
 /// Without hooks ([none]) every report is allowed and encoded, exactly as
@@ -27,6 +28,7 @@ final class MouseReports {
   final TerminalTextSink? text;
 
   /// Whether [event] (a press, a wheel step or motion) may be reported.
+  ///
   /// Never asked for the release of a reported press.
   bool allows(VtMouseEvent event) => filter?.call(event) ?? true;
 

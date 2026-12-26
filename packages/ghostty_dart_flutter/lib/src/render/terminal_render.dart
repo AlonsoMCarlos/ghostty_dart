@@ -29,18 +29,21 @@ const double defaultBarCursorThicknessFraction = 1 / 8;
 const double _underlineCursorThicknessFraction = 1 / 8;
 
 /// The terminal grid renderer (ADR 0011 "Rendering (v1)", ADR 0012): one
-/// repaint-isolated render box that draws the rows of [source] with a
-/// cached picture per row, plus the cursor, inside [geometry]. Grid text
-/// comes from a glyph atlas or from paragraphs ([textRendering]). Never
-/// exported.
+/// repaint-isolated render box that draws the rows of [source] with a cached
+/// picture per row, plus the cursor, inside [geometry].
+///
+/// Grid text comes from a glyph atlas or from paragraphs ([textRendering]).
+/// Never exported.
 ///
 /// Output only repaints: the frame is read from [source] once per paint,
 /// only rows that changed are recorded again, and a frame where nothing
 /// changed records nothing. The cursor is an overlay with its own blink
 /// timer, so moving or blinking it never records a row.
 class TerminalRenderWidget extends LeafRenderObjectWidget {
-  /// A renderer for [source] laid out by [geometry], drawing with
-  /// [textStyle]'s font. [focused] selects the focused cursor style.
+  /// A renderer for [source] laid out by [geometry], drawing with [textStyle]'s
+  /// font.
+  ///
+  /// [focused] selects the focused cursor style.
   const TerminalRenderWidget({
     super.key,
     required this.source,
@@ -79,8 +82,10 @@ class TerminalRenderWidget extends LeafRenderObjectWidget {
   /// with [textScaler]).
   final TextStyle textStyle;
 
-  /// Whether the view has keyboard focus. An unfocused view draws the
-  /// cursor as a hollow block and does not blink it.
+  /// Whether the view has keyboard focus.
+  ///
+  /// An unfocused view draws the cursor as a hollow block and does not blink
+  /// it.
   final bool focused;
 
   /// Whether to hide the cursor, e.g. while the input layer shows IME
@@ -94,37 +99,45 @@ class TerminalRenderWidget extends LeafRenderObjectWidget {
   /// The scale an ancestor shows the view at (`VtTerminalView.zoom`).
   final double zoom;
 
-  /// Draws the cursor in this shape instead of the one the program asked
-  /// for (DECSCUSR); `null` follows the program. For xterm's `cursorType`.
+  /// Draws the cursor in this shape instead of the one the program asked for
+  /// (DECSCUSR); `null` follows the program.
+  ///
+  /// For xterm's `cursorType`.
   final VtCursorStyle? cursorStyle;
 
-  /// Draws the cursor even while the program hides it (DECTCEM). For
-  /// xterm's `alwaysShowCursor`.
+  /// Whether the cursor is drawn even while the program hides it (DECTCEM).
+  ///
+  /// For xterm's `alwaysShowCursor`.
   final bool alwaysShowCursor;
 
-  /// Whether the cursor glides to its new cell instead of jumping. It jumps
-  /// anyway while output floods the view, so flood pacing is unchanged.
+  /// Whether the cursor glides to its new cell instead of jumping.
+  ///
+  /// It jumps anyway while output floods the view, so flood pacing is
+  /// unchanged.
   final bool cursorGlide;
 
   /// How long a cursor glide takes; zero jumps.
   final Duration cursorGlideDuration;
 
-  /// The width of a bar cursor, as a fraction of a cell width. At least one
-  /// device pixel wide.
+  /// The width of a bar cursor, as a fraction of a cell width.
+  ///
+  /// At least one device pixel wide.
   final double barCursorThicknessFraction;
 
   /// Whether the cursor blinks; `null` follows the program.
   final bool? cursorBlink;
 
-  /// The opacity of the default background (0 to 1), so the app behind
-  /// shows through. Cell backgrounds stay opaque. For xterm's
-  /// `backgroundOpacity`.
+  /// The opacity of the default background (0 to 1), so the app behind shows
+  /// through.
+  ///
+  /// Cell backgrounds stay opaque. For xterm's `backgroundOpacity`.
   final double backgroundOpacity;
 
-  /// Hides the cursor while its value is true, like [hideCursor], but
-  /// without a rebuild: the render box listens to it and repaints. The view
-  /// drives it from the IME composing state, which can change while the
-  /// tree is being built (a connection closed from `didUpdateWidget`).
+  /// Hides the cursor while its value is true, like [hideCursor], but without a
+  /// rebuild: the render box listens to it and repaints.
+  ///
+  /// The view drives it from the IME composing state, which can change while
+  /// the tree is being built (a connection closed from `didUpdateWidget`).
   final ValueListenable<bool>? cursorHidden;
 
   /// About how many bytes of row pictures, atlas images and paragraphs
@@ -210,7 +223,9 @@ final class _CachedRow {
   int frame;
 }
 
-/// The render box behind [TerminalRenderWidget]. Never exported.
+/// The render box behind [TerminalRenderWidget].
+///
+/// Never exported.
 ///
 /// **Row cache.** Each visible row is a [ui.Picture] keyed by its
 /// [RenderRowId], stored with the [RowContent] it was recorded from. A row
@@ -336,8 +351,9 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
   int _cacheBudget;
   VtTextRendering _textRendering;
 
-  /// See [TerminalRenderWidget.textRendering]. A change drops every cached
-  /// picture, as a font change does.
+  /// See [TerminalRenderWidget.textRendering].
+  ///
+  /// A change drops every cached picture, as a font change does.
   VtTextRendering get textRendering => _textRendering;
   set textRendering(VtTextRendering value) {
     if (value == _textRendering) return;
@@ -504,15 +520,16 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
     markNeedsPaint();
   }
 
-  /// About how many bytes of row pictures, glyph atlas images and
-  /// paragraphs this view keeps: pictures, atlas images and paragraphs
-  /// together stay within it, and paragraphs alone within a quarter of it.
+  /// About how many bytes of row pictures, glyph atlas images and paragraphs
+  /// this view keeps: pictures, atlas images and paragraphs together stay
+  /// within it, and paragraphs alone within a quarter of it.
+  ///
   /// Sizes are estimates (`RowContent.estimatedBytes` for paragraph-path
   /// pictures; an atlas-path picture's display list plus
   /// `RowContent.atlasOverheadBytes`; `ParagraphCache.estimatedBytes`) and
-  /// exact for atlas images (4 bytes per pixel, superseded images still
-  /// drawn by cached pictures included). Pictures shown in the current
-  /// frame, and the atlas images they draw, are kept even beyond it.
+  /// exact for atlas images (4 bytes per pixel, superseded images still drawn
+  /// by cached pictures included). Pictures shown in the current frame, and the
+  /// atlas images they draw, are kept even beyond it.
   ///
   /// The atlas itself may grow to half of the budget; past that (and past
   /// twice what it held after its first frame, so a screen that needs more
@@ -693,8 +710,9 @@ class RenderTerminal extends RenderBox with WidgetsBindingObserver {
   @visibleForTesting
   bool get debugBlinking => _blinkTimer?.isActive ?? false;
 
-  /// Drops every cached picture, paragraph and colour, as a cold start
-  /// would; the next paint rebuilds everything from the frame source.
+  /// Drops every cached picture, paragraph and colour, as a cold start would;
+  /// the next paint rebuilds everything from the frame source.
+  ///
   /// Tests compare the pixels before and after.
   @visibleForTesting
   void debugDropCaches() {

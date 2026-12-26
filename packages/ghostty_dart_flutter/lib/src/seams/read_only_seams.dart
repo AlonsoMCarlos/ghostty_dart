@@ -4,10 +4,12 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 import 'controller_seams.dart';
 import 'terminal_seams.dart';
 
-/// The pointer layer's view of [seams] for a read-only view: the program
-/// never receives mouse reports, wheel reports or alternate-scroll keys,
-/// so every press selects and the wheel scrolls the scrollback (the
-/// viewport is still moved through [seams] itself). Never exported.
+/// The pointer layer's view of [seams] for a read-only view: the program never
+/// receives mouse reports, wheel reports or alternate-scroll keys, so every
+/// press selects and the wheel scrolls the scrollback (the viewport is still
+/// moved through [seams] itself).
+///
+/// Never exported.
 ///
 /// The view creates one per [ControllerSeams] and keeps it while the view
 /// is read-only, because the pointer layer needs a stable sink.

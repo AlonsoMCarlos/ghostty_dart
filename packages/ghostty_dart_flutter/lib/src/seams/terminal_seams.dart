@@ -23,8 +23,10 @@ import '../controller/terminal_controller.dart';
 import '../theme/terminal_theme.dart';
 
 /// A highlight to paint, in viewport cells: from ([startX], [startY]) to
-/// ([endX], [endY]), both inclusive, in line order. The rows may lie
-/// above the viewport (negative) or below it; clip them to the grid.
+/// ([endX], [endY]), both inclusive, in line order.
+///
+/// The rows may lie above the viewport (negative) or below it; clip them to the
+/// grid.
 ///
 /// With a [textColor] the cells take [color] as their background and
 /// [textColor] for their text. Without one, [color] is painted over them, or
@@ -39,9 +41,10 @@ typedef ViewportHighlight = ({
   int endY,
 });
 
-/// The pixels of one Kitty graphics image, as stored: [width] × [height]
-/// pixels of [format], row by row from the top-left corner. [generation]
-/// is the image's `KittyImage.generation` when they were read.
+/// The pixels of one Kitty graphics image, as stored: [width] × [height] pixels
+/// of [format], row by row from the top-left corner.
+///
+/// [generation] is the image's `KittyImage.generation` when they were read.
 typedef ImagePixels = ({
   int width,
   int height,
@@ -65,17 +68,19 @@ typedef ImagePixels = ({
 /// program did not change it), draw [VtTerminalTheme.cursor] to keep its
 /// alpha.
 abstract interface class TerminalFrameSource implements Listenable {
-  /// Whether the controller was disposed. Then paint the background only.
+  /// Whether the controller was disposed.
+  ///
+  /// Then paint the background only.
   bool get isDisposed;
 
   /// The view's theme: selection and search colours (see the class docs).
   VtTerminalTheme get theme;
 
-  /// Whether the program holds rendering (synchronized output, DEC mode
-  /// 2026). While `true`, do not call [updateFrame]: keep showing the
-  /// cached row pictures. A notification follows when the hold ends,
-  /// including when the controller ends it after
-  /// [VtTerminalController.renderHoldTimeout].
+  /// Whether the program holds rendering (synchronized output, DEC mode 2026).
+  ///
+  /// While `true`, do not call [updateFrame]: keep showing the cached row
+  /// pictures. A notification follows when the hold ends, including when the
+  /// controller ends it after [VtTerminalController.renderHoldTimeout].
   bool get isRenderHeld;
 
   /// Copies the terminal into the shared [RenderState] and returns it, with
@@ -91,15 +96,17 @@ abstract interface class TerminalFrameSource implements Listenable {
   /// follows the output.
   int get scrolledBack;
 
-  /// Marks the frame drawn ([RenderState.markClean]). Call it after every
-  /// row of [RenderState.dirtyRows] was re-recorded.
+  /// Marks the frame drawn ([RenderState.markClean]).
+  ///
+  /// Call it after every row of [RenderState.dirtyRows] was re-recorded.
   void endFrame();
 
-  /// The controller's highlights ([VtTerminalController.addHighlight])
-  /// that may be visible, with [historyRows] rows shown above the viewport,
-  /// in creation order, positioned for the viewport as of now. Read it once
-  /// per paint, next to [updateFrame], and not while [isRenderHeld]. Empty
-  /// when there are none or after disposal.
+  /// The controller's highlights ([VtTerminalController.addHighlight]) that may
+  /// be visible, with [historyRows] rows shown above the viewport, in creation
+  /// order, positioned for the viewport as of now.
+  ///
+  /// Read it once per paint, next to [updateFrame], and not while
+  /// [isRenderHeld]. Empty when there are none or after disposal.
   List<ViewportHighlight> viewportHighlights({int historyRows = 0});
 
   /// A copy of the current pixels of the Kitty graphics image [imageId] on
@@ -112,14 +119,15 @@ abstract interface class TerminalFrameSource implements Listenable {
   /// pixel.
   ImagePixels? imagePixels(int imageId);
 
-  /// Tells the source that a frame was painted, and whether output floods
-  /// the view: every visible row was replaced in each of the last frames
-  /// (output scrolling a screen or more per frame, faster than anyone can
-  /// read). While it floods, the source may deliver its notifications
-  /// later, at the start of a frame a whole number of vsyncs after this
-  /// paint (the controller's seams: [ControllerSeams.floodPacing] and
-  /// [ControllerSeams.floodVsyncs]), so the renderer and every other
-  /// listener of the view update together in fewer, evenly spaced frames.
+  /// Tells the source that a frame was painted, and whether output floods the
+  /// view: every visible row was replaced in each of the last frames (output
+  /// scrolling a screen or more per frame, faster than anyone can read).
+  ///
+  /// While it floods, the source may deliver its notifications later, at the
+  /// start of a frame a whole number of vsyncs after this paint (the
+  /// controller's seams: [ControllerSeams.floodPacing] and
+  /// [ControllerSeams.floodVsyncs]), so the renderer and every other listener
+  /// of the view update together in fewer, evenly spaced frames.
   void painted({required bool flooded});
 }
 
@@ -129,13 +137,15 @@ abstract interface class TerminalKeySink {
   bool get isDisposed;
 
   /// Encodes [event] for the terminal's current modes and sends it to the
-  /// program. Returns `true` if bytes were sent. See
-  /// [VtTerminalController.sendKey].
+  /// program.
+  ///
+  /// Returns `true` if bytes were sent. See [VtTerminalController.sendKey].
   bool sendKey(VtKeyEvent event);
 
-  /// Modifiers latched by `VtTerminalKeyToolbar` (Ctrl, Alt). The input
-  /// layer adds them to the next key or text it sends and then resets this
-  /// to [KeyModifiers.none].
+  /// Modifiers latched by `VtTerminalKeyToolbar` (Ctrl, Alt).
+  ///
+  /// The input layer adds them to the next key or text it sends and then resets
+  /// this to [KeyModifiers.none].
   ValueNotifier<KeyModifiers> get latchedModifiers;
 }
 
@@ -150,12 +160,14 @@ abstract interface class TerminalTextSink implements Listenable {
   /// Whether the controller was disposed; the methods then do nothing.
   bool get isDisposed;
 
-  /// Sends committed text unchanged, as UTF-8. See
-  /// [VtTerminalController.sendText].
+  /// Sends committed text unchanged, as UTF-8.
+  ///
+  /// See [VtTerminalController.sendText].
   void sendText(String text);
 
-  /// Pastes [text]; see [VtTerminalController.paste]. Returns
-  /// [PasteResult.nothingToPaste] after disposal.
+  /// Pastes [text]; see [VtTerminalController.paste].
+  ///
+  /// Returns [PasteResult.nothingToPaste] after disposal.
   PasteResult paste(String text, {bool allowUnsafe = false});
 
   /// Reports a focus change (only sent while DEC mode 1004 is set).
@@ -192,6 +204,7 @@ abstract interface class TerminalViewport implements Listenable {
   bool get isAlternateScreen;
 
   /// Counts the user's input (keys, text, pastes): it changes with each.
+  ///
   /// Inertia stops when it does, so a scroll never fights the typing that
   /// brought the viewport back to the bottom.
   int get userInputs;
@@ -203,8 +216,10 @@ abstract interface class TerminalPointerSink {
   /// the getters return neutral values.
   bool get isDisposed;
 
-  /// Whether the program tracks the mouse. While `true`, pointer events go
-  /// to [sendMouse] unless Shift is held; see [tracksShiftedMouse].
+  /// Whether the program tracks the mouse.
+  ///
+  /// While `true`, pointer events go to [sendMouse] unless Shift is held; see
+  /// [tracksShiftedMouse].
   bool get isMouseTracking;
 
   /// Whether the program tracks the mouse and asked for the events with
@@ -226,19 +241,23 @@ abstract interface class TerminalPointerSink {
   /// tracking reports motion only while one is).
   void setMouseButtonsPressed({required bool anyPressed});
 
-  /// Encodes and sends a mouse report. Positions are device pixels from the
-  /// top-left of the view, padding included. Returns `true` if bytes were
-  /// sent.
+  /// Encodes and sends a mouse report.
+  ///
+  /// Positions are device pixels from the top-left of the view, padding
+  /// included. Returns `true` if bytes were sent.
   bool sendMouse(VtMouseEvent event);
 
   /// The terminal, for creating the view's [SelectionGesture] (owned and
   /// disposed by the pointer layer) and the `select…` methods of
-  /// [VtTerminalSelection]. Throws [StateError] after disposal.
+  /// [VtTerminalSelection].
+  ///
+  /// Throws [StateError] after disposal.
   VtTerminal get terminal;
 
   /// The current selection; setting it highlights it and notifies.
-  /// Reading returns a borrowed snapshot that goes stale on the next
-  /// write, scroll or selection change: read it again, never keep it.
+  ///
+  /// Reading returns a borrowed snapshot that goes stale on the next write,
+  /// scroll or selection change: read it again, never keep it.
   VtSelection? get selection;
   set selection(VtSelection? value);
 }

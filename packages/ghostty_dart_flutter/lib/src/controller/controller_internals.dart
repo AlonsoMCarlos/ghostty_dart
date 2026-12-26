@@ -48,9 +48,10 @@ abstract interface class ControllerInternals {
     required int cellHeightPx,
   });
 
-  /// The live highlights on the active screen whose ends are both known,
-  /// as screen points with `start` before `end`, in creation order. Empty
-  /// (and cheap) when there are none.
+  /// The live highlights on the active screen whose ends are both known, as
+  /// screen points with `start` before `end`, in creation order.
+  ///
+  /// Empty (and cheap) when there are none.
   List<({VtTerminalHighlight highlight, GridPoint start, GridPoint end})>
   screenHighlights();
 
@@ -63,9 +64,11 @@ abstract interface class ControllerInternals {
 }
 
 /// The monotonic clock Kitty graphics animations run on
-/// (`VtTerminal.tickKittyAnimations`, ADR 0014): a [Stopwatch] started
-/// with the first controller. Each controller measures from the value it
-/// read when it was created, so its animation time starts at 0.
+/// (`VtTerminal.tickKittyAnimations`, ADR 0014): a [Stopwatch] started with the
+/// first controller.
+///
+/// Each controller measures from the value it read when it was created, so its
+/// animation time starts at 0.
 ///
 /// Tests replace it with the test's fake clock (`flutter_test_config.dart`)
 /// so the animation advances with `tester.pump`, like the fake timers.
@@ -86,8 +89,9 @@ void bindControllerInternals(
   _internals[controller] = internals;
 }
 
-/// The internals of [controller]. Throws [StateError] after
-/// [VtTerminalController.dispose].
+/// The internals of [controller].
+///
+/// Throws [StateError] after [VtTerminalController.dispose].
 ControllerInternals internalsOf(VtTerminalController controller) {
   if (controller.isDisposed) {
     throw StateError('VtTerminalController has been disposed');

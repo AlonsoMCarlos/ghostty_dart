@@ -10,9 +10,10 @@ import '../seams/terminal_seams.dart';
 /// The texture of one placed image: the generation it shows and the one
 /// being uploaded, if any.
 final class _Texture {
-  /// The texture drawn for the image; `null` until the first upload is
-  /// ready. An older generation stays here until its replacement is ready,
-  /// so a replaced image or an animation never flashes empty.
+  /// The texture drawn for the image; `null` until the first upload is ready.
+  ///
+  /// An older generation stays here until its replacement is ready, so a
+  /// replaced image or an animation never flashes empty.
   ui.Image? image;
 
   /// The image generation [image] was made from (or the last generation
@@ -23,9 +24,11 @@ final class _Texture {
   int? pending;
 }
 
-/// The Kitty graphics images of the render box (ADR 0014): the placements
-/// of the render state, sorted into the two passes the box draws, and one
-/// texture per placed image. Never exported.
+/// The Kitty graphics images of the render box (ADR 0014): the placements of
+/// the render state, sorted into the two passes the box draws, and one texture
+/// per placed image.
+///
+/// Never exported.
 ///
 /// **Placements** are re-read only when
 /// [RenderState.imagePlacementsGeneration] changes ([update]), skipping
@@ -87,9 +90,10 @@ final class KittyImageLayer {
   /// Whether anything is placed.
   bool get isEmpty => _below.isEmpty && _above.isEmpty;
 
-  /// Reads the placements of [state] if they changed since the last call,
-  /// and starts the uploads they need from [source]. Call it from `paint`,
-  /// after [TerminalFrameSource.updateFrame] and before
+  /// Reads the placements of [state] if they changed since the last call, and
+  /// starts the uploads they need from [source].
+  ///
+  /// Call it from `paint`, after [TerminalFrameSource.updateFrame] and before
   /// [TerminalFrameSource.endFrame].
   void update(RenderState state, TerminalFrameSource source) {
     final generation = state.imagePlacementsGeneration;
@@ -213,10 +217,12 @@ final class KittyImageLayer {
     }
   }
 
-  /// [pixels] as premultiplied RGBA (what [ui.PixelFormat.rgba8888]
-  /// expects), or `null` for a format without a fixed pixel size or data
-  /// shorter than its size says. RGB, grey and grey+alpha are expanded;
-  /// Kitty sends straight (unpremultiplied) alpha, as PNG does.
+  /// [pixels] as premultiplied RGBA (what [ui.PixelFormat.rgba8888] expects),
+  /// or `null` for a format without a fixed pixel size or data shorter than its
+  /// size says.
+  ///
+  /// RGB, grey and grey+alpha are expanded; Kitty sends straight
+  /// (unpremultiplied) alpha, as PNG does.
   @visibleForTesting
   static Uint8List? premultipliedRgba(ImagePixels pixels) {
     final count = pixels.width * pixels.height;
@@ -340,9 +346,10 @@ final class KittyImageLayer {
     if (clipped) canvas.restore();
   }
 
-  /// Disposes every texture and forgets the placements: the next [update]
-  /// reads them again and uploads what they need. Uploads in flight
-  /// dispose their images when they complete.
+  /// Disposes every texture and forgets the placements: the next [update] reads
+  /// them again and uploads what they need.
+  ///
+  /// Uploads in flight dispose their images when they complete.
   void clear() {
     for (final texture in _textures.values) {
       texture.image?.dispose();

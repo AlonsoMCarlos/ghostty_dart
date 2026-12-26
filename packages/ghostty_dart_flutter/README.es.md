@@ -1,4 +1,4 @@
-<!-- source: README.md@1f925d2638e230c620234d57309cbdcebdb03216 -->
+<!-- source: README.md@5b1fee2b8616c2da9e668dbb6d37994d2c586e9d -->
 [English](https://github.com/AlonsoMCarlos/ghostty_dart/blob/main/packages/ghostty_dart_flutter/README.md) | **Español**
 
 # ghostty_dart_flutter
@@ -70,7 +70,7 @@ El controlador no depende de ninguna pty: escribe en él la salida del
 programa y envía lo que emite (`onOutput`) a la entrada del programa.
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:ghostty_dart_flutter/ghostty_dart_flutter.dart';
 
 final controller = VtTerminalController(
@@ -273,6 +273,16 @@ libghostty-vt.
 
 ## Documentación
 
+- Guías (en inglés):
+  - [Primeros pasos](https://pub.dev/documentation/ghostty_dart_flutter/latest/topics/getting-started-topic.html): instalación, tipografías y un primer terminal
+  - [Conectar un programa](https://pub.dev/documentation/ghostty_dart_flutter/latest/topics/connecting-a-program-topic.html): una shell, SSH o cualquier otra cosa
+  - [Aspecto](https://pub.dev/documentation/ghostty_dart_flutter/latest/topics/appearance-topic.html): tipografías, colores, cursor, zoom y accesibilidad
+  - [Teclado y texto](https://pub.dev/documentation/ghostty_dart_flutter/latest/topics/keyboard-and-text-input-topic.html): atajos, teclados en pantalla y métodos de entrada
+  - [Táctil, ratón y desplazamiento](https://pub.dev/documentation/ghostty_dart_flutter/latest/topics/touch-mouse-and-scrolling-topic.html): enlaces, menús e inercia
+  - [Selección y portapapeles](https://pub.dev/documentation/ghostty_dart_flutter/latest/topics/selection-and-clipboard-topic.html): copiar, pegar con seguridad y buscar
+  - [Tamaño y disposición](https://pub.dev/documentation/ghostty_dart_flutter/latest/topics/size-and-layout-topic.html): cuadrículas fijas, teclado en pantalla, pestañas y ventanas emergentes
+  - [Imágenes](https://pub.dev/documentation/ghostty_dart_flutter/latest/topics/images-topic.html): el protocolo gráfico de Kitty
+  - [Rendimiento](https://pub.dev/documentation/ghostty_dart_flutter/latest/topics/performance-topic.html): salida rápida y memoria
 - [Referencia de la API](https://pub.dev/documentation/ghostty_dart_flutter/latest/) (en inglés)
 - [`ghostty_dart`](https://pub.dev/packages/ghostty_dart), para la API del
   terminal que hay detrás de `controller.terminal` y las opciones del

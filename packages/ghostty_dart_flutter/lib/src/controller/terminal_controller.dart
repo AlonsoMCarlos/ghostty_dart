@@ -16,11 +16,17 @@ import 'library_support.dart';
 
 /// Called with bytes the terminal sends to the program: encoded keys and
 /// text, mouse reports, pastes, and the terminal's replies to queries.
+///
+/// {@category connecting-a-program}
 typedef VtTerminalOutputCallback = void Function(Uint8List data);
 
 /// Called after the terminal grid changed size: [cols] × [rows] cells,
-/// [pixelWidth] × [pixelHeight] device pixels in total (0 when the cell
-/// size is not known yet). Same shape as xterm's `onResize`.
+/// [pixelWidth] × [pixelHeight] device pixels in total (0 when the cell size is
+/// not known yet).
+///
+/// Same shape as xterm's `onResize`.
+///
+/// {@category connecting-a-program}
 typedef VtTerminalResizeCallback =
     void Function(int cols, int rows, int pixelWidth, int pixelHeight);
 
@@ -75,6 +81,9 @@ typedef VtTerminalResizeCallback =
 /// one render state). Call [dispose] when done: it frees the terminal and
 /// every native object the controller created. It is safe to call more
 /// than once. Every other member throws [StateError] after [dispose].
+///
+/// {@category getting-started}
+/// {@category connecting-a-program}
 class VtTerminalController extends ChangeNotifier {
   /// Creates a controller with a [cols] × [rows] terminal (each 1–65535).
   ///
@@ -171,7 +180,9 @@ class VtTerminalController extends ChangeNotifier {
   final _latchedModifiers = ValueNotifier(KeyModifiers.none);
 
   /// Receives the bytes for the program's input; see
-  /// [VtTerminalOutputCallback]. Without it, output is discarded.
+  /// [VtTerminalOutputCallback].
+  ///
+  /// Without it, output is discarded.
   VtTerminalOutputCallback? onOutput;
 
   /// Receives, instead of [onOutput], the bytes the user did not cause:
@@ -194,13 +205,16 @@ class VtTerminalController extends ChangeNotifier {
   /// Called with the new window title when the program sets it (OSC 0/2).
   ValueChanged<String>? onTitleChanged;
 
-  /// Whether user input ([sendKey], [sendText], [paste]) that produces
-  /// output scrolls the viewport back to the bottom. Key releases and
-  /// lone modifier keys never scroll. Defaults to `true`.
+  /// Whether user input ([sendKey], [sendText], [paste]) that produces output
+  /// scrolls the viewport back to the bottom.
+  ///
+  /// Key releases and lone modifier keys never scroll. Defaults to `true`.
   bool scrollToBottomOnInput;
 
-  /// Whether [sendKey] sends Windows key records (win32-input-mode) while
-  /// the terminal is in DEC mode 9001. Defaults to `true`.
+  /// Whether [sendKey] sends Windows key records (win32-input-mode) while the
+  /// terminal is in DEC mode 9001.
+  ///
+  /// Defaults to `true`.
   ///
   /// ConPTY, the Windows pseudoconsole, sets that mode for every console,
   /// also over SSH. The records carry the whole key event, so programs that
@@ -253,9 +267,10 @@ class VtTerminalController extends ChangeNotifier {
   /// The window title the program set (OSC 0/2), or `''`.
   String get title => _checked.title;
 
-  /// The colours of the terminal. Setting a different theme pushes its
-  /// colours into the terminal at once (see [VtTerminalTheme]) and notifies
-  /// listeners.
+  /// The colours of the terminal.
+  ///
+  /// Setting a different theme pushes its colours into the terminal at once
+  /// (see [VtTerminalTheme]) and notifies listeners.
   ///
   /// The notification is synchronous, like every other one, except while a
   /// frame is being built, laid out or painted for a view of this
@@ -299,9 +314,11 @@ class VtTerminalController extends ChangeNotifier {
       ..ensureVisualUpdate();
   }
 
-  /// Whether the macOS Option key acts as Alt for [sendKey] (it only has
-  /// an effect on macOS). Defaults to [OptionAsAlt.none];
-  /// [OptionAsAlt.unknown] is rejected with [ArgumentError].
+  /// Whether the macOS Option key acts as Alt for [sendKey] (it only has an
+  /// effect on macOS).
+  ///
+  /// Defaults to [OptionAsAlt.none]; [OptionAsAlt.unknown] is rejected with
+  /// [ArgumentError].
   OptionAsAlt get macosOptionAsAlt {
     _checkNotDisposed();
     return _macosOptionAsAlt;
@@ -399,9 +416,11 @@ class VtTerminalController extends ChangeNotifier {
   // Size
   // ---------------------------------------------------------------------
 
-  /// Resizes the grid to [cols] × [rows] cells (each 1–65535) of
-  /// [cellWidthPx] × [cellHeightPx] device pixels, then calls [onResize]
-  /// and notifies listeners. Omitted cell sizes keep the previous ones.
+  /// Resizes the grid to [cols] × [rows] cells (each 1–65535) of [cellWidthPx]
+  /// × [cellHeightPx] device pixels, then calls [onResize] and notifies
+  /// listeners.
+  ///
+  /// Omitted cell sizes keep the previous ones.
   ///
   /// Does nothing if nothing changes. The view resizes the terminal itself
   /// (deferring the callback and the notification past the frame); call
@@ -413,9 +432,11 @@ class VtTerminalController extends ChangeNotifier {
     _deliverResize();
   }
 
-  /// How many rows the last resize moved the text on screen: negative is up,
-  /// 0 when it stayed. A terminal that gets shorter pushes its top rows into
-  /// the scrollback, so the text jumps up unless there was room below it.
+  /// How many rows the last resize moved the text on screen: negative is up, 0
+  /// when it stayed.
+  ///
+  /// A terminal that gets shorter pushes its top rows into the scrollback, so
+  /// the text jumps up unless there was room below it.
   ///
   /// It follows the cursor's line, or the first visible line while the user
   /// is scrolled back. Read it in [onResize], or right after [resize]; an app
@@ -595,7 +616,9 @@ class VtTerminalController extends ChangeNotifier {
   };
 
   /// Sends [text] to the program as UTF-8, unchanged: committed IME or
-  /// soft-keyboard text. Does nothing for empty text.
+  /// soft-keyboard text.
+  ///
+  /// Does nothing for empty text.
   void sendText(String text) {
     _checkNotDisposed();
     if (text.isEmpty) return;
@@ -630,8 +653,10 @@ class VtTerminalController extends ChangeNotifier {
   }
 
   /// Encodes [event] as a mouse report for the program's tracking mode and
-  /// format, and sends it to [onOutput]. Returns `true` if bytes were sent
-  /// (`false` while the program does not track the mouse).
+  /// format, and sends it to [onOutput].
+  ///
+  /// Returns `true` if bytes were sent (`false` while the program does not
+  /// track the mouse).
   ///
   /// Positions are device pixels from the top-left of the view, padding
   /// included; the view keeps the encoder's geometry up to date.
@@ -659,9 +684,10 @@ class VtTerminalController extends ChangeNotifier {
   // Selection
   // ---------------------------------------------------------------------
 
-  /// The current selection, or `null`. Setting it highlights a selection
-  /// computed by the terminal's `select…` methods (see
-  /// [VtTerminalSelection]) and notifies listeners.
+  /// The current selection, or `null`.
+  ///
+  /// Setting it highlights a selection computed by the terminal's `select…`
+  /// methods (see [VtTerminalSelection]) and notifies listeners.
   ///
   /// Reading returns a borrowed snapshot: it goes stale on the next write,
   /// scroll or selection change, and assigning a stale one throws
@@ -732,7 +758,9 @@ class VtTerminalController extends ChangeNotifier {
 
   /// Underlines the cells from [start] to [end], both inclusive, with [color],
   /// over any underline of the program; for a link under the pointer, for
-  /// example. In everything else it is like [addHighlight].
+  /// example.
+  ///
+  /// In everything else it is like [addHighlight].
   VtTerminalHighlight addUnderline(
     GridPoint start,
     GridPoint end, {
@@ -778,6 +806,7 @@ class VtTerminalController extends ChangeNotifier {
 
   /// The live highlights ([addHighlight]) and underlines ([addUnderline]), in
   /// creation order.
+  ///
   /// Unmodifiable; a new list after every change.
   List<VtTerminalHighlight> get highlights {
     _checkNotDisposed();
@@ -817,8 +846,9 @@ class VtTerminalController extends ChangeNotifier {
   // Viewport and modes
   // ---------------------------------------------------------------------
 
-  /// The viewport's position in the scrollback, for a scrollbar. Poll it
-  /// when notified; compare with `==`.
+  /// The viewport's position in the scrollback, for a scrollbar.
+  ///
+  /// Poll it when notified; compare with `==`.
   ViewportScrollbar get scrollbar => _checked.scrollbar;
 
   /// Moves the viewport (see [ViewportScroll]) and notifies listeners.
@@ -828,8 +858,9 @@ class VtTerminalController extends ChangeNotifier {
     _notify();
   }
 
-  /// Whether the alternate screen (full-screen programs) is active. It has
-  /// no scrollback.
+  /// Whether the alternate screen (full-screen programs) is active.
+  ///
+  /// It has no scrollback.
   bool get isAlternateScreen =>
       _checked.activeScreen == TerminalScreen.alternate;
 
@@ -847,8 +878,10 @@ class VtTerminalController extends ChangeNotifier {
   // Lifetime
   // ---------------------------------------------------------------------
 
-  /// Frees the terminal and every native object the controller created,
-  /// and drops all listeners. Safe to call more than once.
+  /// Frees the terminal and every native object the controller created, and
+  /// drops all listeners.
+  ///
+  /// Safe to call more than once.
   @override
   void dispose() {
     if (_disposed) return;
@@ -1057,6 +1090,8 @@ final class _Internals implements ControllerInternals {
 ///
 /// **Ownership:** it belongs to its [controller]. [dispose] removes it;
 /// disposing the controller disposes it too.
+///
+/// {@category selection-and-clipboard}
 final class VtTerminalHighlight {
   VtTerminalHighlight._(
     this.controller,
@@ -1107,7 +1142,9 @@ final class VtTerminalHighlight {
   bool get isDisposed => _disposed;
 
   /// Removes the highlight: views stop painting it and the controller's
-  /// listeners are notified. Safe to call more than once.
+  /// listeners are notified.
+  ///
+  /// Safe to call more than once.
   void dispose() {
     if (_disposed) return;
     _disposed = true;

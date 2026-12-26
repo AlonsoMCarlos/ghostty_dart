@@ -6,8 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:ghostty_dart/ghostty_dart.dart';
 
-/// Loads libghostty-vt. **An app that runs on the web must await this before
-/// it creates a `VtTerminalController`** or uses `package:ghostty_dart`:
+/// Loads libghostty-vt.
+///
+/// **An app that runs on the web must await this before it creates a
+/// `VtTerminalController`** or uses `package:ghostty_dart`:
 ///
 /// ```dart
 /// Future<void> main() async {
@@ -28,6 +30,8 @@ import 'package:ghostty_dart/ghostty_dart.dart';
 ///
 /// Throws [IncompatibleLibraryException] if the library is not a supported
 /// version, and [FlutterError] if the asset cannot be fetched.
+///
+/// {@category getting-started}
 Future<void> ensureVtInitialized() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (!kIsWeb) return loadVtLibrary();
