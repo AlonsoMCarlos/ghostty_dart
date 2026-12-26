@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.7](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart-v0.1.6...ghostty_dart-v0.1.7) (2026-12-26)
+
+
+### Documentation
+
+* **ghostty_dart:** add guides for every part of the library ([2a64ec8](https://github.com/AlonsoMCarlos/ghostty_dart/commit/2a64ec866f59b1105828423ac0439d7c1bf3bd23))
+
 ## [0.1.6](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart-v0.1.5...ghostty_dart-v0.1.6) (2026-12-24)
 
 
