@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.8](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart-v0.1.7...ghostty_dart-v0.1.8) (2026-12-28)
+
+
+### Bug Fixes
+
+* **ghostty_dart:** retry the library download once after a TLS error ([830d2b9](https://github.com/AlonsoMCarlos/ghostty_dart/commit/830d2b9708a36d36b55f601261e3de09448595ca))
+
 ## [0.1.7](https://github.com/AlonsoMCarlos/ghostty_dart/compare/ghostty_dart-v0.1.6...ghostty_dart-v0.1.7) (2026-12-26)
 
 
