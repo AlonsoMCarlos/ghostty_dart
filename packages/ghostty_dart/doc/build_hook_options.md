@@ -100,9 +100,8 @@ Every download has:
 - a 10-minute limit for one whole attempt, redirects included;
 - a 64 MiB size cap (a binary is a few MiB);
 - redirects only to `https` URLs, at most 5;
-- one retry, after 2 seconds, on transient errors: connection errors,
-  timeouts and HTTP 5xx. Other errors, including TLS failures, are not
-  retried.
+- one retry, after 2 seconds, on errors that may be transient: connection and
+  TLS errors, timeouts and HTTP 5xx. Other errors are not retried.
 
 Error messages name the URL and suggest `url_pattern`, `path` and `system`.
 

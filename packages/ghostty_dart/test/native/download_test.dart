@@ -61,6 +61,19 @@ Future<void> redirect(HttpRequest request, String location) async {
   await request.response.close();
 }
 
+/// Starts a server that answers every TLS handshake with bytes that are not TLS,
+/// and returns its `https` URL. It stops with the test.
+Future<Uri> startBrokenTls() async {
+  final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+  addTearDown(server.close);
+  server.listen((socket) {
+    socket.listen((_) => socket.write('not TLS'), onError: (_) {});
+    // The client hangs up on the answer, which can fail the write.
+    socket.done.ignore();
+  });
+  return Uri.parse('https://127.0.0.1:${server.port}/$fileName');
+}
+
 /// Matches an [HttpException] whose message matches [matcher].
 Matcher httpFailure(Object matcher) =>
     throwsA(isA<HttpException>().having((e) => e.message, 'message', matcher));
@@ -257,6 +270,31 @@ void main() {
     });
     final file = await fetch(s.url);
     expect(await file.readAsBytes(), body);
+    expect(s.requests, 2);
+  });
+
+  test('retries a failed TLS handshake', () async {
+    final broken = await startBrokenTls();
+    // The redirect lets the first attempt meet TLS and the second one not, so
+    // the test needs no certificate that the client trusts.
+    final s = server = await TestServer.start(
+      (r, attempt) =>
+          attempt == 1 ? redirect(r, broken.toString()) : serve(r, body),
+    );
+    final file = await fetch(s.url);
+    expect(await file.readAsBytes(), body);
+    expect(s.requests, 2);
+  });
+
+  test('gives up after the retry when TLS keeps failing', () async {
+    final broken = await startBrokenTls();
+    final s = server = await TestServer.start(
+      (r, _) => redirect(r, broken.toString()),
+    );
+    await expectLater(
+      fetch(s.url),
+      httpFailure(allOf(contains('TLS failed'), contains('url_pattern'))),
+    );
     expect(s.requests, 2);
   });
 

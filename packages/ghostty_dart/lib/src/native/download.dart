@@ -23,7 +23,8 @@ import 'prebuilt.dart';
 /// Fetches a prebuilt binary into a cache keyed by its pinned sha256.
 ///
 /// Holds the network limits (timeouts, size cap) and the retry policy: one
-/// retry on transient failures (connection errors, timeouts, HTTP 5xx).
+/// retry on failures that may be transient (connection and TLS errors,
+/// timeouts, HTTP 5xx).
 /// [fetch] documents the errors.
 final class PrebuiltFetcher {
   /// Creates the production fetcher, which only accepts `https` URLs.
@@ -175,11 +176,12 @@ final class PrebuiltFetcher {
   /// Returns `null` for programming errors, which propagate unchanged.
   static _Failure? _classify(Object e) => switch (e) {
     final _Failure failure => failure,
-    // Not transient. Typical behind a TLS-intercepting proxy, whose CA the
-    // hook does not trust.
+    // A handshake that GitHub drops looks the same as one that a
+    // TLS-intercepting proxy breaks for good. The proxy only costs one more
+    // attempt.
     TlsException(:final message) => _Failure(
       'TLS failed: $message',
-      retryable: false,
+      retryable: true,
     ),
     TimeoutException() => const _Failure('timed out', retryable: true),
     SocketException(:final message, :final osError) => _Failure(
